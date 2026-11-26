@@ -1,7 +1,7 @@
 {
   "name": "@konomanoasa/tree-sitter-zsh",
   "version": "0.8.0",
-  "description": "Tree-sitter grammars for zsh.",
+  "description": "Tree-sitter grammar for zsh.",
   "license": "MIT",
   "repository": "git+https://github.com/konomanoasa/tree-sitter-zsh.git",
   "type": "module",
@@ -20,7 +20,6 @@
     "bindings/node/*.ts",
     "bindings/python/*",
     "bindings/rust/*.rs",
-    "common/*",
     "grammar.js",
     "pyproject.toml",
     "queries/*.scm",
@@ -30,12 +29,7 @@
     "src/*.json",
     "src/tree_sitter/*.h",
     "test/bindings.test.rs",
-    "tree-sitter.json",
-    "zsh_extended_glob/grammar.js",
-    "zsh_extended_glob/src/*.c",
-    "zsh_extended_glob/src/*.h",
-    "zsh_extended_glob/src/*.json",
-    "zsh_extended_glob/src/tree_sitter/*.h"
+    "tree-sitter.json"
   ],
   "publishConfig": {
     "access": "public"
@@ -44,7 +38,7 @@
     "build": "node-gyp rebuild && node-gyp configure -- -f compile_commands_json",
     "build:parser": "npm run tree-sitter -- build-all",
     "check": "biome check . && tsc",
-    "check:queries": "npm run tree-sitter -- check-queries",
+    "check:queries": "ts_query_ls check --format queries",
     "format": "biome format --write .",
     "generate": "npm run tree-sitter -- generate-all",
     "install": "node-gyp-build",

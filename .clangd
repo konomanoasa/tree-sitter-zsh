@@ -22,48 +22,6 @@ CompileFlags:
 
 ---
 If:
-  PathMatch:
-    - src/.*
-    - zsh_extended_glob/src/.*
-CompileFlags:
-  Add:
-    - -I.
-
----
-If:
-  PathMatch:
-    - common/.*\.h
-    - test/[^/]*\.c
-CompileFlags:
-  Add:
-    - -I../src
-
----
-If:
-  PathMatch: common/scanner\.h
-CompileFlags:
-  Add:
-    - -DZSH_EXTENDED_GLOB=0
-    - -Wno-unused-function
-
----
-If:
-  PathMatch:
-    - src/scanner\.c
-    - zsh_extended_glob/src/scanner\.c
-CompileFlags:
-  Add:
-    - -Wno-unused-function
-
----
-If:
-  PathMatch: common/input\.h
-CompileFlags:
-  Add:
-    - -Wno-unused-function
-
----
-If:
   PathMatch: bindings/node/.*\.cc
 CompileFlags:
   CompilationDatabase: build/Release

@@ -1,8 +1,7 @@
 import type { Language } from "tree-sitter";
 
-type ZshLanguage = Language & {
+declare const binding: Language & {
   HIGHLIGHTS_QUERY: string;
 };
 
-export declare const zsh: ZshLanguage;
-export declare const zsh_extended_glob: ZshLanguage;
+export default binding;

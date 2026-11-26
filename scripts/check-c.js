@@ -17,9 +17,6 @@ import { grammars, packageName, root } from "./tree-sitter.js";
 const enumerators = {};
 const tokenCount = "TOKEN_COUNT";
 
-// clangd skips included helper bodies; full C compilation still checks their use.
-const scannerDiagnosticArguments = ["-Wno-unused-function"];
-
 const commandTimeoutMs = 60_000;
 const diagnosticTimeoutMs = 180_000;
 const commandOutputLimitBytes = 64 * 1024 * 1024;
@@ -31,21 +28,13 @@ const variants = grammars.map((grammar) => {
   const includeDirectory = join(root, grammar.path, "src");
   const source = join(includeDirectory, "scanner.c");
   const headers = grammar.externalFiles
-    .filter(
-      (file) =>
-        file.endsWith(".h") &&
-        !file.endsWith("/tokens.h") &&
-        !file.endsWith("/tree_sitter/parser.h"),
-    )
+    .filter((file) => file.endsWith(".h") && !file.endsWith("/tokens.h"))
     .map((file) => join(root, file));
   return {
     name: grammar.name,
     includeDirectory,
     source,
     headers,
-    contractArguments: [
-      `-DZSH_EXTENDED_GLOB=${grammar.name === "zsh_extended_glob" ? 1 : 0}`,
-    ],
     reuseAllocator: [source, ...headers].some((file) =>
       readFileSync(file, "utf8").includes('"tree_sitter/alloc.h"'),
     ),
@@ -194,10 +183,6 @@ function checkDiagnostics(clang, clangd, directory) {
         "-I",
         variant.includeDirectory,
         ...warningArguments,
-        // Included helpers may lack callers.
-        ...(source === variant.source
-          ? scannerDiagnosticArguments
-          : ["-Wno-unused-function", ...variant.contractArguments]),
         "-fsyntax-only",
         source,
       ],
@@ -326,7 +311,6 @@ function main(arguments_) {
           const binary = join(directory, `scanner-${name}${suffix}`);
           run(clang, [
             ...compilerArguments,
-            ...variant.contractArguments,
             ...(reuse ? ["-DTREE_SITTER_REUSE_ALLOCATOR"] : []),
             scannerContract,
             "-o",

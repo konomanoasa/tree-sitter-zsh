@@ -1,8 +1,6 @@
 # Parsing Policy
 
 `zsh` uses [zsh 5.9.2](https://zsh.sourceforge.io/Doc/Release/) native defaults.
-`zsh_extended_glob` enables `EXTENDED_GLOB`.
-The selected grammar applies to the whole document.
 
 These commands are parsed without changing how subsequent source is parsed.
 

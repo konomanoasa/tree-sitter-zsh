@@ -148,13 +148,13 @@ static bool logical_backquote_end(const struct LogicalLexer *input) {
     input->character.boundary_stage != SIZE_MAX;
 }
 
-static bool logical_inside(const struct LogicalLexer *input) {
+static inline bool logical_inside(const struct LogicalLexer *input) {
   return input->result == SOURCE_CHARACTER && !logical_backquote_end(input);
 }
 
 // A boundary of an enclosing source also ends a nested backquote source that
 // has no closing backquote of its own.
-static bool logical_backquote_close(const struct LogicalLexer *input) {
+static inline bool logical_backquote_close(const struct LogicalLexer *input) {
   if (!logical_backquote_end(input)) return false;
   for (size_t index = input->cursor.stage_count; index > 0; index -= 1) {
     const struct SourceStage *stage = &input->cursor.stages[index - 1];

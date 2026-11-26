@@ -31,7 +31,7 @@ static bool recovery_eof(const TSLexer *lexer) {
   return input->position == input->length;
 }
 
-#include "scanner.c"
+#include "../src/scanner.c"
 
 static void identifier_characters_do_not_depend_on_the_process_locale(void) {
   const struct {
@@ -102,22 +102,24 @@ unrecognized_recovery_source_preserves_context_and_restoration(void) {
   assert(init_source(&state));
   assert(push(&state, WORD_BEGIN));
   bool valid[TOKEN_COUNT] = {[RECOVERY] = true};
-  assert(zsh_scanner_scan(&state, &input.lexer, valid));
+  assert(tree_sitter_zsh_external_scanner_scan(&state, &input.lexer, valid));
   assert(input.lexer.result_symbol == UNRECOGNIZED_SOURCE);
   assert(input.marked == 0 && state.remaining == 1);
   char before[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-  unsigned length = zsh_scanner_serialize(&state, before);
-  zsh_scanner_deserialize(&state, before, length);
+  unsigned length = tree_sitter_zsh_external_scanner_serialize(&state, before);
+  tree_sitter_zsh_external_scanner_deserialize(&state, before, length);
   input.position = input.marked;
   input.lexer.lookahead = source[input.position];
   bool wrong_token[TOKEN_COUNT] = {[PIECE] = true};
-  assert(!zsh_scanner_scan(&state, &input.lexer, wrong_token));
+  assert(
+    !tree_sitter_zsh_external_scanner_scan(&state, &input.lexer, wrong_token)
+  );
   char after[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-  assert(zsh_scanner_serialize(&state, after) == length);
+  assert(tree_sitter_zsh_external_scanner_serialize(&state, after) == length);
   assert(memcmp(before, after, length) == 0);
   input.position = 0;
   input.lexer.lookahead = source[0];
-  assert(zsh_scanner_scan(&state, &input.lexer, valid));
+  assert(tree_sitter_zsh_external_scanner_scan(&state, &input.lexer, valid));
   assert(input.lexer.result_symbol == UNRECOGNIZED_SOURCE);
   assert(input.marked == 1 && state.remaining == 0);
   assert(state.count == 1 && state.contexts[0].opener == WORD_BEGIN);
@@ -156,18 +158,21 @@ decoded_recovery_source_preserves_the_real_backquote_boundary(void) {
     for (size_t level = 0; level < cases[i].levels; ++level)
       assert(push(&state, BACKQUOTE_OPEN));
     bool valid[TOKEN_COUNT] = {[RECOVERY] = true};
-    assert(zsh_scanner_scan(&state, &input.lexer, valid));
+    assert(tree_sitter_zsh_external_scanner_scan(&state, &input.lexer, valid));
     assert(input.lexer.result_symbol == UNRECOGNIZED_SOURCE);
     assert(input.marked == 0 && state.remaining == cases[i].decoded_end);
     do {
       char saved[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-      unsigned bytes = zsh_scanner_serialize(&state, saved);
+      unsigned bytes =
+        tree_sitter_zsh_external_scanner_serialize(&state, saved);
       assert(bytes > 0);
-      zsh_scanner_deserialize(&state, saved, bytes);
+      tree_sitter_zsh_external_scanner_deserialize(&state, saved, bytes);
       assert(!state.failed);
       input.position = input.marked;
       input.lexer.lookahead = characters[input.position];
-      assert(zsh_scanner_scan(&state, &input.lexer, valid));
+      assert(
+        tree_sitter_zsh_external_scanner_scan(&state, &input.lexer, valid)
+      );
       assert(input.lexer.result_symbol == UNRECOGNIZED_SOURCE);
       assert(state.count == cases[i].levels);
     } while (state.remaining);
@@ -175,12 +180,16 @@ decoded_recovery_source_preserves_the_real_backquote_boundary(void) {
     while (state.count) {
       input.position = input.marked;
       input.lexer.lookahead = characters[input.position];
-      assert(zsh_scanner_scan(&state, &input.lexer, valid));
+      assert(
+        tree_sitter_zsh_external_scanner_scan(&state, &input.lexer, valid)
+      );
       assert(input.lexer.result_symbol == BACKQUOTE_CLOSE);
       if (state.remaining) {
         input.position = input.marked;
         input.lexer.lookahead = characters[input.position];
-        assert(zsh_scanner_scan(&state, &input.lexer, valid));
+        assert(
+          tree_sitter_zsh_external_scanner_scan(&state, &input.lexer, valid)
+        );
         assert(input.lexer.result_symbol == CHARACTER_BACKQUOTE);
       }
     }
@@ -245,20 +254,24 @@ static void recovery_tokens_preserve_boundaries_and_survive_restoration(void) {
     if (cases[i].context != TOKEN_COUNT) assert(push(&state, cases[i].context));
     bool valid[TOKEN_COUNT];
     memset(valid, true, sizeof(valid));
-    bool accepted = zsh_scanner_scan(&state, &input.lexer, valid);
+    bool accepted =
+      tree_sitter_zsh_external_scanner_scan(&state, &input.lexer, valid);
     assert(accepted == (cases[i].token != TOKEN_COUNT));
     if (accepted) {
       assert(input.lexer.result_symbol == cases[i].token);
       assert(input.marked == 0 && state.remaining == cases[i].consumed);
       do {
         char saved[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-        unsigned bytes = zsh_scanner_serialize(&state, saved);
+        unsigned bytes =
+          tree_sitter_zsh_external_scanner_serialize(&state, saved);
         assert(bytes > 0);
-        zsh_scanner_deserialize(&state, saved, bytes);
+        tree_sitter_zsh_external_scanner_deserialize(&state, saved, bytes);
         assert(!state.failed);
         input.position = input.marked;
         input.lexer.lookahead = input.source[input.position];
-        assert(zsh_scanner_scan(&state, &input.lexer, valid));
+        assert(
+          tree_sitter_zsh_external_scanner_scan(&state, &input.lexer, valid)
+        );
       } while (state.remaining);
       assert(input.marked == cases[i].consumed);
       assert(state.count == cases[i].contexts_after);
@@ -341,13 +354,16 @@ heredoc_recovery_preserves_the_end_after_flag_argument_source(void) {
     size_t recognized = 0;
     while (recognized < cases[i].length) {
       char saved[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-      unsigned length = zsh_scanner_serialize(&state, saved);
+      unsigned length =
+        tree_sitter_zsh_external_scanner_serialize(&state, saved);
       assert(length > 0);
-      zsh_scanner_deserialize(&state, saved, length);
+      tree_sitter_zsh_external_scanner_deserialize(&state, saved, length);
       assert(!state.failed);
       input.position = input.marked;
       input.lexer.lookahead = source[input.position];
-      assert(zsh_scanner_scan(&state, &input.lexer, valid));
+      assert(
+        tree_sitter_zsh_external_scanner_scan(&state, &input.lexer, valid)
+      );
       assert(input.lexer.result_symbol == cases[i].tokens[recognized++]);
     }
     assert(input.marked == 7);
@@ -396,29 +412,32 @@ flag_argument_text_preserves_a_valid_prefix_and_failed_suffix(void) {
       [FLAG_ARGUMENT_TEXT] = true,
       [PIECE] = true
     };
-    assert(zsh_scanner_scan(&state, &input.lexer, valid));
+    assert(tree_sitter_zsh_external_scanner_scan(&state, &input.lexer, valid));
     assert(input.lexer.result_symbol == FLAG_ARGUMENT_TEXT);
     assert(input.marked == 0 && state.remaining == cases[i].prefix);
     do {
       char saved[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-      unsigned bytes = zsh_scanner_serialize(&state, saved);
+      unsigned bytes =
+        tree_sitter_zsh_external_scanner_serialize(&state, saved);
       assert(bytes > 0);
-      zsh_scanner_deserialize(&state, saved, bytes);
+      tree_sitter_zsh_external_scanner_deserialize(&state, saved, bytes);
       assert(!state.failed);
       input.position = input.marked;
       input.lexer.lookahead = characters[input.position];
-      assert(zsh_scanner_scan(&state, &input.lexer, valid));
+      assert(
+        tree_sitter_zsh_external_scanner_scan(&state, &input.lexer, valid)
+      );
     } while (state.remaining);
     assert(input.marked == cases[i].prefix);
     assert(state.parameter_count == 1);
     assert(state.parameter_frames[0].dollar == cases[i].dollar);
     char before[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-    unsigned bytes = zsh_scanner_serialize(&state, before);
+    unsigned bytes = tree_sitter_zsh_external_scanner_serialize(&state, before);
     input.position = input.marked;
     input.lexer.lookahead = characters[input.position];
-    assert(!zsh_scanner_scan(&state, &input.lexer, valid));
+    assert(!tree_sitter_zsh_external_scanner_scan(&state, &input.lexer, valid));
     char after[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-    assert(zsh_scanner_serialize(&state, after) == bytes);
+    assert(tree_sitter_zsh_external_scanner_serialize(&state, after) == bytes);
     assert(memcmp(before, after, bytes) == 0);
     clear(&state);
   }
@@ -452,21 +471,30 @@ static void condition_recovery_closes_only_after_both_source_brackets(void) {
     bool valid[TOKEN_COUNT] = {[RECOVERY] = true};
     for (size_t i = 0; i < sizeof(expected) / sizeof(*expected); ++i) {
       char saved[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-      unsigned bytes = zsh_scanner_serialize(&state, saved);
+      unsigned bytes =
+        tree_sitter_zsh_external_scanner_serialize(&state, saved);
       assert(bytes > 0);
-      zsh_scanner_deserialize(&state, saved, bytes);
+      tree_sitter_zsh_external_scanner_deserialize(&state, saved, bytes);
       assert(!state.failed);
       if (i == 1) {
         bool wrong_character[TOKEN_COUNT] = {[CHARACTER_LEFT_BRACKET] = true};
-        assert(!zsh_scanner_scan(&state, &input.lexer, wrong_character));
+        assert(!tree_sitter_zsh_external_scanner_scan(
+          &state,
+          &input.lexer,
+          wrong_character
+        ));
         char after[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-        assert(zsh_scanner_serialize(&state, after) == bytes);
+        assert(
+          tree_sitter_zsh_external_scanner_serialize(&state, after) == bytes
+        );
         assert(memcmp(saved, after, bytes) == 0);
         input.marked = 0;
       }
       input.position = input.marked;
       input.lexer.lookahead = source[input.position];
-      assert(zsh_scanner_scan(&state, &input.lexer, valid));
+      assert(
+        tree_sitter_zsh_external_scanner_scan(&state, &input.lexer, valid)
+      );
       assert(input.lexer.result_symbol == expected[i]);
       assert(state.count == (i == 3 ? 0 : groups + 1));
     }
@@ -499,9 +527,9 @@ dollar_quote_waits_for_its_quote_before_disabling_continuations(void) {
   assert(commit(&state, DOLLAR_SQ_OPEN));
   assert(!state.source.stages[0].disabled);
   char encoded[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-  unsigned length = zsh_scanner_serialize(&state, encoded);
+  unsigned length = tree_sitter_zsh_external_scanner_serialize(&state, encoded);
   assert(length > 0);
-  zsh_scanner_deserialize(&copy, encoded, length);
+  tree_sitter_zsh_external_scanner_deserialize(&copy, encoded, length);
   assert(!copy.source.stages[0].disabled);
   assert(commit(&copy, DOLLAR_SQ_QUOTE));
   assert(copy.source.stages[0].disabled);
@@ -533,18 +561,18 @@ static void scanner_state_round_trip_preserves_pending_documents(void) {
   state.documents[0].delimiter[3] = 0xa3;
   char first[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
   char second[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-  unsigned count = zsh_scanner_serialize(&state, first);
+  unsigned count = tree_sitter_zsh_external_scanner_serialize(&state, first);
   assert(count > 0);
   struct Scanner copy = {0};
-  zsh_scanner_deserialize(&copy, first, count);
-  assert(zsh_scanner_serialize(&copy, second) == count);
+  tree_sitter_zsh_external_scanner_deserialize(&copy, first, count);
+  assert(tree_sitter_zsh_external_scanner_serialize(&copy, second) == count);
   assert(memcmp(first, second, count) == 0);
   assert(copy.documents[0].delimiter[2] == 0xce);
   assert(copy.documents[0].delimiter[3] == 0xa3);
   assert(copy.contexts[2].quoting == SOURCE_DOUBLE_QUOTED);
   assert(copy.contexts[0].parentheses == 2);
   for (unsigned i = 1; i < count; ++i) {
-    zsh_scanner_deserialize(&copy, first, i);
+    tree_sitter_zsh_external_scanner_deserialize(&copy, first, i);
     assert(copy.count == 0 && copy.document_count == 0);
   }
   clear(&state);
@@ -577,9 +605,10 @@ static void substitution_closures_release_only_their_pending_documents(void) {
         state.documents[k].delimiter[0] = (uint8_t)('A' + k);
       }
       char encoded[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-      unsigned length = zsh_scanner_serialize(&state, encoded);
+      unsigned length =
+        tree_sitter_zsh_external_scanner_serialize(&state, encoded);
       assert(length > 0);
-      zsh_scanner_deserialize(&copy, encoded, length);
+      tree_sitter_zsh_external_scanner_deserialize(&copy, encoded, length);
       assert(commit(&copy, COMMAND_CLOSE));
       assert(copy.document_count == 2 && depth(&copy) == 1);
       assert(pending_document(&copy) == &copy.documents[1]);
@@ -715,9 +744,14 @@ static void decoded_delimiter_bytes_survive_state_restoration(void) {
       memcmp(state.documents[0].delimiter, cases[i].bytes, cases[i].length) == 0
     );
     char encoded[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-    unsigned encoded_length = zsh_scanner_serialize(&state, encoded);
+    unsigned encoded_length =
+      tree_sitter_zsh_external_scanner_serialize(&state, encoded);
     assert(encoded_length > 0);
-    zsh_scanner_deserialize(&copy, encoded, encoded_length);
+    tree_sitter_zsh_external_scanner_deserialize(
+      &copy,
+      encoded,
+      encoded_length
+    );
     assert(!copy.failed && copy.document_count == 1);
     assert(copy.documents[0].quoted);
     assert(copy.documents[0].length == cases[i].length);
@@ -776,17 +810,17 @@ parameter_source_state_preserves_owners_and_pending_command_source(void) {
   assert(parameter_source_push(&state, COMMAND_OPEN, SOURCE_UNQUOTED));
   state.parameter_frames[1].remaining = 17;
   char encoded[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-  unsigned length = zsh_scanner_serialize(&state, encoded);
+  unsigned length = tree_sitter_zsh_external_scanner_serialize(&state, encoded);
   assert(length > 0);
-  zsh_scanner_deserialize(&copy, encoded, length);
+  tree_sitter_zsh_external_scanner_deserialize(&copy, encoded, length);
   assert(copy.contexts[0].source_depth == 1);
   assert(copy.contexts[2].delimiter_kind == PARAMETER_QUOTED_DOLLAR);
   assert(copy.parameter_count == 2 && copy.parameter_frames[1].remaining == 17);
   clear(&copy);
   state.contexts[0].source_depth = state.parameter_count + 2;
-  length = zsh_scanner_serialize(&state, encoded);
+  length = tree_sitter_zsh_external_scanner_serialize(&state, encoded);
   assert(length > 0);
-  zsh_scanner_deserialize(&copy, encoded, length);
+  tree_sitter_zsh_external_scanner_deserialize(&copy, encoded, length);
   assert(copy.failed && copy.count == 0 && copy.parameter_count == 0);
   clear(&copy);
   clear(&state);
@@ -806,7 +840,8 @@ static void scanner_state_overflow_never_truncates_the_context_stack(void) {
       );
       size_t count = parameter ? state.parameter_count : state.count;
       assert(count == previous_count + 1);
-      unsigned length = zsh_scanner_serialize(&state, encoded);
+      unsigned length =
+        tree_sitter_zsh_external_scanner_serialize(&state, encoded);
       assert((parameter ? state.parameter_count : state.count) == count);
       if (!length) break;
       assert(length <= sizeof(encoded));
@@ -816,7 +851,7 @@ static void scanner_state_overflow_never_truncates_the_context_stack(void) {
     assert(previous_count > 1);
     if (parameter) state.parameter_count--;
     else assert(pop(&state));
-    assert(zsh_scanner_serialize(&state, encoded) > 0);
+    assert(tree_sitter_zsh_external_scanner_serialize(&state, encoded) > 0);
     clear(&state);
   }
 }
@@ -831,10 +866,11 @@ static void modifier_operand_start_survives_state_restoration(void) {
     assert(push(&state, openers[i]));
     assert(commit(&state, MODIFIER_SUBSTITUTION_SEPARATOR));
     char encoded[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-    unsigned length = zsh_scanner_serialize(&state, encoded);
+    unsigned length =
+      tree_sitter_zsh_external_scanner_serialize(&state, encoded);
     assert(length > 0);
     struct Scanner copy = {0};
-    zsh_scanner_deserialize(&copy, encoded, length);
+    tree_sitter_zsh_external_scanner_deserialize(&copy, encoded, length);
     assert(copy.count == 2);
     assert(copy.contexts[1].opener == openers[i]);
     assert(copy.contexts[1].initial == (openers[i] == MODIFIER_BEGIN));
@@ -865,12 +901,13 @@ static void removed_source_preserves_lexical_context_state(void) {
     assert(init_source(&state));
     assert(push(&state, openers[i]));
     char expected[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-    unsigned length = zsh_scanner_serialize(&state, expected);
+    unsigned length =
+      tree_sitter_zsh_external_scanner_serialize(&state, expected);
     assert(length > 0);
-    zsh_scanner_deserialize(&copy, expected, length);
+    tree_sitter_zsh_external_scanner_deserialize(&copy, expected, length);
     assert(commit(&copy, REMOVED_SOURCE));
     char actual[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-    assert(zsh_scanner_serialize(&copy, actual) == length);
+    assert(tree_sitter_zsh_external_scanner_serialize(&copy, actual) == length);
     assert(memcmp(actual, expected, length) == 0);
     clear(&state);
     clear(&copy);
@@ -887,10 +924,10 @@ glob_argument_state_keeps_its_source_delimiter_after_restoration(void) {
   assert(commit(&state, GLOB_ARGUMENT_BEGIN));
   assert(commit(&state, GLOB_ARGUMENT_OPEN));
   char encoded[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-  unsigned length = zsh_scanner_serialize(&state, encoded);
+  unsigned length = tree_sitter_zsh_external_scanner_serialize(&state, encoded);
   assert(length > 0);
   struct Scanner copy = {0};
-  zsh_scanner_deserialize(&copy, encoded, length);
+  tree_sitter_zsh_external_scanner_deserialize(&copy, encoded, length);
   assert(copy.count == 2);
   assert(copy.contexts[0].delimiter == 'q');
   assert(copy.contexts[0].arguments == GLOB_NO_ARGUMENT);
@@ -914,10 +951,10 @@ redirect_substitution_restores_keyword_position_after_round_trip(void) {
   assert(commit(&state, WORD_BEGIN));
   assert(state.word_only);
   char encoded[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-  unsigned length = zsh_scanner_serialize(&state, encoded);
+  unsigned length = tree_sitter_zsh_external_scanner_serialize(&state, encoded);
   assert(length > 0);
   struct Scanner copy = {0};
-  zsh_scanner_deserialize(&copy, encoded, length);
+  tree_sitter_zsh_external_scanner_deserialize(&copy, encoded, length);
   assert(copy.word_only);
   assert(commit(&copy, WORD_END));
   assert(commit(&copy, COMMAND_CLOSE));
@@ -1084,7 +1121,7 @@ static void command_substitution_opening_keeps_lookahead_local(void) {
   assert(push(&state, WORD_BEGIN));
   bool valid[TOKEN_COUNT] = {0};
   valid[COMMAND_OPEN] = true;
-  assert(zsh_scanner_scan(&state, &input.lexer, valid));
+  assert(tree_sitter_zsh_external_scanner_scan(&state, &input.lexer, valid));
   assert(input.lexer.result_symbol == COMMAND_OPEN);
   assert(state.remaining == 1 && input.marked == 0);
   assert(input.position <= 2 + LOOKAHEAD_EXTENSION);
@@ -1109,22 +1146,22 @@ static void failed_state_restoration_refuses_tokens_until_the_next_one(void) {
   assert(push(&state, WORD_BEGIN));
   assert(push(&state, DQ_OPEN));
   char encoded[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-  unsigned length = zsh_scanner_serialize(&state, encoded);
+  unsigned length = tree_sitter_zsh_external_scanner_serialize(&state, encoded);
   assert(length > 1);
   struct Scanner copy = {0};
-  zsh_scanner_deserialize(&copy, encoded, length - 1);
+  tree_sitter_zsh_external_scanner_deserialize(&copy, encoded, length - 1);
   assert(copy.failed && copy.count == 0);
   bool valid[TOKEN_COUNT];
   memset(valid, true, sizeof(valid));
   valid[RECOVERY] = false;
-  assert(!zsh_scanner_scan(&copy, &input.lexer, valid));
+  assert(!tree_sitter_zsh_external_scanner_scan(&copy, &input.lexer, valid));
   memset(valid, false, sizeof(valid));
   valid[RECOVERY] = true;
-  assert(!zsh_scanner_scan(&copy, &input.lexer, valid));
+  assert(!tree_sitter_zsh_external_scanner_scan(&copy, &input.lexer, valid));
   assert(input.position == 0);
-  zsh_scanner_deserialize(&copy, encoded, length);
+  tree_sitter_zsh_external_scanner_deserialize(&copy, encoded, length);
   assert(!copy.failed && copy.count == 2);
-  assert(zsh_scanner_scan(&copy, &input.lexer, valid));
+  assert(tree_sitter_zsh_external_scanner_scan(&copy, &input.lexer, valid));
   assert(input.lexer.result_symbol == DOUBLE_QUOTE_TEXT && input.marked == 0);
   clear(&state);
   clear(&copy);
@@ -1147,9 +1184,10 @@ timing_scope_survives_restoration_and_independent_command_sources(void) {
     assert(!timing_context(&state));
     assert(commit(&state, TIME_KEYWORD));
     char encoded[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
-    unsigned length = zsh_scanner_serialize(&state, encoded);
+    unsigned length =
+      tree_sitter_zsh_external_scanner_serialize(&state, encoded);
     assert(length > 0);
-    zsh_scanner_deserialize(&copy, encoded, length);
+    tree_sitter_zsh_external_scanner_deserialize(&copy, encoded, length);
     assert(timing_context(&copy));
     assert(commit(&copy, TIME_END));
     assert(!timing_context(&copy));

@@ -541,9 +541,7 @@ for (const language of grammars) {
       for (const source of ['x=a":"~+\n', "x=$prefix~+\n", "x=a\\:~+\n"]) {
         const output = valid(source);
         assert.doesNotMatch(output, /tilde_expansion/);
-        if (language.name === "zsh_extended_glob")
-          assert.match(output, /operator: pattern_operator `~`/);
-        else assert.doesNotMatch(output, /extended_pattern/);
+        assert.doesNotMatch(output, /extended_pattern/);
       }
     });
 
@@ -661,16 +659,12 @@ for (const language of grammars) {
       );
     });
 
-    test("glob flags follow the language while bare qualifiers keep their arguments", () => {
+    test("bare qualifiers retain their arguments and ordinary groups keep literal hashes", () => {
       const output = valid(
         "print (#ia2)foo (#c2,4)bar *(Lk-50am+5om[1,3]u0g[root]f70?+check)\n",
       );
-      assert.equal(
-        (output.match(/pattern_flags_prefix/g) ?? []).length,
-        language.name === "zsh_extended_glob" ? 2 : 0,
-      );
+      assert.equal((output.match(/pattern_flags_prefix/g) ?? []).length, 0);
       for (const argument of [
-        ...(language.name === "zsh_extended_glob" ? ["2", "2,4"] : []),
         "k-50",
         "m+5",
         "m",
@@ -699,10 +693,7 @@ for (const language of grammars) {
     });
 
     test("glob modifiers own control arguments and counts", () => {
-      const prefix = language.name === "zsh_extended_glob" ? "#q" : "";
-      const output = valid(
-        `print *.c(${prefix}:s/c/$suffix/:h2) *(:F:2:s/a/b/)\n`,
-      );
+      const output = valid("print *.c(:s/c/$suffix/:h2) *(:F:2:s/a/b/)\n");
       assert.equal((output.match(/glob_modifier/g) ?? []).length, 3);
       assert.match(output, /argument: modifier_count `2`/);
       assert.match(output, /modifier_control/);
@@ -711,16 +702,8 @@ for (const language of grammars) {
 
     test("glob argument delimiters cannot replace enclosing shell boundaries", () => {
       const grouped = valid("print *(#qP:(a:b):)\n");
-      assert.match(
-        grouped,
-        language.name === "zsh_extended_glob"
-          ? /glob_group/
-          : /pattern_group_source/,
-      );
-      assert.equal(
-        (grouped.match(/glob_argument_delimiter/g) ?? []).length,
-        language.name === "zsh_extended_glob" ? 2 : 0,
-      );
+      assert.match(grouped, /pattern_group_source/);
+      assert.equal((grouped.match(/glob_argument_delimiter/g) ?? []).length, 0);
       const incomplete = valid("print *(e:unclosed)\n");
       assert.equal(
         (incomplete.match(/glob_argument_delimiter/g) ?? []).length,
@@ -1572,9 +1555,7 @@ for (const language of grammars) {
         );
         assert.match(
           valid(`print \${x:-${prefix}(#q)}\n`),
-          language.name === "zsh_extended_glob"
-            ? /glob_qualifier/
-            : /pattern_group_source/,
+          /pattern_group_source/,
         );
         assert.doesNotMatch(
           valid(`print "\${x:-${prefix}<1-2>}"\n`),
@@ -4307,18 +4288,14 @@ for (const language of grammars) {
       );
     });
 
-    test("subscript pattern candidates follow language syntax and preserve explicit expansions once", () => {
+    test("subscript pattern candidates retain literal operators and explicit expansions", () => {
       const source = `print "\${a[(r)^foo~bar#]}" \${a[(r)foo\${part}#]} \${a[(r)(#i)foo]}\n`;
       const nodes = sourceNodes(valid(source), source);
       assert.deepEqual(
         nodes
-          .filter(({ type }) => type === "pattern_candidate_operator")
+          .filter(({ type }) => type === "pattern_candidate_text")
           .map(({ text }) => text),
-        language.name === "zsh_extended_glob" ? ["^", "~", "#"] : [],
-      );
-      assert.equal(
-        nodes.filter(({ type }) => type === "pattern_candidate_flags").length,
-        language.name === "zsh_extended_glob" ? 1 : 0,
+        ["^foo~bar#", "foo", "#", "#i", "foo"],
       );
       assert.equal(
         nodes.filter(
@@ -4326,13 +4303,6 @@ for (const language of grammars) {
             type === "parameter_expansion" && text === `\${part}`,
         ).length,
         1,
-      );
-      assert.equal(
-        nodes.filter(
-          ({ type, text }) =>
-            type === "pattern_candidate_operator_source" && text === "#",
-        ).length,
-        language.name === "zsh_extended_glob" ? 1 : 0,
       );
       assert.equal(
         nodes.filter(({ type }) => type === "subscript_pattern_candidate")

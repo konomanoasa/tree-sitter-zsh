@@ -123,14 +123,14 @@ export const scalingWorkloads = [
     source: (n) => `((f(${"a=".repeat(n)}$x)))\n`,
   },
   {
-    name: "extended pattern exclusions",
+    name: "parameter pattern exclusions",
     units: 256,
-    source: (n) => `print *${"~a#".repeat(n)}\n`,
+    source: (n) => `print \${(*)x/*${"~a#".repeat(n)}/_}\n`,
   },
   {
-    name: "explicit glob qualifier chains",
+    name: "bare glob qualifier lists",
     units: 256,
-    source: (n) => `print *${"(#qN)".repeat(n)}\n`,
+    source: (n) => `print *(${Array(n).fill("N").join(",")})\n`,
   },
   {
     name: "nested loop bodies",

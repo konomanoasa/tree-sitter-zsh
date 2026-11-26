@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   parser:
-    name: Test parsers (${{ matrix.os }})
+    name: Test parser (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     env:
       CC: clang

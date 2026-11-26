@@ -1,7 +1,5 @@
 ==================
 A second time in the target pipeline is an ordinary command name
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 time time true
 ---
@@ -23,8 +21,6 @@ time time true
 
 ==================
 An assignment preserves an ordinary time command until the timing target ends
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 time x=1 time y
 time y
@@ -63,8 +59,6 @@ time y
 
 ==================
 Timing extends across pipe operands
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 time : | time true
 ---
@@ -90,8 +84,6 @@ time : | time true
 
 ==================
 Logical operators end the timing target before the next pipeline
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 time : && time true
 ---
@@ -122,8 +114,6 @@ time : && time true
 
 ==================
 A timed group inherits ordinary time words across its internal separators
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 time { :; time true; }
 ---
@@ -157,8 +147,6 @@ time { :; time true; }
 
 ==================
 A substitution starts an independent timing scope
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 time print $(time true)
 ---
@@ -192,8 +180,6 @@ time print $(time true)
 
 ==================
 A timing keyword without a target keeps no synthetic pipeline
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 time
 ---
@@ -209,8 +195,6 @@ time
 ==================
 A targetless time keeps asynchronous separators in the list without a synthetic target
 :cst
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 time &
 time &!
@@ -243,8 +227,6 @@ time &|
 ==================
 A time outside a timing target remains a reserved word after an assignment
 :error
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 x=1 time y
 ---
@@ -252,8 +234,6 @@ x=1 time y
 ==================
 A timing target does not turn other reserved words after assignments into command names
 :error
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 time x=1 if :; then :; fi
 ---
@@ -261,8 +241,6 @@ time x=1 if :; then :; fi
 ==================
 A command named time cannot take an unseparated brace command as an argument
 :error
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 time time { :; }
 ---
@@ -270,8 +248,6 @@ time time { :; }
 ==================
 A timed pipeline keeps later time spellings ordinary before a brace command
 :error
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 time : | time { :; }
 ---
@@ -279,16 +255,12 @@ time : | time { :; }
 ==================
 A timed group cannot reinterpret a command named time as another timing keyword
 :error
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 time { time { :; }; }
 ---
 
 ==================
 A delimiter substitution keeps case as an argument of an ordinary time command
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 cat <<$(time time case)
 BODY

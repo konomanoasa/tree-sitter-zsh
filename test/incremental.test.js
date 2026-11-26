@@ -3452,7 +3452,7 @@ for (const language of grammars) {
       }
     });
 
-    test("pattern edits preserve language-specific structure and scanner state", () => {
+    test("pattern edits in words, conditions and case items match fresh parsing", () => {
       for (const [before, after] of [
         ["a#", "a##"],
         ["*(a|b)", "*(a~b)"],

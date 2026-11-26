@@ -2,14 +2,8 @@
   "targets": [
     {
       "target_name": "tree_sitter_zsh_binding",
-      "sources": [
-        "bindings/node/binding.cc",
-        "src/parser.c",
-        "src/scanner.c",
-        "zsh_extended_glob/src/parser.c",
-        "zsh_extended_glob/src/scanner.c"
-      ],
-      "include_dirs": ["src", "zsh_extended_glob/src"],
+      "sources": ["bindings/node/binding.cc", "src/parser.c", "src/scanner.c"],
+      "include_dirs": ["src"],
       "dependencies": [
         "<!(node -p \"require('node-addon-api').targets\"):node_addon_api_except"
       ],

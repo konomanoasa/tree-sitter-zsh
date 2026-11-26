@@ -6023,14 +6023,6 @@
           "named": true
         },
         {
-          "type": "glob_qualifier",
-          "named": true
-        },
-        {
-          "type": "literal",
-          "named": true
-        },
-        {
           "type": "parameter_expansion",
           "named": true
         },
@@ -6059,19 +6051,11 @@
           "named": true
         },
         {
-          "type": "pattern_flags",
-          "named": true
-        },
-        {
           "type": "pattern_group_source",
           "named": true
         },
         {
           "type": "pattern_negation",
-          "named": true
-        },
-        {
-          "type": "pattern_operator_source",
           "named": true
         },
         {
@@ -6122,14 +6106,6 @@
           "named": true
         },
         {
-          "type": "glob_qualifier",
-          "named": true
-        },
-        {
-          "type": "literal",
-          "named": true
-        },
-        {
           "type": "parameter_expansion",
           "named": true
         },
@@ -6139,14 +6115,6 @@
         },
         {
           "type": "parameter_modifier_text",
-          "named": true
-        },
-        {
-          "type": "pattern_flags",
-          "named": true
-        },
-        {
-          "type": "pattern_operator_source",
           "named": true
         },
         {
@@ -6935,23 +6903,11 @@
           "named": true
         },
         {
-          "type": "pattern_candidate_extended",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_flags",
-          "named": true
-        },
-        {
           "type": "pattern_candidate_group_source",
           "named": true
         },
         {
           "type": "pattern_candidate_numeric_range_source",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_operator_source",
           "named": true
         },
         {
@@ -7217,358 +7173,6 @@
     "fields": {}
   },
   {
-    "type": "pattern_candidate_extended",
-    "named": true,
-    "fields": {
-      "left": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "pattern_candidate_sequence",
-            "named": true
-          }
-        ]
-      },
-      "operand": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "pattern_candidate_bracket_source",
-            "named": true
-          },
-          {
-            "type": "pattern_candidate_group_source",
-            "named": true
-          },
-          {
-            "type": "pattern_candidate_numeric_range_source",
-            "named": true
-          },
-          {
-            "type": "pattern_candidate_question_source",
-            "named": true
-          },
-          {
-            "type": "pattern_candidate_sequence",
-            "named": true
-          },
-          {
-            "type": "pattern_candidate_text",
-            "named": true
-          }
-        ]
-      },
-      "operator": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "pattern_candidate_operator",
-            "named": true
-          }
-        ]
-      },
-      "right": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "pattern_candidate_sequence",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "pattern_candidate_flags",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "arithmetic_expansion",
-          "named": true
-        },
-        {
-          "type": "backquote_substitution",
-          "named": true
-        },
-        {
-          "type": "command_substitution",
-          "named": true
-        },
-        {
-          "type": "dollar_single_quoted",
-          "named": true
-        },
-        {
-          "type": "double_quoted",
-          "named": true
-        },
-        {
-          "type": "escaped_character",
-          "named": true
-        },
-        {
-          "type": "parameter_expansion",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_flags_prefix",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_glob_argument",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_glob_flag",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_glob_group",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_glob_text",
-          "named": true
-        },
-        {
-          "type": "single_quoted",
-          "named": true
-        },
-        {
-          "type": "subscript_group",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "pattern_candidate_flags_prefix",
-    "named": true,
-    "fields": {}
-  },
-  {
-    "type": "pattern_candidate_glob_argument",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "pattern_candidate_glob_argument_delimiter",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_glob_argument_source",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "pattern_candidate_glob_argument_delimiter",
-    "named": true,
-    "fields": {}
-  },
-  {
-    "type": "pattern_candidate_glob_argument_source",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "arithmetic_expansion",
-          "named": true
-        },
-        {
-          "type": "backquote_substitution",
-          "named": true
-        },
-        {
-          "type": "brace_closing_source",
-          "named": true
-        },
-        {
-          "type": "brace_separator",
-          "named": true
-        },
-        {
-          "type": "command_substitution",
-          "named": true
-        },
-        {
-          "type": "dollar_single_quoted",
-          "named": true
-        },
-        {
-          "type": "double_quoted",
-          "named": true
-        },
-        {
-          "type": "escaped_character",
-          "named": true
-        },
-        {
-          "type": "parameter_expansion",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_glob_argument_text",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_glob_group",
-          "named": true
-        },
-        {
-          "type": "process_substitution",
-          "named": true
-        },
-        {
-          "type": "single_quoted",
-          "named": true
-        },
-        {
-          "type": "subscript_group",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "pattern_candidate_glob_argument_text",
-    "named": true,
-    "fields": {}
-  },
-  {
-    "type": "pattern_candidate_glob_flag",
-    "named": true,
-    "fields": {
-      "argument": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "pattern_candidate_glob_argument",
-            "named": true
-          }
-        ]
-      },
-      "name": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "pattern_candidate_glob_flag_name",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "pattern_candidate_glob_flag_name",
-    "named": true,
-    "fields": {}
-  },
-  {
-    "type": "pattern_candidate_glob_group",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": false,
-      "required": false,
-      "types": [
-        {
-          "type": "pattern_candidate_glob_source",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "pattern_candidate_glob_source",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "arithmetic_expansion",
-          "named": true
-        },
-        {
-          "type": "backquote_substitution",
-          "named": true
-        },
-        {
-          "type": "command_substitution",
-          "named": true
-        },
-        {
-          "type": "dollar_single_quoted",
-          "named": true
-        },
-        {
-          "type": "double_quoted",
-          "named": true
-        },
-        {
-          "type": "escaped_character",
-          "named": true
-        },
-        {
-          "type": "parameter_expansion",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_flags_prefix",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_glob_argument",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_glob_flag",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_glob_group",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_glob_text",
-          "named": true
-        },
-        {
-          "type": "single_quoted",
-          "named": true
-        },
-        {
-          "type": "subscript_group",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "pattern_candidate_glob_text",
-    "named": true,
-    "fields": {}
-  },
-  {
     "type": "pattern_candidate_group_source",
     "named": true,
     "fields": {},
@@ -7630,16 +7234,6 @@
     }
   },
   {
-    "type": "pattern_candidate_operator",
-    "named": true,
-    "fields": {}
-  },
-  {
-    "type": "pattern_candidate_operator_source",
-    "named": true,
-    "fields": {}
-  },
-  {
     "type": "pattern_candidate_question_source",
     "named": true,
     "fields": {}
@@ -7648,89 +7242,6 @@
     "type": "pattern_candidate_range_operator",
     "named": true,
     "fields": {}
-  },
-  {
-    "type": "pattern_candidate_sequence",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": false,
-      "types": [
-        {
-          "type": "arithmetic_expansion",
-          "named": true
-        },
-        {
-          "type": "backquote_substitution",
-          "named": true
-        },
-        {
-          "type": "command_substitution",
-          "named": true
-        },
-        {
-          "type": "dollar_single_quoted",
-          "named": true
-        },
-        {
-          "type": "double_quoted",
-          "named": true
-        },
-        {
-          "type": "escaped_character",
-          "named": true
-        },
-        {
-          "type": "parameter_expansion",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_bracket_source",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_extended",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_flags",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_group_source",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_numeric_range_source",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_operator_source",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_question_source",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_star_source",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_text",
-          "named": true
-        },
-        {
-          "type": "single_quoted",
-          "named": true
-        },
-        {
-          "type": "subscript_group",
-          "named": true
-        }
-      ]
-    }
   },
   {
     "type": "pattern_candidate_star_source",
@@ -8906,23 +8417,11 @@
           "named": true
         },
         {
-          "type": "pattern_candidate_extended",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_flags",
-          "named": true
-        },
-        {
           "type": "pattern_candidate_group_source",
           "named": true
         },
         {
           "type": "pattern_candidate_numeric_range_source",
-          "named": true
-        },
-        {
-          "type": "pattern_candidate_operator_source",
           "named": true
         },
         {

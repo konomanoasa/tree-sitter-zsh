@@ -467,22 +467,14 @@ for (const language of grammars) {
           ["[", "punctuation.bracket"],
           ["[", "punctuation.bracket"],
           [" "],
-          [
-            "x",
-            language.name === "zsh_extended_glob" ? "string.regexp" : "string",
-          ],
-          ["#", language.name === "zsh_extended_glob" ? "operator" : "string"],
+          ["x", "string"],
+          ["#", "string"],
           ["y", "string"],
           [" "],
           ["==", "operator"],
           [" "],
           ["x", "string.regexp"],
-          [
-            "#",
-            language.name === "zsh_extended_glob"
-              ? "operator"
-              : "string.regexp",
-          ],
+          ["#", "string.regexp"],
           ["y", "string.regexp"],
           [" "],
           ["# ]]", "comment"],
@@ -791,29 +783,17 @@ for (const language of grammars) {
         ],
       },
       {
-        name: "glob argument and modifier captures follow each language",
+        name: "glob qualifiers preserve quoted arguments and highlight substitution modifiers",
         parts: [
           ["print", "function.call"],
           [" "],
           ["*", "character.special"],
           ["(", "punctuation.bracket"],
-          ...(language.name === "zsh_extended_glob"
-            ? [
-                ["#", "punctuation.special"],
-                ["qP", "character.special"],
-                [":", "punctuation.delimiter"],
-              ]
-            : [["#qP:"]]),
+          ["#qP:"],
           ['"', "punctuation.delimiter"],
           ["$tag", "variable"],
           ['"', "punctuation.delimiter"],
-          ...(language.name === "zsh_extended_glob"
-            ? [
-                ["::", "punctuation.delimiter"],
-                ["h", "character.special"],
-                ["2", "number"],
-              ]
-            : [["::h2"]]),
+          ["::h2"],
           [")", "punctuation.bracket"],
           [" "],
           ["*", "character.special"],
@@ -1131,17 +1111,12 @@ for (const language of grammars) {
         ],
       },
       {
-        name: "pattern flags qualifiers and negation follow the selected language",
+        name: "pattern groups and qualifiers retain their owned captures",
         parts: [
           ["print", "function.call"],
           [" "],
           ["(", "punctuation.bracket"],
-          ...(language.name === "zsh_extended_glob"
-            ? [
-                ["#", "punctuation.special"],
-                ["i", "character.special"],
-              ]
-            : [["#i", "string.regexp"]]),
+          ["#i", "string.regexp"],
           [")", "punctuation.bracket"],
           ["foo", "string"],
           ["*", "character.special"],
@@ -1149,33 +1124,22 @@ for (const language of grammars) {
           [".N", "character.special"],
           [")", "punctuation.bracket"],
           [" "],
-          ["^", language.name === "zsh_extended_glob" ? "operator" : "string"],
-          [
-            "bar",
-            language.name === "zsh_extended_glob" ? "string.regexp" : "string",
-          ],
+          ["^", "string"],
+          ["bar", "string"],
           ["\n"],
         ],
       },
       {
-        name: "a qualifier argument containing tilde follows the selected language",
+        name: "a tilde stays inside its qualifier argument",
         parts: [
           ["print", "function.call"],
           [" "],
           ["*", "character.special"],
           ["(", "punctuation.bracket"],
-          ...(language.name === "zsh_extended_glob"
-            ? [
-                ["P:a", "string.regexp"],
-                ["~", "operator"],
-                ["b:", "string.regexp"],
-              ]
-            : [
-                ["P", "character.special"],
-                [":", "punctuation.delimiter"],
-                ["a~b", "string"],
-                [":", "punctuation.delimiter"],
-              ]),
+          ["P", "character.special"],
+          [":", "punctuation.delimiter"],
+          ["a~b", "string"],
+          [":", "punctuation.delimiter"],
           [")", "punctuation.bracket"],
           ["\n"],
         ],

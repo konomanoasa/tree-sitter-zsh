@@ -5,7 +5,7 @@
 [![npm](https://img.shields.io/npm/v/@konomanoasa/tree-sitter-zsh)](https://www.npmjs.com/package/@konomanoasa/tree-sitter-zsh)
 [![PyPI](https://img.shields.io/pypi/v/konomanoasa-tree-sitter-zsh)](https://pypi.org/project/konomanoasa-tree-sitter-zsh/)
 
-[Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammars for
+[Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for
 Z Shell 5.9.2.
 
 ## Installation
@@ -13,10 +13,6 @@ Z Shell 5.9.2.
 ```sh
 npm install @konomanoasa/tree-sitter-zsh
 ```
-
-## Parsing Option
-
-For zsh parsing with `EXTENDED_GLOB` enabled, use `zsh_extended_glob`.
 
 ## Parsing Policy
 

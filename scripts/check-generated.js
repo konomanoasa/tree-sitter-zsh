@@ -152,6 +152,7 @@ function main(arguments_) {
     let failed = false;
     const stale = [];
     for (const grammar of grammars) {
+      checkParser(grammar, generatedRoot);
       const generatedDirectory = join(generatedRoot, grammar.path, "src");
       const actualPaths = listFiles(generatedDirectory);
       if (JSON.stringify(actualPaths) !== JSON.stringify(generatedPaths)) {
@@ -175,16 +176,6 @@ function main(arguments_) {
       failed = true;
     }
 
-    const [shared, ...variants] = grammars;
-    checkParser(shared, generatedRoot);
-    for (const grammar of variants) {
-      const bytes = statSync(
-        join(generatedRoot, grammar.path, "src", "parser.c"),
-      ).size;
-      console.log(
-        `${grammar.name}: shared ${shared.name} parser (${bytes} source bytes)`,
-      );
-    }
     return failed ? 1 : 0;
   } finally {
     rmSync(generatedRoot, { recursive: true, force: true });

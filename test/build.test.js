@@ -32,7 +32,7 @@ test("package and grammar metadata agree", metadataOnly, () => {
     assert.equal(config.metadata[key], pkg[key]);
   assert.deepEqual(
     config.grammars.map(({ name }) => name),
-    ["zsh", "zsh_extended_glob"],
+    ["zsh"],
   );
 });
 
@@ -56,7 +56,7 @@ test(
   },
 );
 
-test("npm archives build both parsers with their shared scanner", () => {
+test("npm archives build the zsh parser with its scanner", () => {
   const cache = join(root, "node_modules", ".cache");
   mkdirSync(cache, { recursive: true });
   const directory = mkdtempSync(join(cache, `${packageName}-distribution-`));

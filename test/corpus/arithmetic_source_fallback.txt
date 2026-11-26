@@ -1,7 +1,5 @@
 ==================
 Arithmetic source fallback preserves assignment followed by a parameter expansion
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 ((a=0+$x))
 ---
@@ -22,8 +20,6 @@ Arithmetic source fallback preserves assignment followed by a parameter expansio
 
 ==================
 Arithmetic source fallback preserves both arithmetic expansion delimiters
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 print $((a=0+$x)) $[a=0+$x]
 ---
@@ -56,8 +52,6 @@ print $((a=0+$x)) $[a=0+$x]
 
 ==================
 Arithmetic source fallback preserves an unbraced subscript candidate
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 print $items[a=0+$x]
 ---
@@ -84,8 +78,6 @@ print $items[a=0+$x]
 
 ==================
 Arithmetic source fallback preserves an explicit array key candidate
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 items=([a=0+$x]=value)
 ---
@@ -114,8 +106,6 @@ items=([a=0+$x]=value)
 
 ==================
 Arithmetic source fallback preserves a function argument candidate
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 ((f(a=0+$x)))
 ---
@@ -139,8 +129,6 @@ Arithmetic source fallback preserves a function argument candidate
 
 ==================
 Arithmetic source fallback preserves an assignment followed by an unclassified fragment
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 ((a=0;1))
 ---
@@ -160,8 +148,6 @@ Arithmetic source fallback preserves an assignment followed by an unclassified f
 
 ==================
 Arithmetic source fallback preserves a postfix update followed by an unclassified fragment
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 ((a++;1))
 ---
@@ -180,8 +166,6 @@ Arithmetic source fallback preserves a postfix update followed by an unclassifie
 
 ==================
 Arithmetic source fallback preserves unary and prefix update operators before expansions
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 ((-1+$x)); ((++a+$x))
 ---
@@ -212,8 +196,6 @@ Arithmetic source fallback preserves unary and prefix update operators before ex
 
 ==================
 Arithmetic source fallback preserves assignment and comma precedence in both expression families
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 ((a=1,2)); ((f(a=1,2)))
 ---
@@ -251,8 +233,6 @@ Arithmetic source fallback preserves assignment and comma precedence in both exp
 
 ==================
 Arithmetic source fallback preserves an initializer before arithmetic for separators
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 for ((a=0+$x;0;)) do :; done
 ---
@@ -287,8 +267,6 @@ for ((a=0+$x;0;)) do :; done
 
 ==================
 Arithmetic source fallback re-reads an unclosed backquote as a subshell
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 (( '`' ))
 ---
@@ -316,8 +294,6 @@ Arithmetic source fallback re-reads an unclosed backquote as a subshell
 
 ==================
 Arithmetic expansion fallback re-reads an unclosed backquote as a command substitution
-:language(zsh)
-:language(zsh_extended_glob)
 ==================
 x=$(('`'))
 ---

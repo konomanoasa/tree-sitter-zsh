@@ -10,36 +10,17 @@
       "injection-regex": "^zsh$",
       "highlights": "queries/highlights.scm",
       "external-files": [
-        "common/input.h",
-        "common/scanner.h",
-        "common/source.h",
-        "common/tokens.json",
-        "src/tokens.h"
-      ]
-    },
-    {
-      "name": "zsh_extended_glob",
-      "title": "zsh (extended glob)",
-      "scope": "source.zsh_extended_glob",
-      "path": "zsh_extended_glob",
-      "file-types": ["zsh_extended_glob"],
-      "injection-regex": "^zsh_extended_glob$",
-      "highlights": "queries/highlights.scm",
-      "external-files": [
-        "common/input.h",
-        "common/scanner.h",
-        "common/source.h",
-        "common/tokens.json",
-        "src/parser.c",
-        "src/tree_sitter/parser.h",
-        "zsh_extended_glob/src/tokens.h"
+        "src/input.h",
+        "src/source.h",
+        "src/tokens.h",
+        "src/tokens.json"
       ]
     }
   ],
   "metadata": {
     "version": "0.8.0",
     "license": "MIT",
-    "description": "Tree-sitter grammars for zsh.",
+    "description": "Tree-sitter grammar for zsh.",
     "links": {
       "repository": "https://github.com/konomanoasa/tree-sitter-zsh"
     }

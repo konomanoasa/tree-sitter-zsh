@@ -149,7 +149,7 @@ for (const language of grammars) {
       });
     }
 
-    test("language selection fixes extended glob while explicit substitution flags stay local", () => {
+    test("shell commands preserve pattern syntax and substitution flags apply locally", () => {
       for (const setting of [
         "setopt extendedglob",
         "unsetopt extendedglob",
@@ -160,23 +160,14 @@ for (const language of grammars) {
         "unsetopt noglob",
       ]) {
         const output = valid(`${setting}\nprint a#\n`);
-        assert.equal(
-          output.includes("extended_pattern"),
-          language.name === "zsh_extended_glob",
-        );
+        assert.doesNotMatch(output, /extended_pattern/);
       }
-      assert.equal(
-        valid("noglob print a#\n").includes("extended_pattern"),
-        language.name === "zsh_extended_glob",
-      );
+      assert.doesNotMatch(valid("noglob print a#\n"), /extended_pattern/);
       for (const quote of ["", '"']) {
         const output = valid(
           `print ${quote}\${(*)x/a#/_}${quote} \${x/a#/_}\n`,
         );
-        assert.equal(
-          (output.match(/extended_pattern/g) ?? []).length,
-          language.name === "zsh_extended_glob" ? 2 : 1,
-        );
+        assert.equal((output.match(/extended_pattern/g) ?? []).length, 1);
       }
       const quoted = valid(`print "\${x#a*}" "\${x:-a*}"\n`);
       assert.equal((quoted.match(/pattern_star_source/g) ?? []).length, 1);
