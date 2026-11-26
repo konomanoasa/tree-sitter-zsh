@@ -1160,6 +1160,13 @@ An unclosed opening brace remains regex operand source
                         (regex_source_fragment)))))))))))))
 
 ==================
+An unmatched closing brace ends a grouped regex operand before a conditional operator
+:error
+==================
+[[ x =~ a(b}&&c ]]
+---
+
+==================
 An unclosed regex group ends at a conditional operator
 ==================
 [[ x =~ a(b && c ]]

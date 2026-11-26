@@ -176,6 +176,50 @@ print x
   (comment (comment_text)))
 
 ==================
+Asynchronous separators belong to the list after assignments and redirections without a command name
+:cst
+==================
+x=1 &
+>out &!
+x=1 >out &|
+---
+0:0  - 2:11   program
+0:0  - 2:11     list
+0:0  - 0:3        sublist
+0:0  - 0:3          pipeline
+0:0  - 0:3            command
+0:0  - 0:3              simple_command
+0:0  - 0:3                assignment_word
+0:0  - 0:1                  name: variable_name `x`
+0:1  - 0:2                  assignment_operator `=`
+0:2  - 0:3                  value: assignment_value
+0:2  - 0:3                    literal `1`
+0:4  - 0:5        "&"
+1:0  - 1:4        sublist
+1:0  - 1:4          pipeline
+1:0  - 1:4            command
+1:0  - 1:4              simple_command
+1:0  - 1:4                io_file
+1:0  - 1:1                  redirect_operator `>`
+1:1  - 1:4                  filename: word
+1:1  - 1:4                    literal `out`
+1:5  - 1:7        async_disown `&!`
+2:0  - 2:8        sublist
+2:0  - 2:8          pipeline
+2:0  - 2:8            command
+2:0  - 2:8              simple_command
+2:0  - 2:3                assignment_word
+2:0  - 2:1                  name: variable_name `x`
+2:1  - 2:2                  assignment_operator `=`
+2:2  - 2:3                  value: assignment_value
+2:2  - 2:3                    literal `1`
+2:4  - 2:8                io_file
+2:4  - 2:5                  redirect_operator `>`
+2:5  - 2:8                  filename: word
+2:5  - 2:8                    literal `out`
+2:9  - 2:11       async_disown `&|`
+
+==================
 Adjacent closing braces at a word boundary close nested commands
 ==================
 { { :; }}

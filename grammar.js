@@ -80,6 +80,17 @@ const commandWords = ($) =>
 const commandBody = ($) =>
   choice(seq(commandModifiers($), optional(commandWords($))), commandWords($));
 
+const declarationKeyword = ($) =>
+  choice(
+    $.declare_keyword,
+    $.export_keyword,
+    $.float_keyword,
+    $.integer_keyword,
+    $.local_keyword,
+    $.readonly_keyword,
+    $.typeset_keyword,
+  );
+
 const redirected = ($, body) =>
   prec.right(seq(repeat($._redirect), body, repeat($._redirect)));
 
@@ -94,6 +105,7 @@ const quotedParts = ($) => [
 
 const expansions = ($) => [
   $.parameter_expansion,
+  $._process_id_with_parentheses,
   $.arithmetic_expansion,
   $.command_substitution,
   $.backquote_substitution,
@@ -221,16 +233,6 @@ const forClause = ($) =>
 
 const functionBody = ($, body, args) =>
   seq(field("body", body), $._function_body_end, ...(args ? [args] : []));
-
-const functionNames = ($, redirects) =>
-  seq(
-    choice(field("name", $.word), $._precommand_function_names),
-    repeat(
-      redirects
-        ? choice(field("name", $.word), $._argument_redirect)
-        : field("name", $.word),
-    ),
-  );
 
 const keywordFunctionTail = ($, anonymous) => {
   const body = (header, content, args = $._function_arguments) =>
@@ -590,6 +592,7 @@ export default grammar({
   ],
   conflicts: ($) => [
     [$.simple_command, $._parenthesized_function_names],
+    [$.declaration_command, $._declaration_function_word],
     [$.precommand_modifier, $._precommand_function_first_word],
     [$._loop_in_words, $._term],
     [$._parenthesized_loop_words, $._foreach_group_header_end],
@@ -1019,8 +1022,24 @@ export default grammar({
     _function_options_end_source: ($) => lexeme($, "function_options_end"),
     _function_open_source: ($) => punctuation($, "function_open", "("),
     _for_words_open_source: ($) => punctuation($, "for_words_open", "("),
-    _function_names: ($) => functionNames($, false),
-    _parenthesized_function_names: ($) => functionNames($, true),
+    _function_names: ($) => repeat1(field("name", $.word)),
+    _parenthesized_function_names: ($) =>
+      choice(
+        seq(
+          choice(field("name", $.word), $._precommand_function_names),
+          repeat(choice(field("name", $.word), $._argument_redirect)),
+        ),
+        seq(
+          field("name", alias($._declaration_function_word, $.word)),
+          repeat(
+            choice(
+              field("name", alias($._declaration_word, $.word)),
+              $._argument_redirect,
+            ),
+          ),
+        ),
+      ),
+    _declaration_function_word: ($) => alias(declarationKeyword($), $.literal),
     _precommand_function_names: ($) =>
       seq(
         field("name", alias($._precommand_function_first_word, $.word)),
@@ -1028,6 +1047,7 @@ export default grammar({
           choice(
             seq($._precommand_option_begin, field("name", $.word)),
             seq($._precommand_operand_begin, field("name", $.word)),
+            $._argument_redirect,
           ),
         ),
         $._precommand_end,
@@ -1659,19 +1679,11 @@ export default grammar({
           repeat($._redirect),
           optional($._nocorrect_prefix),
           optional(commandModifiers($)),
-          choice(
-            $.declare_keyword,
-            $.export_keyword,
-            $.float_keyword,
-            $.integer_keyword,
-            $.local_keyword,
-            $.readonly_keyword,
-            $.typeset_keyword,
-          ),
+          declarationKeyword($),
           repeat(
             choice(
               alias($._declaration_assignment_word, $.assignment_word),
-              field("argument", $.word),
+              field("argument", alias($._declaration_word, $.word)),
               $._argument_redirect,
             ),
           ),
@@ -1679,6 +1691,8 @@ export default grammar({
       ),
     _declaration_assignment_word: ($) =>
       assignmentWord($, $._declaration_assignment_begin),
+    _declaration_word: ($) =>
+      seq($._declaration_word_begin, $._word_source, $._word_end),
     assignment_word: ($) => assignmentWord($, $._assignment_begin),
     _assignment_header: ($) =>
       seq(
@@ -2400,7 +2414,10 @@ export default grammar({
     parameter_suffix_source: ($) =>
       prec.right(
         choice(
-          alias($._unbraced_subscript_prefix, $.array_subscript),
+          seq(
+            alias($._unbraced_subscript_prefix, $.array_subscript),
+            choice($._subscript_prefix_end, $._subscript_close_source),
+          ),
           seq(
             alias($._unbraced_array_subscript, $.array_subscript),
             repeat(alias($._unbraced_parameter_modifier, $.parameter_modifier)),
@@ -2417,12 +2434,15 @@ export default grammar({
             alias($._subscript_prefix_source, $.subscript_source),
           ),
         ),
-        $._subscript_prefix_end,
       ),
     _unbraced_array_subscript: ($) =>
       arraySubscript($, $._unbraced_subscript_open_source),
     _unbraced_subscript_open_source: ($) =>
-      punctuation($, "unbraced_subscript_open", "["),
+      seq(
+        choice($._unbraced_subscript_open, $._deferred_subscript_open),
+        repeat($._prefix),
+        alias($._character_left_bracket, "["),
+      ),
     _subscript_prefix_source: ($) =>
       bracketNameSource(
         $,
@@ -2649,13 +2669,17 @@ export default grammar({
     variable_name: ($) => lexeme($, "variable_name"),
     positional_parameter: ($) => lexeme($, "positional_parameter"),
     special_parameter: ($) => lexeme($, "special_parameter"),
-    command_substitution: ($) =>
+    _process_id_with_parentheses: ($) =>
       seq(
-        $._dollar_source,
-        $._command_open_source,
-        ...groupBody($),
-        $._command_close_source,
+        $._process_id_begin,
+        $.parameter_expansion,
+        $.parenthesized_command_source,
       ),
+    parenthesized_command_source: ($) =>
+      choice($._command_parentheses, $._arithmetic_expansion_parentheses),
+    command_substitution: ($) => seq($._dollar_source, $._command_parentheses),
+    _command_parentheses: ($) =>
+      seq($._command_open_source, ...groupBody($), $._command_close_source),
     backquote_substitution: ($) =>
       seq(
         $._backquote_open_source,
@@ -2671,9 +2695,7 @@ export default grammar({
           $._process_out_source,
           $._process_file_source,
         ),
-        $._command_open_source,
-        ...groupBody($),
-        $._command_close_source,
+        $._command_parentheses,
       ),
     _redirect: ($) => choice($.io_file, $.io_here, $.here_string),
     _argument_redirect: ($) =>

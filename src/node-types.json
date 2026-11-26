@@ -193,6 +193,10 @@
           "named": true
         },
         {
+          "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
           "type": "process_substitution",
           "named": true
         },
@@ -1095,6 +1099,10 @@
           "named": true
         },
         {
+          "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
           "type": "process_substitution",
           "named": true
         },
@@ -1843,6 +1851,10 @@
           "named": true
         },
         {
+          "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
           "type": "process_substitution",
           "named": true
         },
@@ -2182,6 +2194,10 @@
           "named": true
         },
         {
+          "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
           "type": "process_substitution",
           "named": true
         },
@@ -2300,6 +2316,10 @@
         },
         {
           "type": "parameter_expansion",
+          "named": true
+        },
+        {
+          "type": "parenthesized_command_source",
           "named": true
         },
         {
@@ -2503,6 +2523,10 @@
           "named": true
         },
         {
+          "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
           "type": "pattern_bracket_source",
           "named": true
         },
@@ -2624,6 +2648,10 @@
         },
         {
           "type": "parameter_expansion",
+          "named": true
+        },
+        {
+          "type": "parenthesized_command_source",
           "named": true
         },
         {
@@ -3571,6 +3599,10 @@
           "named": true
         },
         {
+          "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
           "type": "pattern_bracket_source",
           "named": true
         },
@@ -3783,6 +3815,10 @@
           "named": true
         },
         {
+          "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
           "type": "process_substitution",
           "named": true
         },
@@ -3937,6 +3973,10 @@
         },
         {
           "type": "parameter_expansion",
+          "named": true
+        },
+        {
+          "type": "parenthesized_command_source",
           "named": true
         }
       ]
@@ -4384,6 +4424,10 @@
           "named": true
         },
         {
+          "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
           "type": "single_quoted",
           "named": true
         }
@@ -4692,6 +4736,10 @@
           "named": true
         },
         {
+          "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
           "type": "process_substitution",
           "named": true
         },
@@ -4894,6 +4942,10 @@
           "named": true
         },
         {
+          "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
           "type": "pattern_flags_prefix",
           "named": true
         },
@@ -4970,6 +5022,10 @@
         },
         {
           "type": "parameter_expansion",
+          "named": true
+        },
+        {
+          "type": "parenthesized_command_source",
           "named": true
         },
         {
@@ -5057,6 +5113,10 @@
           "named": true
         },
         {
+          "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
           "type": "pattern_flags_prefix",
           "named": true
         },
@@ -5125,6 +5185,10 @@
         },
         {
           "type": "parameter_expansion",
+          "named": true
+        },
+        {
+          "type": "parenthesized_command_source",
           "named": true
         },
         {
@@ -6039,6 +6103,10 @@
           "named": true
         },
         {
+          "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
           "type": "pattern_bracket_text",
           "named": true
         },
@@ -6115,6 +6183,10 @@
         },
         {
           "type": "parameter_modifier_text",
+          "named": true
+        },
+        {
+          "type": "parenthesized_command_source",
           "named": true
         },
         {
@@ -6207,6 +6279,10 @@
         },
         {
           "type": "parameter_expansion",
+          "named": true
+        },
+        {
+          "type": "parenthesized_command_source",
           "named": true
         },
         {
@@ -6494,6 +6570,10 @@
           "named": true
         },
         {
+          "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
           "type": "pattern_bracket_source",
           "named": true
         },
@@ -6627,6 +6707,40 @@
     }
   },
   {
+    "type": "parenthesized_command_source",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "list",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "arithmetic_source",
+          "named": true
+        },
+        {
+          "type": "comment",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "pattern_alternation",
     "named": true,
     "fields": {}
@@ -6705,6 +6819,10 @@
         },
         {
           "type": "parameter_expansion",
+          "named": true
+        },
+        {
+          "type": "parenthesized_command_source",
           "named": true
         },
         {
@@ -6818,6 +6936,10 @@
           "named": true
         },
         {
+          "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
           "type": "pattern_bracket_text",
           "named": true
         },
@@ -6896,6 +7018,10 @@
         },
         {
           "type": "parameter_expansion",
+          "named": true
+        },
+        {
+          "type": "parenthesized_command_source",
           "named": true
         },
         {
@@ -6994,6 +7120,10 @@
         },
         {
           "type": "parameter_expansion",
+          "named": true
+        },
+        {
+          "type": "parenthesized_command_source",
           "named": true
         },
         {
@@ -7142,6 +7272,10 @@
         },
         {
           "type": "parameter_expansion",
+          "named": true
+        },
+        {
+          "type": "parenthesized_command_source",
           "named": true
         },
         {
@@ -7362,6 +7496,10 @@
           "named": true
         },
         {
+          "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
           "type": "pattern_class_text",
           "named": true
         },
@@ -7451,6 +7589,10 @@
         },
         {
           "type": "parameter_expansion",
+          "named": true
+        },
+        {
+          "type": "parenthesized_command_source",
           "named": true
         },
         {
@@ -7631,6 +7773,10 @@
         },
         {
           "type": "parameter_expansion",
+          "named": true
+        },
+        {
+          "type": "parenthesized_command_source",
           "named": true
         },
         {
@@ -7976,6 +8122,10 @@
         },
         {
           "type": "parameter_expansion",
+          "named": true
+        },
+        {
+          "type": "parenthesized_command_source",
           "named": true
         },
         {
@@ -8413,6 +8563,10 @@
           "named": true
         },
         {
+          "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
           "type": "pattern_candidate_bracket_source",
           "named": true
         },
@@ -8632,6 +8786,10 @@
         },
         {
           "type": "parenthesized_arithmetic_candidate_source",
+          "named": true
+        },
+        {
+          "type": "parenthesized_command_source",
           "named": true
         },
         {
@@ -9008,6 +9166,10 @@
         },
         {
           "type": "parameter_expansion",
+          "named": true
+        },
+        {
+          "type": "parenthesized_command_source",
           "named": true
         },
         {

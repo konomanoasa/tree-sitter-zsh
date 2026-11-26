@@ -533,6 +533,76 @@ print $x[(a;b)]
 
 
 ==================
+A nested parameter with a stray parenthesis remains text in an unbraced subscript
+:cst
+==================
+print $x[(a${b)}c)] $x[(${b})]
+---
+0:0  - 0:30   program
+0:0  - 0:30     list
+0:0  - 0:30       sublist
+0:0  - 0:30         pipeline
+0:0  - 0:30           command
+0:0  - 0:30             simple_command
+0:0  - 0:5                name: word
+0:0  - 0:5                  literal `print`
+0:6  - 0:19               argument: word
+0:6  - 0:19                 parameter_expansion
+0:6  - 0:7                    "$"
+0:7  - 0:8                    parameter: variable_name `x`
+0:8  - 0:19                   parameter_suffix_source
+0:8  - 0:19                     array_subscript
+0:8  - 0:9                        "["
+0:9  - 0:18                       source: subscript_source
+0:9  - 0:18                         parenthesized_arithmetic_candidate_source
+0:9  - 0:10                           "("
+0:10 - 0:17                           arithmetic_candidate_source_expression
+0:10 - 0:11                             arithmetic_candidate_variable `a`
+0:11 - 0:16                             subscript_text `${b)}`
+0:16 - 0:17                             arithmetic_candidate_variable `c`
+0:17 - 0:18                           ")"
+0:18 - 0:19                       "]"
+0:20 - 0:30               argument: word
+0:20 - 0:30                 parameter_expansion
+0:20 - 0:21                   "$"
+0:21 - 0:22                   parameter: variable_name `x`
+0:22 - 0:30                   parameter_suffix_source
+0:22 - 0:30                     array_subscript
+0:22 - 0:23                       "["
+0:23 - 0:29                       source: subscript_source
+0:23 - 0:29                         parenthesized_arithmetic_candidate_source
+0:23 - 0:24                           "("
+0:24 - 0:28                           arithmetic_candidate_source_expression
+0:24 - 0:28                             parameter_expansion
+0:24 - 0:25                               "$"
+0:25 - 0:26                               "{"
+0:26 - 0:27                               parameter: variable_name `b`
+0:27 - 0:28                               "}"
+0:28 - 0:29                           ")"
+0:29 - 0:30                       "]"
+
+==================
+A braced subscript rejects a malformed nested parameter
+:error
+==================
+print ${x[(a${b)}c)]}
+---
+
+==================
+A backquote in a subscript still parses its own closing parenthesis
+:error
+==================
+print $x[(a`b)`c)]
+---
+
+==================
+An unmatched parenthesis in a subscript parameter does not hide an invalid command substitution
+:error
+==================
+print $x[${b:-$(if x; fi))}]
+---
+
+==================
 Spaces inside an unbraced subscript group keep the word
 ==================
 print $x[(a b)c]

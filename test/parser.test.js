@@ -352,22 +352,126 @@ for (const language of grammars) {
     });
 
     test("unbraced subscripts preserve shell word and pipeline boundaries", () => {
-      const unquoted = valid("print $a[1 + 0]\n");
-      assert.match(unquoted, /array_subscript/);
-      assert.equal((unquoted.match(/argument: word/g) ?? []).length, 3);
-      const pipeline = valid("print $a[1|print next]\n");
-      assert.match(pipeline, /array_subscript/);
-      assert.equal((pipeline.match(/simple_command/g) ?? []).length, 2);
+      for (const { source, words } of [
+        { source: "print $a[1 + 0]\n", words: ["print", "$a[1", "+", "0]"] },
+        {
+          source: "print $a[1|print next]\n",
+          words: ["print", "$a[1", "print", "next]"],
+        },
+        { source: 'print "$a[1" "]"\n', words: ["print", '"$a[1"', '"]"'] },
+      ]) {
+        const result = parse(source);
+        assert.ok(result.hasError, source);
+        const nodes = sourceNodes(result.output, source);
+        assert.deepEqual(
+          nodes.filter(({ type }) => type === "word").map(({ text }) => text),
+          words,
+          source,
+        );
+        assert.equal(
+          nodes.find(({ type }) => type === "array_subscript")?.text,
+          "[1",
+          source,
+        );
+      }
       assert.match(valid('print "$a[1 + 0]"\n'), /array_subscript/);
       assert.match(valid(`print \${a[1 + 0]}\n`), /array_subscript/);
       assert.doesNotMatch(valid("a[1 + 0]=x\n"), /assignment_word/);
       assert.match(valid("a[(1 + 0)]=x\n"), /assignment_word/);
     });
 
-    test("an unfinished subscript cannot join two separately quoted words", () => {
-      const output = valid('print "$a[1" "]"\n');
-      assert.match(output, /array_subscript/);
-      assert.equal((output.match(/argument: word/g) ?? []).length, 2);
+    test("an unbraced subscript can close in another part of the same word", () => {
+      for (const argument of ['"$a[1""]"', '"$a[1"]', '$a[1"]"', "$a[1']'"]) {
+        const source = `print ${argument}\n`;
+        const nodes = sourceNodes(valid(source), source);
+        assert.deepEqual(
+          nodes
+            .filter(({ field }) => field === "argument")
+            .map(({ text }) => text),
+          [argument],
+        );
+        assert.ok(nodes.some(({ type }) => type === "array_subscript"));
+      }
+    });
+
+    test("nested brackets in an unbraced subscript require a separate outer closer", () => {
+      for (const subscript of [
+        "[foo[bar]]",
+        "[[:alpha:]]",
+        "[(r)[[:alpha:]]]",
+      ]) {
+        const source = `print $x${subscript}`;
+        const nodes = sourceNodes(valid(source), source);
+        assert.equal(
+          nodes.find(({ type }) => type === "array_subscript")?.text,
+          subscript,
+        );
+        if (subscript.startsWith("[(r)"))
+          assert.ok(
+            nodes.some(
+              ({ type }) => type === "pattern_candidate_character_class",
+            ),
+          );
+        assert.ok(parse(source.slice(0, -1)).hasError, source);
+      }
+    });
+
+    test("array assignments require a name in assignment and declaration positions", () => {
+      for (const head of [
+        "+=",
+        "[a]=",
+        "[a]+=",
+        "typeset +=",
+        "typeset [a]=",
+      ]) {
+        assert.ok(parse(`${head}(`).hasError, head);
+        const source = `${head}(one; two)\nprint AFTER\n`;
+        const result = parse(source);
+        assert.ok(result.hasError, source);
+        const nodes = sourceNodes(result.output, source);
+        assert.equal(
+          nodes.find(({ type }) => type === "array_assignment")?.text,
+          "(one; two)",
+          source,
+        );
+        assert.deepEqual(
+          nodes.filter(({ type }) => type === "word").map(({ text }) => text),
+          ["one", "two", "print", "AFTER"],
+          source,
+        );
+      }
+      const source = ": +=(v) [a]=(v) =(print v)\n";
+      const output = valid(source);
+      assert.doesNotMatch(output, /assignment_word/);
+      assert.match(output, /process_substitution/);
+    });
+
+    test("parentheses following an unquoted process ID retain their shell syntax", () => {
+      for (const [prefix, parentheses] of [
+        ["$$", "(case x in x) :;; esac)"],
+        ["$#$", "()"],
+        ["$^#$", "((1+2))"],
+      ]) {
+        const source = `print ${prefix}${parentheses}\n`;
+        const nodes = sourceNodes(valid(source), source);
+        assert.equal(
+          nodes.find(({ type }) => type === "parameter_expansion")?.text,
+          prefix,
+        );
+        assert.equal(
+          nodes.find(({ type }) => type === "parenthesized_command_source")
+            ?.text,
+          parentheses,
+        );
+        assert.ok(!nodes.some(({ type }) => type === "command_substitution"));
+        assert.ok(parse(`print ${prefix}(|)\n`).hasError);
+      }
+      for (const source of ['print "$$(|)"\n', "cat <<E\n$$(|)\nE\n"])
+        assert.doesNotMatch(
+          valid(source),
+          /parenthesized_command_source|command_substitution/,
+        );
+      assert.match(valid("print $+$(print x)\n"), /command_substitution/);
     });
 
     for (const source of [
@@ -2112,6 +2216,7 @@ for (const language of grammars) {
           source,
         );
       }
+      assert.ok(parse("print $x[a<(b)\n").hasError);
     });
 
     test("arithmetic fragments preserve every for header separator", () => {
@@ -2131,9 +2236,14 @@ for (const language of grammars) {
         `print $((1+\${x:-$a[1}))\n`,
         `[[ -n \${x:-$a[1} ]]\n`,
       ]) {
-        const output = valid(source);
-        assert.match(output, /parameter_suffix_source/);
-        assert.match(output, /subscript_text `1`/);
+        const result = parse(source);
+        assert.ok(result.hasError, source);
+        assert.ok(
+          sourceNodes(result.output, source).some(
+            ({ type, text }) => type === "array_subscript" && text === "[1",
+          ),
+          source,
+        );
       }
       assert.match(
         valid(`print \${x:-$a[{foo}]}\n`),

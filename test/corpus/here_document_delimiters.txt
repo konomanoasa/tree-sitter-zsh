@@ -105,6 +105,74 @@ cat <<a()
 ---
 
 ==================
+Function parentheses end an open heredoc delimiter group
+==================
+cat <<a(b() { :; }
+BODY
+a(b
+---
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (function_definition
+              name: (word (literal))
+              (io_here
+                (dless)
+                here_end: (word
+                  (here_end_text)
+                  (here_end_group (here_end_text))))
+              body: (command
+                (complex_command
+                  (brace_group
+                    body: (list
+                      (sublist
+                        (pipeline
+                          (command
+                            (simple_command
+                              name: (word (literal)))))))))))))))
+    (here_document_sequence
+      line_end: (here_document_line_end)
+      document: (here_document
+        (here_document_body (here_document_text))
+        (here_document_end (here_document_end_text))))))
+
+==================
+Function parentheses inside an open heredoc delimiter group still require a body
+:error
+==================
+cat <<a(()
+---
+
+==================
+Function parentheses inside a heredoc delimiter expansion group remain delimiter text
+==================
+cat <<${x:-a()}
+BODY
+${x:-a()}
+---
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_group
+                  (here_end_text)
+                  (here_end_group))))))))
+    (here_document_sequence
+      line_end: (here_document_line_end)
+      document: (here_document
+        (here_document_body (here_document_text))
+        (here_document_end (here_document_end_text))))))
+
+==================
 An unevaluated delimiter command keeps its unquoted heredoc body literal
 ==================
 cat <<$(cat <<E
@@ -528,6 +596,145 @@ cat <<$[x
 ---
 
 ==================
+A line continuation inside an arithmetic delimiter is removed before matching
+==================
+cat <<$(( x\
+ ))
+body
+$(( x ))
+---
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_group
+                  (here_end_text
+                    (line_continuation)))))))))
+    (here_document_sequence
+      line_end: (here_document_line_end)
+      document: (here_document
+        (here_document_body
+          (here_document_text))
+        (here_document_end
+          (here_document_end_text))))))
+
+==================
+A command substitution inside an arithmetic delimiter keeps its line continuation
+==================
+cat <<$(( $(x\
+y) ))
+body
+$(( $(xy) ))
+---
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_group
+                  (here_end_text)
+                  (command_substitution
+                    body: (list
+                      (sublist
+                        (pipeline
+                          (command
+                            (simple_command
+                              name: (word
+                                (here_end_text
+                                  (line_continuation)))))))))
+                  (here_end_text))))))))
+    (here_document_sequence
+      line_end: (here_document_line_end)
+      document: (here_document
+        (here_document_body
+          (here_document_text)
+          (arithmetic_expansion
+            (arithmetic_source
+              (command_substitution
+                body: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (simple_command
+                          name: (word
+                            (literal)))))))))))))))
+
+==================
+A literal backslash inside an arithmetic delimiter keeps the body expandable
+==================
+cat <<$[ \q ]
+$x
+$[ \q ]
+---
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_group
+                  (here_end_text)
+                  (escaped_character)
+                  (here_end_text))))))))
+    (here_document_sequence
+      line_end: (here_document_line_end)
+      document: (here_document
+        (here_document_body
+          (parameter_expansion
+            parameter: (variable_name))
+          (here_document_text))
+        (here_document_end
+          (here_document_end_text))))))
+
+==================
+An escaped closer inside an arithmetic delimiter quotes the body and leaves the matching value
+==================
+cat <<$(( \) ))
+$x
+$(( ) ))
+---
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_group
+                  (here_end_text)
+                  (escaped_character)
+                  (here_end_text))))))))
+    (here_document_sequence
+      line_end: (here_document_line_end)
+      document: (here_document
+        (here_document_body
+          (quoted_here_document_text))
+        (here_document_end
+          (here_document_end_text))))))
+
+==================
 Square arithmetic shaped delimiters nest brackets across parentheses and quotes
 ==================
 cat <<$[x[1]]$[(x[1)]]"$[y[1]"]"
@@ -590,6 +797,37 @@ hello
 a(b
 ---
 (program (list (sublist (pipeline (command (simple_command name: (word (literal)) (io_here (dless) here_end: (word (here_end_text) (here_end_group (here_end_text)))))))) (sublist (pipeline (command (simple_command name: (word (literal)))))) (here_document_sequence line_end: (here_document_line_end) document: (here_document (here_document_body (here_document_text)) (here_document_end (here_document_end_text))))))
+
+==================
+An unmatched closing brace ends a grouped heredoc delimiter before a separator
+:error
+==================
+cat <<a(b};c
+---
+
+==================
+A matched brace stays inside the delimiter group up to the separator
+==================
+cat <<a({b}; :
+body
+a({b}
+---
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word (literal))
+            (io_here
+              (dless)
+              here_end: (word (here_end_text) (here_end_group (here_end_text))))))))
+    (sublist (pipeline (command (simple_command name: (word (literal))))))
+    (here_document_sequence
+      line_end: (here_document_line_end)
+      document: (here_document
+        (here_document_body (here_document_text))
+        (here_document_end (here_document_end_text))))))
 
 ==================
 A closing brace inside a delimiter group stays before a space

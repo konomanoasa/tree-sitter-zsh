@@ -28,6 +28,37 @@ f g() { print x; }
                                 (literal)))))))))))))))))
 
 ==================
+Declaration keywords and quoted assignment spellings can be function names
+==================
+typeset f 'x=1' () :
+---
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (function_definition
+              name: (word
+                (literal))
+              name: (word
+                (literal))
+              name: (word
+                (single_quoted
+                  (single_quote_content)))
+              body: (command
+                (simple_command
+                  name: (word
+                    (literal)))))))))))
+
+==================
+An assignment among declaration arguments prevents a function definition
+:error
+==================
+typeset f >out x[1]+=v () :
+---
+
+==================
 Modifier spellings remain function names before empty parentheses
 ==================
 exec -a() { :; }
@@ -524,6 +555,39 @@ E
                             (simple_command
                               name: (word
                                 (literal)))))))))))))))
+    (here_document_sequence
+      line_end: (here_document_line_end)
+      document: (here_document
+        (here_document_body
+          (here_document_text))
+        (here_document_end
+          (here_document_end_text))))))
+
+==================
+A here document after a precommand spelling belongs to the function definition
+==================
+noglob <<f () :
+DATA
+f
+
+---
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (function_definition
+              name: (word
+                (literal))
+              (io_here
+                (dless)
+                here_end: (word
+                  (here_end_text)))
+              body: (command
+                (simple_command
+                  name: (word
+                    (literal)))))))))
     (here_document_sequence
       line_end: (here_document_line_end)
       document: (here_document

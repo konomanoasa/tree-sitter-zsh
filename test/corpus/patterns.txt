@@ -350,6 +350,40 @@ print a(b} c) a(b}|c) a(b}}c)
 (program (list (sublist (pipeline (command (simple_command name: (word (literal)) argument: (word (literal) (glob_qualifier (glob_qualifier_list (glob_text)))) argument: (word (literal) (pattern_group_source (pattern_alternatives (pattern_alternative (literal)) (pattern_alternation) (pattern_alternative (literal))))) argument: (word (literal) (glob_qualifier (glob_qualifier_list (glob_text))))))))))
 
 ==================
+An unmatched closing brace ends a grouped word before a separator
+:error
+==================
+print a(b};c
+---
+
+==================
+A closing brace at EOF closes the function body after an open word group
+==================
+f() { print a(b}
+---
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (function_definition
+              name: (word (literal))
+              body: (command
+                (complex_command
+                  (brace_group
+                    body: (list
+                      (sublist
+                        (pipeline
+                          (command
+                            (simple_command
+                              name: (word (literal))
+                              argument: (word (literal)
+                                (pattern_group_source
+                                  (pattern_alternatives
+                                    (pattern_alternative (literal))))))))))))))))))))
+
+==================
 A scalar assignment keeps a closing brace inside an unclosed group
 ==================
 x=a(b};c

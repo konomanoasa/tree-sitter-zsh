@@ -766,11 +766,11 @@ print $x[}]
                     source: (subscript_source (subscript_text))))))))))))
 
 ==================
-A matched brace pair stays inside an unfinished unbraced subscript
+A matched brace pair cannot close an unfinished unbraced subscript
+:error
 ==================
 print $x[a{b}&c]
 ---
-(program (list (sublist (pipeline (command (simple_command name: (word (literal)) argument: (word (parameter_expansion parameter: (variable_name) (parameter_suffix_source (array_subscript source: (subscript_source (subscript_text)))))))))) (sublist (pipeline (command (simple_command name: (word (literal))))))))
 
 ==================
 Nested parentheses after a subscript bracket are groups rather than flags
@@ -823,25 +823,139 @@ print ${a[1+2,foo*]}
                         (arithmetic_candidate_operator)))))))))))))
 
 ==================
-An unfinished unbraced subscript ends before the pipeline operator
+An unfinished unbraced subscript is rejected before a pipeline
+:error
 ==================
 print $a[1|print next]
 ---
-(program (list (sublist (pipeline (command (simple_command name: (word (literal)) argument: (word (parameter_expansion parameter: (variable_name) (parameter_suffix_source (array_subscript source: (subscript_source (subscript_text)))))))) (command (simple_command name: (word (literal)) argument: (word (literal))))))))
 
 ==================
-An unfinished unbraced subscript retains its opening bracket
+Function parentheses cannot close an unbraced subscript
+:error
+==================
+print $x[a()1]
+---
+
+==================
+Function parentheses end an array key candidate
+==================
+x[a()1]=2
+---
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (function_definition
+              name: (word
+                (literal))
+              body: (command
+                (simple_command
+                  name: (word
+                    (literal)))))))))))
+
+==================
+Function parentheses inside a nested command substitution keep the outer subscript
+==================
+print $x[$( print $x[(()1]
+)]
+---
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (complex_command
+                                  (function_definition
+                                    name: (word
+                                      (literal))
+                                    name: (word
+                                      (parameter_expansion
+                                        parameter: (variable_name)
+                                        (parameter_suffix_source
+                                          (array_subscript)))
+                                      (pattern_group_source))
+                                    body: (command
+                                      (simple_command
+                                        name: (word
+                                          (literal))))))))))))))))))))))
+
+==================
+An unbraced subscript cannot borrow a closer beyond function parentheses
+:error
+==================
+print $(print $x[(()1] )]
+---
+
+==================
+An unbraced subscript requires its closing bracket
+:error
 ==================
 print $x[
 ---
-(program (list (sublist (pipeline (command (simple_command name: (word (literal)) argument: (word (parameter_expansion parameter: (variable_name) (parameter_suffix_source (array_subscript))))))))))
 
 ==================
-An unfinished unbraced subscript retains its source
+An unbraced subscript with an operand requires its closing bracket
+:error
 ==================
 print $x[1
 ---
-(program (list (sublist (pipeline (command (simple_command name: (word (literal)) argument: (word (parameter_expansion parameter: (variable_name) (parameter_suffix_source (array_subscript source: (subscript_source (subscript_text))))))))))))
+
+==================
+Parentheses following a process ID keep a command list in the same word
+==================
+: $$(:; :) $#$() "$$("
+---
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word (literal))
+            argument: (word
+              (parameter_expansion parameter: (special_parameter))
+              (parenthesized_command_source
+                body: (list
+                  (sublist (pipeline (command (simple_command name: (word (literal))))))
+                  (sublist (pipeline (command (simple_command name: (word (literal)))))))))
+            argument: (word
+              (parameter_expansion (parameter_length_operator) parameter: (special_parameter))
+              (parenthesized_command_source))
+            argument: (word
+              (double_quoted
+                (parameter_expansion parameter: (special_parameter))
+                (double_quote_text)))))))))
+
+==================
+An opening parenthesis after an unquoted process ID requires a closer
+:error
+==================
+print $$(
+---
+
+==================
+A literal newline cannot follow a braced parameter name
+:error
+==================
+print ${x
+}
+---
 
 ==================
 A braced opening subscript requires its closing bracket
@@ -886,11 +1000,11 @@ An arithmetic braced parameter rejects an unmatched unescaped subscript brace
 ---
 
 ==================
-An unfinished nested subscript preserves the enclosing parameter end
+An enclosing parameter cannot close an unfinished nested subscript
+:error
 ==================
 print ${x:-$a[1}after]
 ---
-(program (list (sublist (pipeline (command (simple_command name: (word (literal)) argument: (word (parameter_expansion parameter: (variable_name) (parameter_value_operator) (parameter_word (parameter_expansion parameter: (variable_name) (parameter_suffix_source (array_subscript source: (subscript_source (subscript_text))))))) (literal))))))))
 
 ==================
 A quoted parameter does not give an apostrophe ownership of its closing brace
@@ -958,17 +1072,17 @@ print ${x:F}
 
 ==================
 An unfinished subscript cannot cross the enclosing quote and word boundary
+:error
 ==================
 print "$a[1" "]"
 ---
-(program (list (sublist (pipeline (command (simple_command name: (word (literal)) argument: (word (double_quoted (parameter_expansion parameter: (variable_name) (parameter_suffix_source (array_subscript source: (subscript_source (subscript_text))))))) argument: (word (double_quoted (double_quote_text)))))))))
 
 ==================
-An unclosed group inside an unfinished quoted subscript stays text
+An unclosed group cannot complete an unfinished quoted subscript
+:error
 ==================
 print "$x[a(b" "$x[(r"
 ---
-(program (list (sublist (pipeline (command (simple_command name: (word (literal)) argument: (word (double_quoted (parameter_expansion parameter: (variable_name) (parameter_suffix_source (array_subscript source: (subscript_source (subscript_text))))))) argument: (word (double_quoted (parameter_expansion parameter: (variable_name) (parameter_suffix_source (array_subscript source: (subscript_source (subscript_text)))))))))))))
 
 ==================
 A stray closing parenthesis inside a quoted subscript stays text

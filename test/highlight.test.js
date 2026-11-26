@@ -114,6 +114,19 @@ for (const language of grammars) {
 
     const cases = [
       {
+        name: "process ID and following command parentheses have separate captures",
+        parts: [
+          ["print", "function.call"],
+          [" "],
+          ["$", "variable"],
+          ["$", "variable.builtin"],
+          ["(", "punctuation.bracket"],
+          ["pwd", "function.call"],
+          [")", "punctuation.bracket"],
+          ["\n"],
+        ],
+      },
+      {
         name: "ASCII variables retain captures beside UTF-8 string source",
         parts: [
           ["ascii_9", "variable"],

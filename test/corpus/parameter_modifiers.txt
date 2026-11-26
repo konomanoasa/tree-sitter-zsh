@@ -228,6 +228,50 @@ print $x:s(a(b()))
 ---
 
 ==================
+Function parentheses cannot serve as a modifier separator
+:error
+==================
+print $x:s(x()a)
+---
+
+==================
+Function parentheses inside an open modifier group end the unbraced operand
+:error
+==================
+print $x:s/(x()a)/b/
+---
+
+==================
+Function parentheses inside a braced modifier operand remain pattern text
+==================
+print ${x:s/(x()a)/b/}
+---
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_modifier
+                  (modifier_prefix)
+                  name: (modifier_name)
+                  (modifier_separator)
+                  pattern: (parameter_word
+                    (pattern_group_source
+                      (pattern_alternatives
+                        (pattern_alternative
+                          (literal)
+                          (pattern_group_source)
+                          (literal)))))
+                  (modifier_separator)
+                  replacement: (parameter_word (literal))
+                  (modifier_separator))))))))))
+
+==================
 A modifier cannot consume an extra outer closing parenthesis
 :error
 ==================

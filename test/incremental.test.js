@@ -143,6 +143,8 @@ for (const language of grammars) {
       ["print {fd}>file\n", "print {fd}>(:)\n", 11, 4, "(:)"],
       ["builtin typeset x=1\n", "nocorrect typeset x=1\n", 0, 7, "nocorrect"],
       ["x=1 typeset y=2\n", ">/dev/null typeset y=2\n", 0, 3, ">/dev/null"],
+      ["typeset f\n", "typeset f () :\n", 9, 0, " () :"],
+      ["noglob <<f () :\nDATA\nf\n", "noglob <<f\nDATA\nf\n", 10, 5, ""],
       ["exec -a name print x\n", "exec -a <(:) print x\n", 8, 4, "<(:)"],
       [
         "exec -a name print x\n",
@@ -202,9 +204,7 @@ for (const language of grammars) {
       ["a=([a[b]=x)\n", "a=([a[b]]=x)\n", 7, 0, "]"],
       ["a[$(cat <<E\nx\nE\n)]=y\n", "a[$(cat <<E\n)]\nE\n)]=y\n", 12, 1, ")]"],
       ["a[']'] x\n", "a[']']=x\n", 6, 1, "="],
-      ["print $a[1+0]\n", "print $a[1 +0]\n", 10, 0, " "],
-      ["print $a[1]\n", "print $a[1|print next]\n", 10, 0, "|print next"],
-      ['print "$a[1]"\n', 'print "$a[1" "]"\n', 11, 0, '" "'],
+      ["print $(a; :)\n", "print $$(a; :)\n", 6, 0, "$"],
       ['print "$x:s/a/b"\n', 'print "$x:s/a/(b"\n', 14, 0, "("],
       ["print $x:F:3:h\n", "print $x:F:3\n", 12, 2, ""],
       ["print [ab]\n", "print [a|print b]\n", 8, 0, "|print "],
@@ -3208,13 +3208,47 @@ for (const language of grammars) {
       );
     });
 
-    test("removing a nested candidate subscript end preserves its enclosing parameter", () => {
-      assert.equal(
-        valid(`print \${x:-$a[1]}after]\n`, [
-          { byte: 15, deleteBytes: 1, insert: "" },
-        ]),
-        valid(`print \${x:-$a[1}after]\n`),
-      );
+    test("editing array assignment names and closing delimiters enters and leaves recovery", () => {
+      for (const { source, byte, removed, insert } of [
+        { source: "print $a[1+0]\n", byte: 10, removed: "", insert: " " },
+        {
+          source: "print $a[1]\n",
+          byte: 10,
+          removed: "",
+          insert: "|print next",
+        },
+        { source: 'print "$a[1]"\n', byte: 11, removed: "", insert: '" "' },
+        {
+          source: `print \${x:-$a[1]}after]\n`,
+          byte: 15,
+          removed: "]",
+          insert: "",
+        },
+        {
+          source: "print $x[(r)[[:alpha:]]]\n",
+          byte: 23,
+          removed: "]",
+          insert: "",
+        },
+        { source: "print $$(a; :)\n", byte: 13, removed: ")", insert: "" },
+        { source: "x[a]+=(v)\n", byte: 0, removed: "x", insert: "" },
+      ]) {
+        assert.equal(source.slice(byte, byte + removed.length), removed);
+        const changed =
+          source.slice(0, byte) + insert + source.slice(byte + removed.length);
+        const edit = { byte, deleteBytes: removed.length, insert };
+        const undo = { byte, deleteBytes: insert.length, insert: removed };
+        const fresh = parse(changed);
+        const edited = parse(source, [edit]);
+        assert.ok(fresh.hasError, changed);
+        assert.ok(edited.hasError, changed);
+        assert.deepEqual(
+          sourceNodes(edited.output, changed),
+          sourceNodes(fresh.output, changed),
+          changed,
+        );
+        assert.equal(valid(changed, [undo]), valid(source), source);
+      }
     });
 
     test("changing a heredoc terminator reparses the following command", () => {
@@ -3369,7 +3403,7 @@ for (const language of grammars) {
         ["(r)^foo~bar#", `(r)^foo~\${part}#`],
         ["1+2", "1+$x"],
         ["a=0+1", "a=0+$x"],
-        ["a++ + 1", "a++ + $x"],
+        ["a+++1", "a+++$x"],
         ["-1+2", "-1+$x"],
         ["1+(2*3)", "1+(2*$x)"],
         ["*", "(e)*"],

@@ -220,6 +220,11 @@
       "("
       ")"
     ] @punctuation.bracket)
+  (parenthesized_command_source
+    [
+      "("
+      ")"
+    ] @punctuation.bracket)
   (process_substitution
     [
       "("
