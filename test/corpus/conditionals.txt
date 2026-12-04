@@ -631,6 +631,31 @@ Comments preserve and precedence inside or and a trailing condition boundary
                 (comment_text)))))))))
 
 ==================
+Comments between unary condition operands stay inside the expression
+==================
+[[ -module one # between
+ two three # outside
+ && other ]]
+---
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_and_expression
+                left: (conditional_unary_expression
+                  (conditional_operator)
+                  operand: (word (literal))
+                  (comment (comment_text))
+                  operand: (word (literal))
+                  operand: (word (literal)))
+                (comment (comment_text))
+                (conditional_operator)
+                right: (word (literal))))))))))
+
+==================
 Comments do not turn binary operand spellings into unary operators
 ==================
 [[ -n # left

@@ -1,6 +1,33 @@
 import tokens from "./src/tokens.json" with { type: "json" };
 
 const lexeme = ($, name) => seq($[`_${name}`], repeat1($._piece));
+const arithmeticNumber = ($) =>
+  choice(
+    lexeme($, "arithmetic_number"),
+    seq(field("prefix", $.literal_prefix), $.number_digits),
+    field("prefix", alias($._bare_literal_prefix_source, $.literal_prefix)),
+    seq(
+      $.significand,
+      choice(
+        field("marker", $.exponent_marker),
+        seq(
+          field("marker", alias($._marker_before_digits, $.exponent_marker)),
+          alias($._exponent_digits_source, $.number_digits),
+        ),
+        seq(
+          field("marker", alias($._marker_before_sign, $.exponent_marker)),
+          choice(
+            $.exponent_sign,
+            seq(
+              alias($._sign_before_digits, $.exponent_sign),
+              alias($._exponent_digits_source, $.number_digits),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
 const characters = {
   "'": "_character_single_quote",
   '"': "_character_double_quote",
@@ -501,7 +528,10 @@ const arithmeticRules = (prefix = "arithmetic") => {
       prec.right(
         1,
         seq(
-          field("name", $[`${prefix}_variable`]),
+          field(
+            "name",
+            alias($._arithmetic_array_name_source, $[`${prefix}_variable`]),
+          ),
           field("subscript", $.array_subscript),
         ),
       ),
@@ -601,6 +631,7 @@ export default grammar({
     [$.else_clause, $._term],
     [$._terminated_sublist, $._term],
     [$._conditional_primary, $.conditional_binary_expression],
+    [$._conditional_unary_operands],
     [$._conditional_expression, $.conditional_and_expression],
     [$.conditional_and_expression, $.conditional_or_expression],
     [$._brace_unclassified_source, $._brace_sequence_operand],
@@ -1197,7 +1228,17 @@ export default grammar({
         $._array_key_group_close_source,
         $._arithmetic_group_close_source,
       ),
-    arithmetic_candidate_number: ($) => lexeme($, "arithmetic_number"),
+    literal_prefix: ($) => lexeme($, "literal_prefix"),
+    number_digits: ($) => lexeme($, "number_digits"),
+    _bare_literal_prefix_source: ($) => lexeme($, "bare_literal_prefix"),
+    significand: ($) => lexeme($, "significand"),
+    exponent_marker: ($) => lexeme($, "exponent_marker"),
+    exponent_sign: ($) => lexeme($, "exponent_sign"),
+    _marker_before_digits: ($) => lexeme($, "marker_before_digits_begin"),
+    _marker_before_sign: ($) => lexeme($, "marker_before_sign_begin"),
+    _sign_before_digits: ($) => lexeme($, "sign_before_digits_begin"),
+    _exponent_digits_source: ($) => lexeme($, "exponent_digits"),
+    arithmetic_candidate_number: arithmeticNumber,
     arithmetic_candidate_variable: ($) => lexeme($, "arithmetic_variable"),
     arithmetic_candidate_operator: arithmeticOperator,
     arithmetic_candidate_function_source: ($) =>
@@ -1239,7 +1280,8 @@ export default grammar({
         $._arithmetic_function_close_source,
       ),
     arithmetic_argument_source: ($) => $._arithmetic_candidate_content,
-    arithmetic_number: ($) => lexeme($, "arithmetic_number"),
+    arithmetic_number: arithmeticNumber,
+    _arithmetic_array_name_source: ($) => lexeme($, "arithmetic_array_name"),
     arithmetic_variable: ($) => lexeme($, "arithmetic_variable"),
     arithmetic_operator: arithmeticOperator,
     arithmetic_output_base: ($) =>
@@ -1280,8 +1322,13 @@ export default grammar({
         seq(
           alias($._condition_unary_operator_source, $.conditional_operator),
           repeat($.comment),
-          repeat(prec.right(seq(field("operand", $.word), repeat($.comment)))),
+          optional($._conditional_unary_operands),
         ),
+      ),
+    _conditional_unary_operands: ($) =>
+      seq(
+        field("operand", $.word),
+        repeat(seq(repeat($.comment), field("operand", $.word))),
       ),
     conditional_binary_expression: ($) =>
       seq(

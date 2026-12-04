@@ -35,7 +35,6 @@ struct NativeInput {
 };
 
 struct LogicalLexer {
-  TSLexer lexer;
   struct NativeInput *native;
   size_t read_position;
   size_t base;
@@ -43,18 +42,14 @@ struct LogicalLexer {
   struct SourceCharacter character;
   enum SourceResult result;
   size_t consumed;
-  size_t mark;
   bool bounded;
 };
 
 struct LogicalPosition {
   size_t position;
   size_t consumed;
-  size_t mark;
   struct SourceCharacter character;
   enum SourceResult result;
-  int32_t lookahead;
-  TSSymbol symbol;
 };
 
 static inline struct LogicalPosition
@@ -62,11 +57,8 @@ logical_position(const struct LogicalLexer *input) {
   return (struct LogicalPosition){
     .position = input->cursor.logical_position,
     .consumed = input->consumed,
-    .mark = input->mark,
     .character = input->character,
     .result = input->result,
-    .lookahead = input->lexer.lookahead,
-    .symbol = input->lexer.result_symbol,
   };
 }
 
@@ -76,20 +68,8 @@ static inline void logical_restore_position(
 ) {
   input->cursor.logical_position = position->position;
   input->consumed = position->consumed;
-  input->mark = position->mark;
   input->character = position->character;
   input->result = position->result;
-  input->lexer.lookahead = position->lookahead;
-  input->lexer.result_symbol = position->symbol;
-}
-
-static inline int32_t logical_peek(struct LogicalLexer *input) {
-  struct LogicalPosition position = logical_position(input);
-  input->lexer.advance(&input->lexer, false);
-  int32_t value = input->result == SOURCE_CHARACTER ? input->lexer.lookahead
-                                                    : SOURCE_END_BOUNDARY;
-  logical_restore_position(input, &position);
-  return value;
 }
 
 static enum SourceResult logical_read(void *payload, int32_t *value) {
@@ -137,9 +117,6 @@ static void logical_load(struct LogicalLexer *input) {
   } while (
     input->result == SOURCE_CHARACTER && input->character.origin.end <= 0
   );
-  input->lexer.lookahead = input->result != SOURCE_CHARACTER ? 0
-    : input->character.boundary_stage == SIZE_MAX ? input->character.value
-                                                  : SOURCE_BACKQUOTE_BOUNDARY;
 }
 
 static bool logical_backquote_end(const struct LogicalLexer *input) {
@@ -165,25 +142,26 @@ static inline bool logical_backquote_close(const struct LogicalLexer *input) {
   return false;
 }
 
-static void logical_advance(TSLexer *lexer, bool skip) {
-  (void)skip;
-  struct LogicalLexer *input = (struct LogicalLexer *)lexer;
+static inline int32_t current(const struct LogicalLexer *input) {
+  if (input->result != SOURCE_CHARACTER) return SOURCE_END_BOUNDARY;
+  return input->character.boundary_stage == SIZE_MAX
+    ? input->character.value
+    : SOURCE_BACKQUOTE_BOUNDARY;
+}
+
+static inline void advance(struct LogicalLexer *input) {
   if (input->result == SOURCE_CHARACTER) {
-    input->consumed = input->base +
-      (input->character.origin.end > 0 ? (size_t)input->character.origin.end
-                                       : 0);
+    input->consumed = input->base + (size_t)input->character.origin.end;
     logical_load(input);
   }
 }
 
-static void logical_mark_end(TSLexer *lexer) {
-  struct LogicalLexer *input = (struct LogicalLexer *)lexer;
-  input->mark = input->consumed;
-}
-
-static bool logical_eof(const TSLexer *lexer) {
-  const struct LogicalLexer *input = (const struct LogicalLexer *)lexer;
-  return input->result != SOURCE_CHARACTER;
+static inline int32_t logical_peek(struct LogicalLexer *input) {
+  struct LogicalPosition position = logical_position(input);
+  advance(input);
+  int32_t value = current(input);
+  logical_restore_position(input, &position);
+  return value;
 }
 
 static inline bool logical_init_at(
@@ -194,17 +172,12 @@ static inline bool logical_init_at(
   bool bounded
 ) {
   *input = (struct LogicalLexer){
-    .lexer = *native->lexer,
     .native = native,
     .read_position = base,
     .base = base,
     .consumed = base,
-    .mark = base,
     .bounded = bounded,
   };
-  input->lexer.advance = logical_advance;
-  input->lexer.mark_end = logical_mark_end;
-  input->lexer.eof = logical_eof;
   if (!source_cursor_resume(&input->cursor, snapshot, logical_read, input)) {
     return false;
   }
@@ -301,7 +274,6 @@ static inline bool logical_replace_view(
       )) {
     return false;
   }
-  next.mark = input->mark;
   source_cursor_clear(&input->cursor);
   *input = next;
   input->cursor.payload = input;

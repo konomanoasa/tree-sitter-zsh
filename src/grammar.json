@@ -5373,8 +5373,13 @@
             "type": "FIELD",
             "name": "name",
             "content": {
-              "type": "SYMBOL",
-              "name": "arithmetic_variable"
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_arithmetic_array_name_source"
+              },
+              "named": true,
+              "value": "arithmetic_variable"
             }
           },
           {
@@ -6146,8 +6151,13 @@
             "type": "FIELD",
             "name": "name",
             "content": {
-              "type": "SYMBOL",
-              "name": "arithmetic_candidate_variable"
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_arithmetic_array_name_source"
+              },
+              "named": true,
+              "value": "arithmetic_candidate_variable"
             }
           },
           {
@@ -6691,12 +6701,12 @@
         }
       ]
     },
-    "arithmetic_candidate_number": {
+    "literal_prefix": {
       "type": "SEQ",
       "members": [
         {
           "type": "SYMBOL",
-          "name": "_arithmetic_number"
+          "name": "_literal_prefix"
         },
         {
           "type": "REPEAT1",
@@ -6704,6 +6714,300 @@
             "type": "SYMBOL",
             "name": "_piece"
           }
+        }
+      ]
+    },
+    "number_digits": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_number_digits"
+        },
+        {
+          "type": "REPEAT1",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_piece"
+          }
+        }
+      ]
+    },
+    "_bare_literal_prefix_source": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_bare_literal_prefix"
+        },
+        {
+          "type": "REPEAT1",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_piece"
+          }
+        }
+      ]
+    },
+    "significand": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_significand"
+        },
+        {
+          "type": "REPEAT1",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_piece"
+          }
+        }
+      ]
+    },
+    "exponent_marker": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_exponent_marker"
+        },
+        {
+          "type": "REPEAT1",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_piece"
+          }
+        }
+      ]
+    },
+    "exponent_sign": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_exponent_sign"
+        },
+        {
+          "type": "REPEAT1",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_piece"
+          }
+        }
+      ]
+    },
+    "_marker_before_digits": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_marker_before_digits_begin"
+        },
+        {
+          "type": "REPEAT1",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_piece"
+          }
+        }
+      ]
+    },
+    "_marker_before_sign": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_marker_before_sign_begin"
+        },
+        {
+          "type": "REPEAT1",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_piece"
+          }
+        }
+      ]
+    },
+    "_sign_before_digits": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_sign_before_digits_begin"
+        },
+        {
+          "type": "REPEAT1",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_piece"
+          }
+        }
+      ]
+    },
+    "_exponent_digits_source": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_exponent_digits"
+        },
+        {
+          "type": "REPEAT1",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_piece"
+          }
+        }
+      ]
+    },
+    "arithmetic_candidate_number": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_arithmetic_number"
+            },
+            {
+              "type": "REPEAT1",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_piece"
+              }
+            }
+          ]
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "prefix",
+              "content": {
+                "type": "SYMBOL",
+                "name": "literal_prefix"
+              }
+            },
+            {
+              "type": "SYMBOL",
+              "name": "number_digits"
+            }
+          ]
+        },
+        {
+          "type": "FIELD",
+          "name": "prefix",
+          "content": {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_bare_literal_prefix_source"
+            },
+            "named": true,
+            "value": "literal_prefix"
+          }
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "significand"
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "FIELD",
+                  "name": "marker",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "exponent_marker"
+                  }
+                },
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "marker",
+                      "content": {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_marker_before_digits"
+                        },
+                        "named": true,
+                        "value": "exponent_marker"
+                      }
+                    },
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_exponent_digits_source"
+                      },
+                      "named": true,
+                      "value": "number_digits"
+                    }
+                  ]
+                },
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "marker",
+                      "content": {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_marker_before_sign"
+                        },
+                        "named": true,
+                        "value": "exponent_marker"
+                      }
+                    },
+                    {
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "SYMBOL",
+                          "name": "exponent_sign"
+                        },
+                        {
+                          "type": "SEQ",
+                          "members": [
+                            {
+                              "type": "ALIAS",
+                              "content": {
+                                "type": "SYMBOL",
+                                "name": "_sign_before_digits"
+                              },
+                              "named": true,
+                              "value": "exponent_sign"
+                            },
+                            {
+                              "type": "ALIAS",
+                              "content": {
+                                "type": "SYMBOL",
+                                "name": "_exponent_digits_source"
+                              },
+                              "named": true,
+                              "value": "number_digits"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -7019,11 +7323,161 @@
       "name": "_arithmetic_candidate_content"
     },
     "arithmetic_number": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_arithmetic_number"
+            },
+            {
+              "type": "REPEAT1",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_piece"
+              }
+            }
+          ]
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "prefix",
+              "content": {
+                "type": "SYMBOL",
+                "name": "literal_prefix"
+              }
+            },
+            {
+              "type": "SYMBOL",
+              "name": "number_digits"
+            }
+          ]
+        },
+        {
+          "type": "FIELD",
+          "name": "prefix",
+          "content": {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_bare_literal_prefix_source"
+            },
+            "named": true,
+            "value": "literal_prefix"
+          }
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "significand"
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "FIELD",
+                  "name": "marker",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "exponent_marker"
+                  }
+                },
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "marker",
+                      "content": {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_marker_before_digits"
+                        },
+                        "named": true,
+                        "value": "exponent_marker"
+                      }
+                    },
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_exponent_digits_source"
+                      },
+                      "named": true,
+                      "value": "number_digits"
+                    }
+                  ]
+                },
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "marker",
+                      "content": {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_marker_before_sign"
+                        },
+                        "named": true,
+                        "value": "exponent_marker"
+                      }
+                    },
+                    {
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "SYMBOL",
+                          "name": "exponent_sign"
+                        },
+                        {
+                          "type": "SEQ",
+                          "members": [
+                            {
+                              "type": "ALIAS",
+                              "content": {
+                                "type": "SYMBOL",
+                                "name": "_sign_before_digits"
+                              },
+                              "named": true,
+                              "value": "exponent_sign"
+                            },
+                            {
+                              "type": "ALIAS",
+                              "content": {
+                                "type": "SYMBOL",
+                                "name": "_exponent_digits_source"
+                              },
+                              "named": true,
+                              "value": "number_digits"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "_arithmetic_array_name_source": {
       "type": "SEQ",
       "members": [
         {
           "type": "SYMBOL",
-          "name": "_arithmetic_number"
+          "name": "_arithmetic_array_name"
         },
         {
           "type": "REPEAT1",
@@ -7348,34 +7802,55 @@
             }
           },
           {
-            "type": "REPEAT",
-            "content": {
-              "type": "PREC_RIGHT",
-              "value": 0,
-              "content": {
-                "type": "SEQ",
-                "members": [
-                  {
-                    "type": "FIELD",
-                    "name": "operand",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "word"
-                    }
-                  },
-                  {
-                    "type": "REPEAT",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "comment"
-                    }
-                  }
-                ]
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_conditional_unary_operands"
+              },
+              {
+                "type": "BLANK"
               }
-            }
+            ]
           }
         ]
       }
+    },
+    "_conditional_unary_operands": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "operand",
+          "content": {
+            "type": "SYMBOL",
+            "name": "word"
+          }
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "comment"
+                }
+              },
+              {
+                "type": "FIELD",
+                "name": "operand",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "word"
+                }
+              }
+            ]
+          }
+        }
+      ]
     },
     "conditional_binary_expression": {
       "type": "SEQ",
@@ -21617,6 +22092,9 @@
       "conditional_binary_expression"
     ],
     [
+      "_conditional_unary_operands"
+    ],
+    [
       "_conditional_expression",
       "conditional_and_expression"
     ],
@@ -23297,6 +23775,50 @@
     {
       "type": "SYMBOL",
       "name": "_deferred_subscript_open"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_arithmetic_array_name"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_literal_prefix"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_number_digits"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_bare_literal_prefix"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_significand"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_exponent_marker"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_exponent_sign"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_exponent_digits"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_marker_before_digits_begin"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_marker_before_sign_begin"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_sign_before_digits_begin"
     }
   ],
   "inline": [

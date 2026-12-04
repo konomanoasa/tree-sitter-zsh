@@ -2811,6 +2811,27 @@ for (const language of grammars) {
       }
     });
 
+    test("a newline after a pending heredoc comment starts the documents", () => {
+      const header = "cat <<A <<B # trailing\\";
+      const bodies = "\nfirst\nA\nsecond\nB\nprint AFTER\n";
+      const without = valid(header);
+      assert.doesNotMatch(without, /here_document_sequence/);
+      assert.match(without, /comment_text/);
+      const withBodies = valid(header + bodies);
+      assert.equal(
+        (withBodies.match(/here_document_end_text/g) ?? []).length,
+        2,
+      );
+      const append = { byte: header.length, deleteBytes: 0, insert: bodies };
+      const remove = {
+        byte: header.length,
+        deleteBytes: bodies.length,
+        insert: "",
+      };
+      assert.equal(valid(header, [append]), withBodies);
+      assert.equal(valid(header, [append, remove]), without);
+    });
+
     test("editing after a trailing backslash updates its escape and continuation boundaries", () => {
       for (const [source, byte, insert, expected] of [
         ["print x \\", 9, "y", "print x \\y"],

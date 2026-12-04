@@ -146,6 +146,12 @@ static bool modifier_context(enum Token token) {
     token == GLOB_MODIFIER_BEGIN;
 }
 
+static bool modifier_operand(const struct Context *owner) {
+  return owner &&
+    modifier_context(owner->opener) &&
+    (owner->arguments == 1 || owner->arguments == 2);
+}
+
 static bool modifier_initial(int32_t c) {
   return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '&';
 }
@@ -255,15 +261,6 @@ static bool boundary(int32_t c) {
     c == '}';
 }
 
-static int32_t current(const struct LogicalLexer *input) {
-  return input->result == SOURCE_CHARACTER ? input->lexer.lookahead
-                                           : SOURCE_END_BOUNDARY;
-}
-
-static void advance(struct LogicalLexer *input) {
-  input->lexer.advance(&input->lexer, false);
-}
-
 static void advance_to(struct LogicalLexer *in, size_t end) {
   while (in->result == SOURCE_CHARACTER && in->consumed < end) advance(in);
 }
@@ -341,6 +338,17 @@ static const struct Context *word_source_owner(const struct Scanner *s) {
   return NULL;
 }
 
+static bool modifier_separator(const struct Scanner *s, int32_t c) {
+  for (size_t i = s ? s->count : 0; i > 0; --i) {
+    const struct Context *context = &s->contexts[i - 1];
+    if (pattern_context(context->opener)) continue;
+    if (!modifier_operand(context)) break;
+    if (c == context->delimiter) return true;
+    if (context->opener == MODIFIER_BEGIN) break;
+  }
+  return false;
+}
+
 static bool pattern_syntax(const struct Scanner *s) {
   const struct Context *owner = word_source_owner(s);
   if (owner && subscript_context(owner->opener)) return subscript_pattern(s);
@@ -397,10 +405,14 @@ static bool argument_source(const struct Context *owner) {
     condition_context(token);
 }
 
-static bool process_start(const struct Scanner *s, struct LogicalLexer *in) {
+static bool process_prefix(struct LogicalLexer *in, bool allow_equals) {
   int32_t c = current(in);
-  if ((c != '<' && c != '>' && c != '=') || logical_peek(in) != '(')
-    return false;
+  return (c == '<' || c == '>' || (allow_equals && c == '=')) &&
+    logical_peek(in) == '(';
+}
+
+static bool process_start(const struct Scanner *s, struct LogicalLexer *in) {
+  if (!process_prefix(in, true)) return false;
   const struct Context *owner = NULL;
   for (size_t i = s->count; i > 0; --i) {
     enum Token token = s->contexts[i - 1].opener;
@@ -418,7 +430,7 @@ static bool process_start(const struct Scanner *s, struct LogicalLexer *in) {
     break;
   }
   if (!argument_source(owner)) return false;
-  if (c != '=') return true;
+  if (current(in) != '=') return true;
   if (!owner || s->contexts[s->count - 1].opener == TIME_KEYWORD) return true;
   const struct Context *top = &s->contexts[s->count - 1];
   enum Token context =
@@ -1051,12 +1063,12 @@ static void track_context(struct Context *top, enum Token token) {
   )
     top->initial = false;
   if (arithmetic_context(top->opener) && !layout)
-    top->arguments = token == ARITHMETIC_VARIABLE;
+    top->arguments = token == ARITHMETIC_ARRAY_NAME;
   if (subscript_context(top->opener)) {
     top->initial = token == SUBSCRIPT_COMMA;
     top->word_start = token == SUBSCRIPT_FLAGS_OPEN || token == SUBSCRIPT_COMMA;
     if (token == SUBSCRIPT_COMMA) top->subscript_flags = 0;
-    if (!layout) top->arguments = token == ARITHMETIC_VARIABLE;
+    if (!layout) top->arguments = token == ARITHMETIC_ARRAY_NAME;
   }
 }
 
@@ -1522,6 +1534,7 @@ static bool decode(struct Scanner *s, const uint8_t *buffer, size_t length) {
     ) \
       return false; \
     (target) = value; \
+    if ((uint64_t)(target) != value) return false; \
   } while (0)
   size_t source_length;
   GET(source_length);
@@ -1626,10 +1639,7 @@ static bool decode(struct Scanner *s, const uint8_t *buffer, size_t length) {
       d->delimiter = ts_calloc(d->length, sizeof(*d->delimiter));
       if (!d->delimiter) return false;
     }
-    for (size_t j = 0; j < d->length; ++j) {
-      GET(d->delimiter[j]);
-      if (value > UINT8_MAX) return false;
-    }
+    for (size_t j = 0; j < d->length; ++j) GET(d->delimiter[j]);
   }
 #undef GET
   return offset == length && s->emission < TOKEN_COUNT;
@@ -1831,17 +1841,30 @@ static bool double_quote_escape(int32_t next) {
 static bool dollar_quote_start(struct LogicalLexer *in) {
   return current(in) == '$' && logical_peek(in) == '\'';
 }
-static bool expansion_start(struct LogicalLexer *in) {
+static bool
+parameter_length_target(int32_t c, const struct Scanner *modifiers) {
+  return (name_character(c) || in_set(c, "?$*-@")) &&
+    !modifier_separator(modifiers, c);
+}
+static bool expansion_start_before_separator(
+  struct LogicalLexer *in,
+  const struct Scanner *modifiers
+) {
   if (current(in) != '$') return false;
   int32_t next = logical_peek(in);
+  if (modifier_separator(modifiers, next)) return false;
   if (in_set(next, "^=~+")) {
     struct LogicalPosition saved = logical_position(in);
     advance(in);
-    while (in_set(current(in), "^=~")) advance(in);
-    bool result = true;
-    if (current(in) == '+') {
+    while (
+      in_set(current(in), "^=~") && !modifier_separator(modifiers, current(in))
+    )
       advance(in);
-      result = name_character(current(in));
+    bool result = true;
+    if (current(in) == '+' && !modifier_separator(modifiers, '+')) {
+      advance(in);
+      result = name_character(current(in)) &&
+        !modifier_separator(modifiers, current(in));
     }
     logical_restore_position(in, &saved);
     return result;
@@ -1850,6 +1873,9 @@ static bool expansion_start(struct LogicalLexer *in) {
     dollar_group(next) ||
     name_character(next) ||
     in_set(next, "?!#$*-@");
+}
+static bool expansion_start(struct LogicalLexer *in) {
+  return expansion_start_before_separator(in, NULL);
 }
 static bool
 quoted_expansion_start(struct LogicalLexer *in, enum SourceQuoting quoting) {
@@ -2067,12 +2093,17 @@ static bool empty_parentheses(struct LogicalLexer *in) {
   return adjacent;
 }
 
+static bool redirection_angle(struct LogicalLexer *in) {
+  int32_t c = current(in);
+  return (c == '<' || c == '>') &&
+    !process_prefix(in, false) &&
+    !numeric_range_start(in);
+}
+
 static bool command_word_end(struct LogicalLexer *in) {
   int32_t c = current(in);
-  return word_boundary(in, WORD_BEGIN) &&
-    !(c == '(' && !empty_parentheses(in)) &&
-    !((c == '<' || c == '>') && logical_peek(in) == '(') &&
-    !numeric_range_start(in);
+  if (c == '<' || c == '>') return redirection_angle(in);
+  return word_boundary(in, WORD_BEGIN) && (c != '(' || empty_parentheses(in));
 }
 
 static bool opens_command_word(struct LogicalLexer *in, size_t length) {
@@ -2160,11 +2191,7 @@ static enum Token
 condition_operator(struct LogicalLexer *in, bool unary, size_t *length) {
   struct LogicalPosition saved = logical_position(in);
   enum Token token = TOKEN_COUNT;
-  if (
-    (current(in) == '<' || current(in) == '>') &&
-    logical_peek(in) != '(' &&
-    !numeric_range_start(in)
-  ) {
+  if (redirection_angle(in)) {
     advance(in);
     return CONDITION_BINARY_OPERATOR;
   }
@@ -2173,12 +2200,12 @@ condition_operator(struct LogicalLexer *in, bool unary, size_t *length) {
     token = CONDITION_PATTERN_OPERATOR;
   else if (current(in) == '-') {
     advance(in);
-    if (unary && word_boundary(in, WORD_BEGIN) && current(in) != '(') {
+    if (unary && current(in) != '(' && command_word_end(in)) {
       if (length) *length = 1;
       return CONDITION_UNARY_OPERATOR;
     }
     int32_t second = current(in);
-    bool nonempty = !word_boundary(in, WORD_BEGIN);
+    bool nonempty = !command_word_end(in);
     advance(in);
     size_t count = second >= 0 &&
         second < 128 &&
@@ -2186,8 +2213,8 @@ condition_operator(struct LogicalLexer *in, bool unary, size_t *length) {
         second != '\'' &&
         second != '"' &&
         second != '`' &&
-        word_boundary(in, WORD_BEGIN) &&
-        current(in) != '('
+        current(in) != '(' &&
+        command_word_end(in)
       ? 2
       : 3;
     logical_restore_position(in, &saved);
@@ -2196,9 +2223,7 @@ condition_operator(struct LogicalLexer *in, bool unary, size_t *length) {
       if (length) *length = count;
     }
   }
-  if (
-    token != TOKEN_COUNT && word_boundary(in, WORD_BEGIN) && current(in) != '('
-  )
+  if (token != TOKEN_COUNT && current(in) != '(' && command_word_end(in))
     return token;
   logical_restore_position(in, &saved);
   return TOKEN_COUNT;
@@ -2248,6 +2273,12 @@ static bool brace_expansion_start(
   bool grouped
 );
 
+static bool
+nested_pattern_source(struct LogicalLexer *in, const struct Context *owner) {
+  return nested_source_start(in) ||
+    (process_prefix(in, false) && argument_source(owner));
+}
+
 static bool read_pattern_bracket(
   struct LogicalLexer *in,
   const struct Context *owner,
@@ -2260,15 +2291,14 @@ static bool read_pattern_bracket(
   if (current(in) == ']') advance(in);
   size_t parentheses = 0, braces = 0;
   int32_t class_marker = 0;
-  while (in->result == SOURCE_CHARACTER) {
+  while (logical_inside(in)) {
     int32_t c = current(in);
-    if (
-      nested_source_start(in) ||
-      ((c == '<' || c == '>') &&
-        logical_peek(in) == '(' &&
-        argument_source(owner))
-    ) {
+    if (nested_pattern_source(in, owner)) {
       if (!read_nested_boundary(in, false, NULL)) break;
+      continue;
+    }
+    if (c == '<' && numeric_range_start(in)) {
+      skip_numeric_range(in);
       continue;
     }
     if (class_marker && c == class_marker && logical_peek(in) == ']') {
@@ -2295,7 +2325,7 @@ static bool read_pattern_bracket(
       braces--;
     } else if (word_source_end(in, owner, grouped || parentheses)) break;
     advance(in);
-    if (c == '\\' && in->result == SOURCE_CHARACTER) advance(in);
+    if (c == '\\' && logical_inside(in)) advance(in);
     else if (c == ']' && !class_marker) {
       if (parentheses || braces) break;
       return true;
@@ -2340,14 +2370,18 @@ static bool read_pattern_parenthesis(
   if (alternative) *alternative = false;
   while (logical_inside(in)) {
     int32_t c = current(in);
-    if (c == '[' && read_pattern_bracket(in, NULL, true)) continue;
-    if (c != '(' && c != ')' && word_source_end(in, owner, true)) return false;
-    if (nested_source_start(in)) {
+    if (c == '[' && read_pattern_bracket(in, owner, true)) continue;
+    if (nested_pattern_source(in, owner)) {
       if (!read_nested_boundary(in, false, NULL)) break;
       continue;
     }
+    if (c == '<' && numeric_range_start(in)) {
+      skip_numeric_range(in);
+      continue;
+    }
+    if (c != '(' && c != ')' && word_source_end(in, owner, true)) return false;
     advance(in);
-    if (c == '\\' && in->result == SOURCE_CHARACTER) advance(in);
+    if (c == '\\' && logical_inside(in)) advance(in);
     else if (c == '(') {
       if (parentheses && alternative) *alternative = true;
       parentheses++;
@@ -2359,14 +2393,19 @@ static bool read_pattern_parenthesis(
 }
 
 static bool
+pattern_word_end(struct LogicalLexer *in, const struct Context *owner) {
+  if (current(in) == '}')
+    return word_boundary(in, owner ? owner->opener : WORD_BEGIN);
+  return current(in) != '(' && command_word_end(in);
+}
+
+static bool
 bare_qualifier_start(struct LogicalLexer *in, const struct Context *owner) {
   struct LogicalPosition saved = logical_position(in);
   bool alternative = false;
   bool found = read_pattern_parenthesis(in, owner, &alternative) &&
     !alternative &&
-    boundary(current(in)) &&
-    current(in) != '(' &&
-    !numeric_range_start(in);
+    pattern_word_end(in, owner);
   logical_restore_position(in, &saved);
   return found;
 }
@@ -2379,9 +2418,7 @@ case_pattern_prefix(struct LogicalLexer *in, const struct Context *owner) {
     bool separated = horizontal(current(in));
     skip_horizontal(in);
     int32_t c = current(in);
-    prefix = c != ')' &&
-      c != '|' &&
-      (separated || (boundary(c) && c != '(' && !numeric_range_start(in)));
+    prefix = c != ')' && c != '|' && (separated || pattern_word_end(in, owner));
   }
   logical_restore_position(in, &saved);
   return prefix;
@@ -2468,45 +2505,62 @@ arithmetic_character(struct LogicalLexer *in, bool escaped, bool semicolon) {
   return false;
 }
 
-static bool read_arithmetic_number(struct LogicalLexer *in) {
+static enum Token read_arithmetic_number(struct LogicalLexer *in) {
   int32_t c = current(in);
-  if (!digit(c) && !(c == '.' && digit(logical_peek(in)))) return false;
-  bool based = c == '0' && in_set(logical_peek(in), "xXbB");
-  advance(in);
-  if (based) {
+  if (c == '0' && in_set(logical_peek(in), "xXbB")) {
     advance(in);
-    skip_name(in);
-    return true;
-  }
-  skip_number_digits(in);
-  if (current(in) == '#') {
     advance(in);
-    skip_name(in);
-    return true;
+    return name_character(current(in)) ? LITERAL_PREFIX : BARE_LITERAL_PREFIX;
   }
+  if (digit(c)) {
+    skip_number_digits(in);
+    if (current(in) == '#') {
+      advance(in);
+      return name_character(current(in)) ? LITERAL_PREFIX : BARE_LITERAL_PREFIX;
+    }
+  } else if (c != '.' || !digit(logical_peek(in))) return TOKEN_COUNT;
   if (current(in) == '.') {
     advance(in);
     skip_number_digits(in);
   }
-  if (current(in) == 'e' || current(in) == 'E') {
-    advance(in);
-    if (current(in) == '+' || current(in) == '-') advance(in);
-    skip_number_digits(in);
-  }
-  return true;
+  return in_set(current(in), "eE") ? SIGNIFICAND : ARITHMETIC_NUMBER;
 }
 
 static enum Token arithmetic_token(
   struct LogicalLexer *in,
   const bool *valid,
-  bool after_variable
+  const struct Context *context
 ) {
   struct LogicalPosition start = logical_position(in);
   int32_t c = current(in);
-  if (valid[ARITHMETIC_NUMBER] && read_arithmetic_number(in))
-    return ARITHMETIC_NUMBER;
+  bool key = key_context(context->opener);
+  if (valid[NUMBER_DIGITS] && name_character(c)) {
+    skip_name(in);
+    return NUMBER_DIGITS;
+  }
+  if (valid[EXPONENT_MARKER] && in_set(c, "eE")) {
+    advance(in);
+    if (in_set(current(in), "+-")) return MARKER_BEFORE_SIGN_BEGIN;
+    return digit(current(in)) || current(in) == '_' ? MARKER_BEFORE_DIGITS_BEGIN
+                                                    : EXPONENT_MARKER;
+  }
+  if (valid[EXPONENT_SIGN] && in_set(c, "+-")) {
+    advance(in);
+    return digit(current(in)) || current(in) == '_' ? SIGN_BEFORE_DIGITS_BEGIN
+                                                    : EXPONENT_SIGN;
+  }
+  if (valid[EXPONENT_DIGITS] && (digit(c) || c == '_')) {
+    skip_number_digits(in);
+    return EXPONENT_DIGITS;
+  }
+  if (valid[ARITHMETIC_NUMBER]) {
+    enum Token number = read_arithmetic_number(in);
+    if (number != TOKEN_COUNT && valid[number]) return number;
+    logical_restore_position(in, &start);
+  }
   if (
-    !after_variable &&
+    !key &&
+    !context->arguments &&
     c == '[' &&
     (logical_peek(in) == '#' || digit(logical_peek(in)))
   ) {
@@ -2518,7 +2572,9 @@ static enum Token arithmetic_token(
     enum Token token = output ? ARITHMETIC_OUTPUT_BASE : ARITHMETIC_NUMBER;
     if (current(in) == ']' && valid[token]) {
       advance(in);
-      if (!output) skip_name(in);
+      if (!output)
+        token =
+          name_character(current(in)) ? LITERAL_PREFIX : BARE_LITERAL_PREFIX;
       return token;
     }
     logical_restore_position(in, &saved);
@@ -2538,16 +2594,17 @@ static enum Token arithmetic_token(
     return TOKEN_COUNT;
   }
   if (
-    (valid[ARITHMETIC_VARIABLE] || valid[ARITHMETIC_FUNCTION_NAME]) &&
-    name_start(c)
+    name_start(c) &&
+    (valid[ARITHMETIC_VARIABLE] ||
+      valid[ARITHMETIC_FUNCTION_NAME] ||
+      valid[ARITHMETIC_ARRAY_NAME])
   ) {
     skip_name(in);
-    struct LogicalPosition end = logical_position(in);
-    skip_horizontal(in);
-    enum Token token = current(in) == '(' && valid[ARITHMETIC_FUNCTION_NAME]
-      ? ARITHMETIC_FUNCTION_NAME
-      : ARITHMETIC_VARIABLE;
-    logical_restore_position(in, &end);
+    enum Token token = ARITHMETIC_VARIABLE;
+    if (current(in) == '(' && valid[ARITHMETIC_FUNCTION_NAME])
+      token = ARITHMETIC_FUNCTION_NAME;
+    else if (current(in) == '[' && !key && valid[ARITHMETIC_ARRAY_NAME])
+      token = ARITHMETIC_ARRAY_NAME;
     if (valid[token]) return token;
     logical_restore_position(in, &start);
   }
@@ -2610,13 +2667,6 @@ static enum Token arithmetic_token(
   return TOKEN_COUNT;
 }
 
-static bool descriptor_operator(struct LogicalLexer *in) {
-  int32_t c = current(in);
-  return (c == '<' || c == '>') &&
-    logical_peek(in) != '(' &&
-    !numeric_range_start(in);
-}
-
 static bool has_variable_descriptor(struct LogicalLexer *in) {
   struct LogicalPosition saved = logical_position(in);
   advance(in);
@@ -2625,7 +2675,7 @@ static bool has_variable_descriptor(struct LogicalLexer *in) {
   result = result && current(in) == '}';
   if (result) {
     advance(in);
-    result = descriptor_operator(in);
+    result = redirection_angle(in);
   }
   logical_restore_position(in, &saved);
   return result;
@@ -2693,7 +2743,7 @@ static enum Token read_redirect(struct LogicalLexer *in) {
 static bool has_descriptor(struct LogicalLexer *in) {
   struct LogicalPosition saved = logical_position(in);
   advance(in);
-  bool result = descriptor_operator(in);
+  bool result = redirection_angle(in);
   logical_restore_position(in, &saved);
   return result;
 }
@@ -2838,10 +2888,12 @@ dollar_escape(struct LogicalLexer *in, struct DollarEscape *escape) {
 
 static bool delimiter_substitution(
   struct LogicalLexer *in,
+  const struct LogicalPosition *prefix,
   struct Document *d,
   size_t *capacity
 ) {
   size_t start = logical_raw_position(in);
+  logical_restore_position(in, prefix);
   if (!read_nested_boundary(in, false, NULL)) return false;
   struct SourceStage stage = in->cursor.stages[in->cursor.stage_count - 1];
   stage.disabled = true;
@@ -2972,7 +3024,8 @@ enum DelimiterStep {
 static enum DelimiterStep
 delimiter_step(struct DelimiterReader *r, struct LogicalLexer *in) {
   int32_t c = current(in);
-  bool process = !r->quote && (c == '<' || c == '>') && logical_peek(in) == '(';
+  bool process =
+    !r->quote && !r->groups.base && process_prefix(in, !r->saw_source);
   if (!r->quote && !r->range && c == '<') r->range = numeric_range_start(in);
   if (
     !r->quote &&
@@ -2988,13 +3041,14 @@ delimiter_step(struct DelimiterReader *r, struct LogicalLexer *in) {
     c == '$' &&
     dollar_group(logical_peek(in));
   if (expansion || process) {
+    struct LogicalPosition prefix = logical_position(in);
     if (!delimiter_append(&r->d, &r->capacity, c)) return DELIMITER_FAILURE;
     advance(in);
     c = current(in);
     // Command and process substitutions keep their raw text, while an
     // arithmetic expansion follows the logical source like `$[…]`.
     if (c == '(' && !(expansion && arithmetic_start(in, NULL)))
-      return delimiter_substitution(in, &r->d, &r->capacity)
+      return delimiter_substitution(in, &prefix, &r->d, &r->capacity)
         ? DELIMITER_CONTINUE
         : DELIMITER_FAILURE;
   }
@@ -3030,7 +3084,10 @@ delimiter_step(struct DelimiterReader *r, struct LogicalLexer *in) {
         : DELIMITER_FAILURE;
     }
     advance(in);
-    if (in->result != SOURCE_CHARACTER) return DELIMITER_FAILURE;
+    if (!logical_inside(in))
+      return !r->quote && !r->quoting && in->result != SOURCE_FAILURE
+        ? DELIMITER_WORD_END
+        : DELIMITER_FAILURE;
     c = current(in);
     if (delimiter_escape(r, c)) r->d.quoted = true;
     else if (!delimiter_append(&r->d, &r->capacity, '\\'))
@@ -3052,7 +3109,7 @@ static bool read_delimiter(struct Scanner *s, struct LogicalLexer *in) {
     .d = {.depth = depth(s), .strip_tabs = s->strip_next},
   };
   enum DelimiterStep step = DELIMITER_CONTINUE;
-  while (step == DELIMITER_CONTINUE && in->result == SOURCE_CHARACTER)
+  while (step == DELIMITER_CONTINUE && logical_inside(in))
     step = delimiter_step(&r, in);
   struct DelimiterGroups *groups = &r.groups;
   while (groups->count && groups->items[groups->count - 1].pattern)
@@ -3187,6 +3244,7 @@ enum BoundaryKind {
   BOUNDARY_SUBSCRIPT,
   BOUNDARY_KEY,
   BOUNDARY_GROUP,
+  BOUNDARY_WORD_GROUP,
   BOUNDARY_PARAMETER,
   BOUNDARY_ARITHMETIC,
   BOUNDARY_SINGLE,
@@ -3489,22 +3547,24 @@ boundary_documents(struct BoundaryProbe *probe, struct LogicalLexer *in) {
       return false;
     size_t length = 0;
     bool matched = true;
-    while (logical_inside(in)) {
+    for (;;) {
+      if (!logical_inside(in)) {
+        if (in->result == SOURCE_FAILURE) return false;
+        in->consumed = logical_raw_position(in);
+        break;
+      }
       int32_t c = current(in);
       advance(in);
       if (c == '\n') {
-        if (matched && length == d->length) {
-          d->finished = true;
-          break;
-        }
+        if (matched && length == d->length) break;
         length = 0;
         matched = true;
       } else {
         matched = matched && delimiter_matches(d, c, &length);
       }
     }
-    if (!d->finished || !logical_replace_view(in, count - 1, &original, 1))
-      return false;
+    d->finished = true;
+    if (!logical_replace_view(in, count - 1, &original, 1)) return false;
   }
   return true;
 }
@@ -3565,6 +3625,7 @@ static bool boundary_command_kind(enum BoundaryKind kind) {
 
 static bool boundary_word_part(enum BoundaryKind kind) {
   return kind == BOUNDARY_GROUP ||
+    kind == BOUNDARY_WORD_GROUP ||
     kind == BOUNDARY_SUBSCRIPT ||
     kind == BOUNDARY_KEY;
 }
@@ -3959,16 +4020,22 @@ static enum BoundaryStep boundary_open_group(
   int32_t c = current(in);
   bool loop_words = c == '(' && boundary_words_header(frame->header);
   enum Token header = frame->header;
+  enum Token word_kind = frame->word_kind;
   bool function_header = command && empty_parentheses(in);
   if (loop_words && function_header) {
     frame->body_ready = true;
     return BOUNDARY_STEP_NEXT;
   }
+  bool shell_word = command ||
+    frame->kind == BOUNDARY_WORD_GROUP ||
+    frame->kind == BOUNDARY_LOOP_WORDS ||
+    frame->end_token == ASSIGNMENT_END;
   enum BoundaryKind next = loop_words          ? BOUNDARY_LOOP_WORDS
     : function_header                          ? BOUNDARY_FUNCTION_HEADER
     : command && frame->command && frame->word ? BOUNDARY_SHELL_GROUP
     : c == '['                                 ? BOUNDARY_SUBSCRIPT
     : c == '{'                                 ? BOUNDARY_PARAMETER
+    : shell_word                               ? BOUNDARY_WORD_GROUP
                                                : BOUNDARY_GROUP;
   enum Token end_token = TOKEN_COUNT;
   if (
@@ -3997,6 +4064,7 @@ static enum BoundaryStep boundary_open_group(
   advance(in);
   if (!boundary_push(probe, in, next, closing_delimiter(c)))
     return BOUNDARY_STEP_FAIL;
+  if (next == BOUNDARY_WORD_GROUP) boundary_top(probe)->word_kind = word_kind;
   boundary_top(probe)->end_token = end_token;
   if (loop_words || function_header) boundary_top(probe)->header = header;
   return BOUNDARY_STEP_NEXT;
@@ -4052,19 +4120,13 @@ static bool boundary_process_start(
   bool command
 ) {
   enum BoundaryKind kind = frame->kind;
-  int32_t c = current(in);
-  return (command ||
-           frame->condition ||
-           (frame->key &&
-             (!probe->owner || process_start(probe->owner, in)))) &&
-    (c == '<' ||
-      c == '>' ||
-      ((command ||
-         kind == BOUNDARY_CONDITION ||
-         kind == BOUNDARY_CONDITION_WORD) &&
-        c == '=' &&
-        frame->word)) &&
-    logical_peek(in) == '(';
+  bool allow_equals = frame->word &&
+    (command || kind == BOUNDARY_CONDITION || kind == BOUNDARY_CONDITION_WORD);
+  return process_prefix(in, allow_equals) &&
+    (command ||
+      kind == BOUNDARY_WORD_GROUP ||
+      frame->condition ||
+      (frame->key && (!probe->owner || process_start(probe->owner, in))));
 }
 
 // A command list ends at the closer of its construct, at a list operator
@@ -4267,12 +4329,18 @@ boundary_step(struct BoundaryProbe *probe, struct LogicalLexer *in) {
     advance(in);
     return boundary_result(boundary_pop(probe, in));
   }
-  if (boundary_word_end(probe, frame, in)) {
+  bool shell_word_group = kind == BOUNDARY_WORD_GROUP && in_set(c, ";&<>}");
+  if (shell_word_group || boundary_word_end(probe, frame, in)) {
     if (c == '<' && numeric_range_start(in)) {
       skip_numeric_range(in);
       return BOUNDARY_STEP_NEXT;
     }
-    return BOUNDARY_STEP_FAIL;
+    if (!shell_word_group) return BOUNDARY_STEP_FAIL;
+    if (
+      !(c == '}' && scalar_assignment_context(frame->word_kind)) &&
+      grouped_word_end(in)
+    )
+      return boundary_result(boundary_pop(probe, in));
   }
   if (
     c == '(' &&
@@ -4346,7 +4414,7 @@ static bool read_nested_boundary(
   struct LogicalLexer ahead;
   if (!lookahead_fork(in, &ahead)) return false;
   bool expansion = current(&ahead) == '$';
-  bool process = current(&ahead) == '<' || current(&ahead) == '>';
+  bool process = process_prefix(&ahead, true);
   if (expansion || process) advance(&ahead);
   int32_t c = current(&ahead);
   size_t end = 0;
@@ -4474,22 +4542,47 @@ static enum Token read_keyword(struct LogicalLexer *in, bool timed) {
 }
 
 static bool
-precommand_option(struct LogicalLexer *in, bool *end, bool *operand) {
-  struct LogicalPosition saved = logical_position(in);
+read_precommand_option(struct LogicalLexer *in, bool *end, bool *operand) {
+  size_t stage_index = in->cursor.stage_count - 1;
+  bool disabled = in->cursor.stages[stage_index].disabled;
   int32_t quote = 0;
+  bool dollar = false;
   size_t count = 0;
   bool option = false, letters = true, argument = false, terminator = false;
   while (logical_inside(in)) {
     int32_t c = current(in);
     if (!quote && boundary(c)) break;
-    advance(in);
+    if (!quote && dollar_quote_start(in)) {
+      advance(in);
+      c = current(in);
+      dollar = true;
+    }
     if ((c == '\'' || c == '"') && (!quote || quote == c)) {
       quote = quote ? 0 : c;
+      advance(in);
+      if (c == '\'') {
+        struct SourceStage stage = source_stage(SOURCE_REMOVE_CONTINUATIONS);
+        stage.disabled = disabled || quote != 0;
+        if (!logical_replace_view(in, stage_index, &stage, 1)) return false;
+      }
+      if (!quote) dollar = false;
       continue;
     }
-    if (c == '\\' && quote != '\'' && in->result == SOURCE_CHARACTER) {
-      c = current(in);
+    if (c == '\\' && dollar) {
+      struct DollarEscape escape;
+      if (!dollar_escape(in, &escape) || !escape.valid) return false;
+      if (!escape.length) continue;
+      c = escape.bytes[0];
+    } else {
       advance(in);
+      if (
+        c == '\\' &&
+        logical_inside(in) &&
+        (!quote || (quote == '"' && double_quote_escape(current(in))))
+      ) {
+        c = current(in);
+        advance(in);
+      }
     }
     if (count == 0) {
       option = c == '-';
@@ -4501,11 +4594,21 @@ precommand_option(struct LogicalLexer *in, bool *end, bool *operand) {
     }
     count++;
   }
-  bool complete = command_word_end(in);
-  logical_restore_position(in, &saved);
+  bool complete = !quote && command_word_end(in);
   *end = terminator && count == 2 && complete;
   *operand = argument && complete;
   return option && count > 1;
+}
+
+static bool
+precommand_option(struct LogicalLexer *in, bool *end, bool *operand) {
+  if (!in_set(current(in), "-'\"\\$")) return false;
+  struct LogicalLexer ahead;
+  if (!logical_fork(&ahead, in, in->consumed, in->cursor.stage_count, NULL, 0))
+    return false;
+  bool option = read_precommand_option(&ahead, end, operand);
+  logical_clear(&ahead);
+  return option;
 }
 
 static enum Token
@@ -4684,7 +4787,9 @@ static enum Token scan_documents(struct Scan *scan) {
     return reject(scan);
   }
   if (
-    valid[HERE_SEQUENCE_BEGIN] && pending_document(s) && (c == '\n' || c == '#')
+    valid[HERE_SEQUENCE_BEGIN] &&
+    pending_document(s) &&
+    (c == '\n' || (c == '#' && comment_kind(in) == COMMENT_TEXT))
   )
     return HERE_SEQUENCE_BEGIN;
   if (valid[HERE_SEQUENCE_END] && !pending_document(s))
@@ -4770,7 +4875,7 @@ static void scan_prepare(struct Scan *scan) {
   scan->quoted = quote_context(scan->context);
   scan->quoting = source_quoting(s);
   scan->grouped = word_source_grouped(s);
-  bool bracket = c == '[';
+  bool bracket = c == '[' && !modifier_separator(s, c);
   bool prefix_context = scan->context == ARRAY_KEY_OPEN ||
     scan->context == PATTERN_BRACKET_OPEN ||
     scan->context == SUBSCRIPT_PREFIX_OPEN;
@@ -4881,6 +4986,12 @@ static enum Token scan_structure(struct Scan *scan) {
                                               : ARITHMETIC_BEGIN;
   if (valid[ARITHMETIC_END]) return ARITHMETIC_END;
   if (
+    valid[CASE_PATTERN_OPEN] && c == '(' && case_pattern_prefix(in, scan->owner)
+  ) {
+    advance(in);
+    return CASE_PATTERN_OPEN;
+  }
+  if (
     valid[FOR_WORDS_OPEN] &&
     c == '(' &&
     !empty_parentheses(in) &&
@@ -4954,6 +5065,7 @@ static bool unexpanded_word_end(struct Scan *scan) {
   if (!logical_inside(in)) return true;
   struct Context *owner = unexpanded_owner(scan);
   int32_t c = current(in);
+  bool grouped = scan->grouped;
   switch (owner->opener) {
     case SUBSCRIPT_OPEN:
     case ARRAY_KEY_OPEN:
@@ -4962,15 +5074,16 @@ static bool unexpanded_word_end(struct Scan *scan) {
       return c == ')' || c == ';';
     case REGEX_BEGIN:
       return c != '(' && regex_boundary(scan->s, in, owner);
+    case CASE_PATTERN_BEGIN:
+      if (c == '|') return true;
+      if (c == '(') return false;
+      grouped = owner->delimiter == '(';
+      break;
     default:
       break;
   }
-  if (
-    (c == '(' && owner->opener == CASE_PATTERN_BEGIN) ||
-    (c == '}' && owner->braces)
-  )
-    return false;
-  return word_source_end(in, owner, scan->grouped) && command_word_end(in);
+  if (c == '}' && owner->braces) return false;
+  return word_source_end(in, owner, grouped) && command_word_end(in);
 }
 
 static enum Token scan_unexpanded(struct Scan *scan) {
@@ -5131,7 +5244,7 @@ static bool read_subscript_parameter_text(struct LogicalLexer *in) {
       in_set(c, "{[") ||
       quoted_part_start(c) ||
       expansion_start(in) ||
-      (in_set(c, "<>=") && logical_peek(in) == '(')
+      process_prefix(in, true)
     )
       break;
     if (c == '(') parentheses++;
@@ -5992,19 +6105,17 @@ static enum Token scan_arithmetic(struct Scan *scan) {
         return ARITHMETIC_SOURCE_FRAGMENT;
       }
     }
-    return arithmetic_token(in, valid, scan->top->arguments != 0);
-  }
-  if (arithmetic_key_context(scan->s) && !scan->process)
-    return arithmetic_token(in, valid, true);
-  if (
-    subscript_context(context) && (context != SUBSCRIPT_OPEN || scan->c != ',')
-  ) {
-    if (subscript_flags(scan->s) & SUBSCRIPT_MATCH) return TOKEN_COUNT;
+  } else if (subscript_context(context)) {
+    unsigned flags = subscript_flags(scan->s);
+    if (
+      (context == SUBSCRIPT_OPEN && scan->c == ',') || (flags & SUBSCRIPT_MATCH)
+    )
+      return TOKEN_COUNT;
     if (
       valid[SUBSCRIPT_ALL_ELEMENTS] &&
       context == SUBSCRIPT_OPEN &&
       scan->top->word_start &&
-      !(subscript_flags(scan->s) & SUBSCRIPT_LITERAL_MATCH) &&
+      !(flags & SUBSCRIPT_LITERAL_MATCH) &&
       (scan->c == '*' || scan->c == '@') &&
       logical_peek(in) == ']'
     ) {
@@ -6015,9 +6126,9 @@ static enum Token scan_arithmetic(struct Scan *scan) {
       advance(in);
       return ARITHMETIC_OPERATOR;
     }
-    return arithmetic_token(in, valid, scan->top->arguments != 0);
-  }
-  return TOKEN_COUNT;
+  } else if (scan->process || !arithmetic_key_context(scan->s))
+    return TOKEN_COUNT;
+  return arithmetic_token(in, valid, scan->top);
 }
 
 static bool
@@ -6044,29 +6155,265 @@ static void regex_advance(struct LogicalLexer *in, struct Context *context) {
   advance(in);
 }
 
-static bool regex_skip_shell(const struct Scanner *s, struct LogicalLexer *in) {
+static void skip_reference_name(
+  struct LogicalLexer *in,
+  const struct Scanner *modifiers,
+  bool positional
+) {
+  while (
+    (positional ? digit(current(in)) : name_character(current(in))) &&
+    !modifier_separator(modifiers, current(in))
+  )
+    advance(in);
+}
+
+static bool read_unbraced_reference_head(
+  struct LogicalLexer *in,
+  const struct Scanner *modifiers
+) {
+  advance(in);
+  bool prefixed = in_set(current(in), "^=~+");
+  while (
+    in_set(current(in), "^=~+") && !modifier_separator(modifiers, current(in))
+  )
+    advance(in);
+  if (
+    current(in) == '#' &&
+    parameter_length_target(logical_peek(in), modifiers) &&
+    !modifier_separator(modifiers, current(in))
+  )
+    advance(in);
+  bool positional = digit(current(in));
+  if (positional || name_start(current(in)))
+    skip_reference_name(in, modifiers, positional);
+  else if (
+    in_set(current(in), "?!#$*-@") &&
+    !modifier_separator(modifiers, current(in))
+  )
+    advance(in);
+  return prefixed || !positional;
+}
+
+static bool modifier_ends_before(
+  const struct Scan *scan,
+  int32_t closer,
+  size_t *open_subscripts
+) {
+  struct LogicalLexer *in = scan->in;
+  size_t brackets = 0, parentheses = 0;
+  while (logical_inside(in)) {
+    int32_t c = current(in);
+    if (modifier_separator(scan->s, c)) return true;
+    if (c == closer && !brackets) {
+      if (!open_subscripts || --*open_subscripts == 0) return false;
+      advance(in);
+      continue;
+    }
+    if (c == '\\') {
+      advance(in);
+      if (logical_inside(in)) advance(in);
+    } else if (
+      (c == '$' && dollar_group(logical_peek(in))) ||
+      c == '`' ||
+      quote_start(scan->quoting, c) ||
+      (!scan->quoting && (dollar_quote_start(in) || process_start(scan->s, in)))
+    ) {
+      if (!read_nested_boundary(in, false, NULL)) return false;
+    } else if (c == '<' && numeric_range_start(in)) {
+      skip_numeric_range(in);
+    } else {
+      if (open_subscripts && c == '[') brackets++;
+      else if (open_subscripts && c == ']') brackets--;
+      else if (c == '(' && !empty_parentheses(in)) parentheses++;
+      else if (c == ')' && parentheses) parentheses--;
+      else if (
+        enclosing_source_end(
+          scan->s,
+          in,
+          scan->s->count,
+          scan->grouped || parentheses
+        )
+      )
+        return scan->owner->arguments == 2;
+      advance(in);
+    }
+  }
+  return in->result != SOURCE_FAILURE && scan->owner->arguments == 2;
+}
+
+enum ModifierPrefix {
+  MODIFIER_UNRECOGNIZED,
+  MODIFIER_RECOGNIZED,
+  MODIFIER_SPLIT
+};
+
+static enum ModifierPrefix
+read_unbraced_modifier_prefix(const struct Scan *scan, bool grouped) {
+  struct LogicalLexer *in = scan->in;
+  struct LogicalPosition start = logical_position(in);
+  advance(in);
+  while (in->result == SOURCE_CHARACTER && in_set(current(in), "fFwW")) {
+    int32_t control = current(in);
+    advance(in);
+    if (control == 'F' || control == 'W') {
+      if (in->result != SOURCE_CHARACTER) break;
+      int32_t opening = current(in);
+      int32_t delimiter = closing_delimiter(opening);
+      advance(in);
+      while (
+        logical_inside(in) &&
+        current(in) != delimiter &&
+        !enclosing_source_end(
+          scan->s,
+          in,
+          scan->s->count,
+          grouped || opening != delimiter
+        )
+      )
+        advance(in);
+      if (in->result != SOURCE_CHARACTER || current(in) != delimiter) break;
+      advance(in);
+    }
+  }
+  if (current(in) == 'g' && in_set(logical_peek(in), "s&")) advance(in);
+  bool recognized = logical_inside(in) && in_set(current(in), "aAcehlPqQrstu&");
+  if (modifier_operand(scan->owner)) {
+    struct LogicalPosition name = logical_position(in);
+    logical_restore_position(in, &start);
+    while (
+      in->consumed < name.consumed && !modifier_separator(scan->s, current(in))
+    )
+      advance(in);
+    bool split = modifier_separator(scan->s, current(in));
+    if (!split && recognized && current(in) == 's') {
+      advance(in);
+      int32_t delimiter = current(in);
+      split = modifier_separator(scan->s, delimiter);
+      if (!split) {
+        advance(in);
+        split = modifier_ends_before(scan, delimiter, NULL);
+      }
+    }
+    logical_restore_position(in, &name);
+    if (split) return MODIFIER_SPLIT;
+  }
+  return recognized ? MODIFIER_RECOGNIZED : MODIFIER_UNRECOGNIZED;
+}
+
+// Consecutive references such as $a[1$b[2$c[ close from the inside out.
+static size_t read_following_subscripts(const struct Scan *scan, size_t limit) {
+  struct LogicalLexer *in = scan->in;
+  size_t count = 0;
+  while (count < limit) {
+    struct LogicalPosition start = logical_position(in);
+    skip_reference_name(in, scan->s, false);
+    if (
+      !modifier_separator(scan->s, current(in)) &&
+      expansion_start_before_separator(in, scan->s) &&
+      !dollar_group(logical_peek(in)) &&
+      read_unbraced_reference_head(in, scan->s) &&
+      current(in) == '[' &&
+      !modifier_separator(scan->s, '[')
+    ) {
+      advance(in);
+      count++;
+    } else {
+      logical_restore_position(in, &start);
+      break;
+    }
+  }
+  return count;
+}
+
+static bool read_split_modifier_reference(const struct Scan *scan) {
+  struct LogicalLexer *in = scan->in;
+  if (!expansion_start_before_separator(in, scan->s)) {
+    advance(in);
+    return true;
+  }
+  bool subscript = read_unbraced_reference_head(in, scan->s);
+  int32_t c = current(in);
+  if (modifier_separator(scan->s, c)) return false;
+  struct LogicalPosition suffix = logical_position(in);
+  if (subscript && c == '[') {
+    advance(in);
+    struct LogicalPosition content = logical_position(in);
+    size_t pending = 1 + read_following_subscripts(scan, SIZE_MAX);
+    bool split = modifier_ends_before(scan, ']', &pending);
+    logical_restore_position(in, &content);
+    if (split) read_following_subscripts(scan, pending - 1);
+    return split;
+  }
+  if (c == ':' && modifier_initial(logical_peek(in))) {
+    bool split =
+      read_unbraced_modifier_prefix(scan, scan->grouped) == MODIFIER_SPLIT;
+    logical_restore_position(in, &suffix);
+    return split;
+  }
+  return false;
+}
+
+static bool
+regex_skip_modifiers(const struct Scan *scan, struct Context *context) {
+  struct LogicalLexer *in = scan->in;
+  struct Context word = *context;
+  while (current(in) == ':') {
+    struct LogicalPosition start = logical_position(in);
+    if (
+      read_unbraced_modifier_prefix(scan, word.arguments != 0) !=
+      MODIFIER_RECOGNIZED
+    ) {
+      logical_restore_position(in, &start);
+      break;
+    }
+    int32_t name = current(in);
+    advance(in);
+    if (name != 's') continue;
+    int32_t delimiter = current(in);
+    unsigned separators = 0;
+    while (logical_inside(in)) {
+      int32_t c = current(in);
+      if (
+        (c == '(' && empty_parentheses(in)) ||
+        (c == ')' && !word.arguments) ||
+        regex_boundary(scan->s, in, &word)
+      )
+        break;
+      if (c == delimiter) {
+        regex_advance(in, &word);
+        if (++separators == 3) break;
+      } else if (c == '\\') {
+        advance(in);
+        if (logical_inside(in)) advance(in);
+      } else if (nested_source_start(in) || process_start(scan->s, in)) {
+        if (!read_nested_boundary(in, false, NULL)) return false;
+      } else if (numeric_range_start(in)) skip_numeric_range(in);
+      else regex_advance(in, &word);
+    }
+    if (separators < 2) return false;
+  }
+  context->arguments = word.arguments;
+  return true;
+}
+
+static bool regex_skip_shell(const struct Scan *scan, struct Context *context) {
+  struct LogicalLexer *in = scan->in;
   if (current(in) == '\\') {
     advance(in);
     if (in->result != SOURCE_CHARACTER) return false;
     advance(in);
     return true;
   }
-  if (nested_source_start(in) || process_start(s, in))
+  if (nested_source_start(in) || process_start(scan->s, in))
     return read_nested_boundary(in, false, NULL);
   if (current(in) != '$' || !expansion_start(in)) return false;
-  advance(in);
-  while (in_set(current(in), "^=~")) advance(in);
-  if (current(in) == '#') advance(in);
-  if (name_character(current(in))) skip_name(in);
-  else if (in->result == SOURCE_CHARACTER) advance(in);
-  if (current(in) == '[') {
-    struct BoundaryProbe probe = {0};
-    bool found =
-      read_subscript_boundary(&probe, in, false, true, SOURCE_UNQUOTED);
-    probe_clear(&probe);
-    if (!found) return false;
+  bool subscript = read_unbraced_reference_head(in, NULL);
+  if (subscript && current(in) == '[') {
+    size_t end = subscript_boundary(in, false, true, SOURCE_UNQUOTED, NULL);
+    if (!end) return false;
+    advance_to(in, end);
   }
-  return true;
+  return regex_skip_modifiers(scan, context);
 }
 
 static bool regex_delimited(const struct Scan *scan, int32_t kind) {
@@ -6082,7 +6429,7 @@ static bool regex_delimited(const struct Scan *scan, int32_t kind) {
   while (logical_inside(in)) {
     int32_t c = current(in);
     if (regex_shell_start(scan->s, in)) {
-      if (!regex_skip_shell(scan->s, in)) break;
+      if (!regex_skip_shell(scan, &context)) break;
       content = true;
       first = false;
       if (!comma) minimum = true;
@@ -6299,7 +6646,15 @@ static enum Token scan_regex(struct Scan *scan) {
   }
   if (!logical_inside(in) || regex_boundary(scan->s, in, top))
     return TOKEN_COUNT;
-  if (regex_shell_start(scan->s, in)) return TOKEN_COUNT;
+  if (
+    regex_shell_start(scan->s, in) ||
+    scan->subscript_start ||
+    scan->subscript_prefix ||
+    scan->special_parameter ||
+    (valid[VARIABLE_NAME] && name_start(c)) ||
+    (valid[POSITIONAL_PARAMETER] && digit(c))
+  )
+    return TOKEN_COUNT;
   if (!valid[COMMAND_OPEN] && empty_parentheses(in)) return reject(scan);
   if (c == '<' && numeric_range_start(in)) top->delimiter = '>';
   bool compound = valid[ERE_COMPOUND_CHARACTER_BEGIN] ||
@@ -6370,7 +6725,7 @@ static enum Token scan_condition(struct Scan *scan) {
   if (!condition_context(scan->context)) return TOKEN_COUNT;
   struct LogicalLexer *in = scan->in;
   const bool *valid = scan->valid;
-  if (valid[CONDITION_NOT] && scan->c == '!' && boundary(logical_peek(in))) {
+  if (valid[CONDITION_NOT] && scan->opens_negation) {
     advance(in);
     return CONDITION_NOT;
   }
@@ -6393,40 +6748,6 @@ static enum Token scan_condition(struct Scan *scan) {
   return TOKEN_COUNT;
 }
 
-static bool unbraced_modifier_start(struct Scan *scan) {
-  struct LogicalLexer *in = scan->in;
-  struct LogicalPosition saved = logical_position(in);
-  advance(in);
-  while (in->result == SOURCE_CHARACTER && in_set(current(in), "fFwW")) {
-    int32_t control = current(in);
-    advance(in);
-    if (control == 'F' || control == 'W') {
-      if (in->result != SOURCE_CHARACTER) break;
-      int32_t opening = current(in);
-      int32_t delimiter = closing_delimiter(opening);
-      advance(in);
-      while (
-        logical_inside(in) &&
-        current(in) != delimiter &&
-        !enclosing_source_end(
-          scan->s,
-          in,
-          scan->s->count,
-          scan->grouped || opening != delimiter
-        )
-      )
-        advance(in);
-      if (in->result != SOURCE_CHARACTER || current(in) != delimiter) break;
-      advance(in);
-    }
-  }
-  if (current(in) == 'g' && in_set(logical_peek(in), "s&")) advance(in);
-  bool matches =
-    in->result == SOURCE_CHARACTER && in_set(current(in), "aAcehlPqQrstu&");
-  logical_restore_position(in, &saved);
-  return matches;
-}
-
 static enum Token scan_parameter_operator(struct Scan *scan) {
   struct LogicalLexer *in = scan->in;
   const bool *valid = scan->valid;
@@ -6446,8 +6767,7 @@ static enum Token scan_parameter_operator(struct Scan *scan) {
     advance(in);
     int32_t next = current(in);
     if (
-      name_character(next) ||
-      in_set(next, "?$*-@") ||
+      parameter_length_target(next, scan->s) ||
       (context == PARAMETER_OPEN &&
         ((next == '#' && logical_peek(in) == '}') ||
           (next == ':' && logical_peek(in) == '-')))
@@ -6469,8 +6789,12 @@ static enum Token scan_parameter_operator(struct Scan *scan) {
     return PARAMETER_REPLACEMENT_OPERATOR;
   }
   bool modifier_follows = c == ':' && modifier_initial(logical_peek(in));
-  if (modifier_follows && valid[UNBRACED_MODIFIER_BEGIN])
-    modifier_follows = unbraced_modifier_start(scan);
+  if (modifier_follows && valid[UNBRACED_MODIFIER_BEGIN]) {
+    struct LogicalPosition saved = logical_position(in);
+    modifier_follows =
+      read_unbraced_modifier_prefix(scan, scan->grouped) == MODIFIER_RECOGNIZED;
+    logical_restore_position(in, &saved);
+  }
   if (valid[MODIFIER_GLOBAL_BEGIN] && c == ':' && logical_peek(in) == 'G') {
     advance(in);
     return MODIFIER_GLOBAL_BEGIN;
@@ -6776,12 +7100,6 @@ static enum Token scan_pattern(struct Scan *scan) {
   const bool *valid = scan->valid;
   enum Token context = scan->context;
   int32_t c = scan->c;
-  if (
-    valid[CASE_PATTERN_OPEN] && c == '(' && case_pattern_prefix(in, scan->owner)
-  ) {
-    advance(in);
-    return CASE_PATTERN_OPEN;
-  }
   if (valid[CASE_PATTERN_CLOSE] && c == ')') {
     advance(in);
     return CASE_PATTERN_CLOSE;
@@ -7120,6 +7438,8 @@ static bool process_id_parentheses(struct LogicalLexer *in) {
   return found;
 }
 
+static enum Token scan_text(struct Scan *scan, size_t start);
+
 static enum Token scan_expansion(struct Scan *scan) {
   struct LogicalLexer *in = scan->in;
   const bool *valid = scan->valid;
@@ -7141,6 +7461,15 @@ static enum Token scan_expansion(struct Scan *scan) {
       : next == '('                 ? DOLLAR
                                     : PARAMETER_DOLLAR;
     if (valid[token]) {
+      if (
+        token == PARAMETER_DOLLAR &&
+        next != '{' &&
+        modifier_operand(scan->owner)
+      ) {
+        if (read_split_modifier_reference(scan))
+          return scan_text(scan, saved.consumed);
+        logical_restore_position(in, &saved);
+      }
       advance(in);
       return token;
     }
@@ -7159,11 +7488,19 @@ static enum Token scan_expansion(struct Scan *scan) {
     (name_start(c) ||
       (scalar_assignment_context(scan->context) && in_set(c, "+[")))
   ) {
-    skip_name(in);
+    skip_reference_name(
+      in,
+      modifier_operand(scan->owner) ? scan->s : NULL,
+      false
+    );
     return VARIABLE_NAME;
   }
   if (valid[POSITIONAL_PARAMETER] && digit(c)) {
-    skip_digits(in);
+    skip_reference_name(
+      in,
+      modifier_operand(scan->owner) ? scan->s : NULL,
+      true
+    );
     return POSITIONAL_PARAMETER;
   }
   if (scan->special_parameter) {
@@ -7359,7 +7696,7 @@ static bool here_end_text_end(struct Scan *scan) {
   return false;
 }
 
-static enum Token scan_text(struct Scan *scan) {
+static enum Token scan_text(struct Scan *scan, size_t start) {
   struct Scanner *s = scan->s;
   struct LogicalLexer *in = scan->in;
   const bool *valid = scan->valid;
@@ -7381,7 +7718,6 @@ static enum Token scan_text(struct Scan *scan) {
     top->delimiter = 0;
     top->arguments = 0;
   }
-  size_t start = in->consumed;
   bool glob = context == GLOB_ARGUMENT_BEGIN;
   enum GlobArgument glob_kind =
     glob ? (enum GlobArgument)top->arguments : GLOB_NO_ARGUMENT;
@@ -7634,7 +7970,8 @@ classify(struct Scanner *s, struct LogicalLexer *in, const bool *valid) {
     token = families[i](&scan);
     if (token != TOKEN_COUNT || scan.rejected) break;
   }
-  if (token == TOKEN_COUNT && !scan.rejected) token = scan_text(&scan);
+  if (token == TOKEN_COUNT && !scan.rejected)
+    token = scan_text(&scan, in->consumed);
   if (token == TOKEN_COUNT) {
     logical_restore_position(in, &start);
     token = scan_zero_width_end(&scan);

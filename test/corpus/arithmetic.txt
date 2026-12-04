@@ -622,13 +622,15 @@ print $((1\[2]))
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
+            name: (word
+              (literal))
             argument: (word
               (arithmetic_expansion
                 (arithmetic_source
                   (arithmetic_number)
                   (arithmetic_source_fragment)
-                  (arithmetic_number))))))))))
+                  (arithmetic_number
+                    prefix: (literal_prefix)))))))))))
 
 ==================
 A group closing before the final parentheses makes a command substitution
@@ -913,11 +915,19 @@ print $((1_000 + .5_0e+2 + 16#ff + [2]101))
                       left: (arithmetic_binary_expression
                         left: (arithmetic_number)
                         operator: (arithmetic_operator)
-                        right: (arithmetic_number))
+                        right: (arithmetic_number
+                          (significand)
+                          marker: (exponent_marker)
+                          (exponent_sign)
+                          (number_digits)))
                       operator: (arithmetic_operator)
-                      right: (arithmetic_number))
+                      right: (arithmetic_number
+                        prefix: (literal_prefix)
+                        (number_digits)))
                     operator: (arithmetic_operator)
-                    right: (arithmetic_number)))))))))))
+                    right: (arithmetic_number
+                      prefix: (literal_prefix)
+                      (number_digits))))))))))))
 
 ==================
 An expanded operand leaves the arithmetic association unresolved
@@ -1012,3 +1022,66 @@ print $(([#16]1+2))
                     left: (arithmetic_number)
                     operator: (arithmetic_operator)
                     right: (arithmetic_number)))))))))))
+
+==================
+Arithmetic numbers expose radix prefixes and decimal exponents
+==================
+: $((0xff + 0XFE + 077 + 2#101 + [2]101 + 0B11 + 0b01 + .5_0E-2 + 1e3))
+
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            (word
+              (literal))
+            (word
+              (arithmetic_expansion
+                (arithmetic_source
+                  (arithmetic_binary_expression
+                    (arithmetic_binary_expression
+                      (arithmetic_binary_expression
+                        (arithmetic_binary_expression
+                          (arithmetic_binary_expression
+                            (arithmetic_binary_expression
+                              (arithmetic_binary_expression
+                                (arithmetic_binary_expression
+                                  (arithmetic_number
+                                    (literal_prefix)
+                                    (number_digits))
+                                  (arithmetic_operator)
+                                  (arithmetic_number
+                                    (literal_prefix)
+                                    (number_digits)))
+                                (arithmetic_operator)
+                                (arithmetic_number))
+                              (arithmetic_operator)
+                              (arithmetic_number
+                                (literal_prefix)
+                                (number_digits)))
+                            (arithmetic_operator)
+                            (arithmetic_number
+                              (literal_prefix)
+                              (number_digits)))
+                          (arithmetic_operator)
+                          (arithmetic_number
+                            (literal_prefix)
+                            (number_digits)))
+                        (arithmetic_operator)
+                        (arithmetic_number
+                          (literal_prefix)
+                          (number_digits)))
+                      (arithmetic_operator)
+                      (arithmetic_number
+                        (significand)
+                        (exponent_marker)
+                        (exponent_sign)
+                        (number_digits)))
+                    (arithmetic_operator)
+                    (arithmetic_number
+                      (significand)
+                      (exponent_marker)
+                      (number_digits))))))))))))

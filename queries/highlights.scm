@@ -293,7 +293,18 @@
   "(" @punctuation.bracket
   ")" @punctuation.bracket)
 
-(arithmetic_number) @number
+(arithmetic_number
+  !prefix
+  !marker) @number
+
+(arithmetic_number
+  [
+    (literal_prefix)
+    (number_digits)
+    (significand)
+    (exponent_marker)
+    (exponent_sign)
+  ] @number)
 
 (arithmetic_variable) @variable
 

@@ -60,8 +60,6 @@ struct SourceSnapshot {
   struct SourceStage *stages;
   size_t stage_count;
   int64_t raw_position;
-  size_t logical_count;
-  size_t removal_count;
   bool ended;
 };
 
@@ -392,8 +390,6 @@ static inline bool source_checkpoint(
   struct SourceSnapshot next = {
     .stage_count = cursor->stage_count,
     .raw_position = (int64_t)cursor->raw_count,
-    .logical_count = cursor->logical_count,
-    .removal_count = cursor->removal_count,
     .ended = cursor->ended,
   };
   if (cursor->failed) {
