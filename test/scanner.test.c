@@ -1193,7 +1193,7 @@ static void failed_state_restoration_refuses_tokens_until_the_next_one(void) {
   valid[RECOVERY] = true;
   assert(!tree_sitter_zsh_external_scanner_scan(&copy, &input.lexer, valid));
   assert(input.position == 0);
-  // With no documents the final count immediately follows word_only.
+  // With no documents, only their count follows word_only.
   unsigned word_only = length - 2;
   assert(encoded[word_only] == (char)state.word_only && !state.document_count);
   encoded[word_only] = 2;

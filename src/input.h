@@ -129,8 +129,6 @@ static inline bool logical_inside(const struct LogicalLexer *input) {
   return input->result == SOURCE_CHARACTER && !logical_backquote_end(input);
 }
 
-// A boundary of an enclosing source also ends a nested backquote source that
-// has no closing backquote of its own.
 static inline bool logical_backquote_close(const struct LogicalLexer *input) {
   if (!logical_backquote_end(input)) return false;
   for (size_t index = input->cursor.stage_count; index > 0; index -= 1) {
@@ -292,7 +290,7 @@ static inline void logical_clear(struct LogicalLexer *input) {
   source_cursor_clear(&input->cursor);
 }
 
-// Probes start at `(`, clearing pending backslashes and line-start state.
+// Probe entry at `(` clears pending backslashes and line-start state.
 static inline uint8_t stage_composition(const struct SourceStage *stage) {
   return (uint8_t)((unsigned)stage->kind << 2 |
     (unsigned)stage->disabled << 1 |

@@ -2,7 +2,7 @@ use konomanoasa_tree_sitter_zsh as grammar;
 use tree_sitter::{Parser, Query, QueryCursor, StreamingIterator};
 
 #[test]
-fn parses_valid_source() {
+fn parses_source_and_exposes_node_types_and_highlights() {
   let source = "# sample\ncat <<E\n$expanded\nE\n";
   let language = grammar::LANGUAGE.into();
   let mut parser = Parser::new();

@@ -265,7 +265,6 @@ static inline bool source_feed_stage(
     struct SourceCharacter pending = stage->pending;
     stage->has_pending = false;
     if (stage->kind == SOURCE_REMOVE_CONTINUATIONS && character.value == '\n') {
-      /* A line joined to the previous one keeps its tabs. */
       if (
         index > 0 && cursor->stages[index - 1].kind == SOURCE_STRIP_LEADING_TABS
       ) {

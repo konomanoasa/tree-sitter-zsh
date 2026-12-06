@@ -38,7 +38,7 @@
     "build": "node-gyp rebuild && node-gyp configure -- -f compile_commands_json",
     "build:parser": "npm run tree-sitter -- build-all",
     "check": "biome check . && tsc",
-    "check:queries": "ts_query_ls check --format queries",
+    "check:queries": "npm run tree-sitter -- check-queries",
     "format": "biome format --write .",
     "generate": "npm run tree-sitter -- generate-all",
     "install": "node-gyp-build",
@@ -56,7 +56,7 @@
     "tree-sitter": "0.25.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.10",
     "@types/node": "26.6.11",
     "node-gyp": "13.1.0",
     "tree-sitter-cli": "0.27.2",

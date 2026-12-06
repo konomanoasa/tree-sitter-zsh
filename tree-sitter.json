@@ -7,13 +7,11 @@
       "scope": "source.zsh",
       "path": ".",
       "file-types": ["zsh"],
-      "injection-regex": "^zsh$",
       "highlights": "queries/highlights.scm",
       "external-files": [
         "src/input.h",
         "src/source.h",
-        "src/tokens.h",
-        "src/tokens.json"
+        "src/tokens.h"
       ]
     }
   ],
