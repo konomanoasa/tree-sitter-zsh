@@ -1,33 +1,9 @@
 ==================
-Explicit array elements retain their key and empty values
-==================
-a=([1]=x [2]=)
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            (assignment_word
-              name: (variable_name)
-              (assignment_operator)
-              value: (array_assignment
-                (array_element_assignment
-                  key: (array_element_key
-                    source: (array_key_source candidate: (arithmetic_candidate_number)))
-                  (assignment_operator)
-                  value: (assignment_value (literal)))
-                (array_element_assignment
-                  key: (array_element_key
-                    source: (array_key_source candidate: (arithmetic_candidate_number)))
-                  (assignment_operator))))))))))
-
-==================
 Element keys preserve literal brackets and do not introduce subscript flags
 ==================
 a=([a[b]=x [(r)x]=y)
 ---
+
 (program
   (list
     (sublist
@@ -45,7 +21,8 @@ a=([a[b]=x [(r)x]=y)
                       (array_key_text)
                       (arithmetic_candidate_variable)))
                   (assignment_operator)
-                  value: (assignment_value (literal)))
+                  value: (assignment_value
+                    (literal)))
                 (array_element_assignment
                   key: (array_element_key
                     source: (array_key_source
@@ -53,13 +30,15 @@ a=([a[b]=x [(r)x]=y)
                         expression: (arithmetic_candidate_variable))
                       (arithmetic_candidate_variable)))
                   (assignment_operator)
-                  value: (assignment_value (literal)))))))))))
+                  value: (assignment_value
+                    (literal)))))))))))
 
 ==================
 Quoted closing brackets remain within an assignment subscript
 ==================
 a[']']=x
 ---
+
 (program
   (list
     (sublist
@@ -70,15 +49,18 @@ a[']']=x
               name: (variable_name)
               subscript: (array_subscript
                 source: (subscript_source
-                  (single_quoted (single_quote_content))))
+                  (single_quoted
+                    (single_quote_content))))
               (assignment_operator)
-              value: (assignment_value (literal)))))))))
+              value: (assignment_value
+                (literal)))))))))
 
 ==================
 Positional assignment and unbraced positional word suffix have distinct roles
 ==================
 12=x print $2[3,5]
 ---
+
 (program
   (list
     (sublist
@@ -88,17 +70,22 @@ Positional assignment and unbraced positional word suffix have distinct roles
             (assignment_word
               name: (positional_parameter)
               (assignment_operator)
-              value: (assignment_value (literal)))
-            name: (word (literal))
+              value: (assignment_value
+                (literal)))
+            name: (word
+              (literal))
             argument: (word
-              (parameter_expansion parameter: (positional_parameter))
-              (pattern_bracket_source (pattern_bracket_text)))))))))
+              (parameter_expansion
+                parameter: (positional_parameter))
+              (pattern_bracket_source
+                (pattern_bracket_text)))))))))
 
 ==================
 A partial subscript candidate does not borrow the key delimiter
 ==================
 a=([$x[1]=y)
 ---
+
 (program
   (list
     (sublist
@@ -116,15 +103,18 @@ a=([$x[1]=y)
                         parameter: (variable_name)
                         (parameter_suffix_source
                           (array_subscript
-                            source: (subscript_source (subscript_text)))))))
+                            source: (subscript_source
+                              (subscript_text)))))))
                   (assignment_operator)
-                  value: (assignment_value (literal)))))))))))
+                  value: (assignment_value
+                    (literal)))))))))))
 
 ==================
 Explicit keys retain arithmetic precedence as a candidate
 ==================
 a=([1+2*3]=x)
 ---
+
 (program
   (list
     (sublist
@@ -154,6 +144,7 @@ Parameter modifiers in a key take priority over arithmetic candidate operators
 ==================
 a=([$name:s/a/b]=x)
 ---
+
 (program
   (list
     (sublist
@@ -174,17 +165,21 @@ a=([$name:s/a/b]=x)
                             (modifier_prefix)
                             name: (modifier_name)
                             (modifier_separator)
-                            pattern: (parameter_modifier_source (parameter_modifier_text))
+                            pattern: (parameter_modifier_source
+                              (parameter_modifier_text))
                             (modifier_separator)
-                            replacement: (parameter_modifier_source (parameter_modifier_text)))))))
+                            replacement: (parameter_modifier_source
+                              (parameter_modifier_text)))))))
                   (assignment_operator)
-                  value: (assignment_value (literal)))))))))))
+                  value: (assignment_value
+                    (literal)))))))))))
 
 ==================
 Key candidates retain expressions inside groups beside dynamic source
 ==================
 a=([1+(2*3)]=x [1+(2*$x)]=y)
 ---
+
 (program
   (list
     (sublist
@@ -229,6 +224,7 @@ An inner key bracket cannot acquire the outer closing bracket
 ==================
 a=([word[2]=x)
 ---
+
 (program
   (list
     (sublist
@@ -248,3 +244,32 @@ a=([word[2]=x)
                   (assignment_operator)
                   (assignment_value
                     (literal)))))))))))
+
+==================
+Explicit array elements retain their key and empty values
+==================
+a=([1]=x [2]=)
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            (assignment_word
+              name: (variable_name)
+              (assignment_operator)
+              value: (array_assignment
+                (array_element_assignment
+                  key: (array_element_key
+                    source: (array_key_source
+                      candidate: (arithmetic_candidate_number)))
+                  (assignment_operator)
+                  value: (assignment_value
+                    (literal)))
+                (array_element_assignment
+                  key: (array_element_key
+                    source: (array_key_source
+                      candidate: (arithmetic_candidate_number)))
+                  (assignment_operator))))))))))

@@ -136,9 +136,7 @@ static inline bool source_cursor_init(
 ) {
   memset(cursor, 0, sizeof(*cursor));
   if (
-    count > (SOURCE_STATE_CAPACITY - 2) / 2 ||
-    count > SIZE_MAX / sizeof(*stages) ||
-    (count > 0 && stages == NULL)
+    count > (SOURCE_STATE_CAPACITY - 2) / 2 || (count > 0 && stages == NULL)
   ) {
     return false;
   }
@@ -267,6 +265,12 @@ static inline bool source_feed_stage(
     struct SourceCharacter pending = stage->pending;
     stage->has_pending = false;
     if (stage->kind == SOURCE_REMOVE_CONTINUATIONS && character.value == '\n') {
+      /* A line joined to the previous one keeps its tabs. */
+      if (
+        index > 0 && cursor->stages[index - 1].kind == SOURCE_STRIP_LEADING_TABS
+      ) {
+        cursor->stages[index - 1].at_line_start = false;
+      }
       int64_t slash = pending.origin.character < INT64_MAX &&
           pending.origin.character + 1 == character.origin.character
         ? pending.origin.character

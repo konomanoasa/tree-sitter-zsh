@@ -807,7 +807,7 @@ parameter_source_state_preserves_owners_and_pending_command_source(void) {
   state.contexts[1].delimiter_kind = PARAMETER_QUOTED_DOLLAR;
   state.argument_delimiter = '$';
   assert(commit(&state, FLAG_ARGUMENT_OPEN));
-  assert(parameter_source_push(&state, COMMAND_OPEN, SOURCE_UNQUOTED));
+  assert(parameter_source_push(&state, COMMAND_OPEN, SOURCE_UNQUOTED, 0));
   state.parameter_frames[1].remaining = 17;
   char encoded[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
   unsigned length = tree_sitter_zsh_external_scanner_serialize(&state, encoded);
@@ -816,8 +816,17 @@ parameter_source_state_preserves_owners_and_pending_command_source(void) {
   assert(copy.contexts[0].source_depth == 1);
   assert(copy.contexts[2].delimiter_kind == PARAMETER_QUOTED_DOLLAR);
   assert(copy.parameter_count == 2 && copy.parameter_frames[1].remaining == 17);
+  assert(copy.parameter_frames[0].context == 1);
+  assert(copy.parameter_frames[1].context == 0);
   clear(&copy);
   state.contexts[0].source_depth = state.parameter_count + 2;
+  length = tree_sitter_zsh_external_scanner_serialize(&state, encoded);
+  assert(length > 0);
+  tree_sitter_zsh_external_scanner_deserialize(&copy, encoded, length);
+  assert(copy.failed && copy.count == 0 && copy.parameter_count == 0);
+  clear(&copy);
+  state.contexts[0].source_depth = 1;
+  state.parameter_frames[1].context = state.count + 2;
   length = tree_sitter_zsh_external_scanner_serialize(&state, encoded);
   assert(length > 0);
   tree_sitter_zsh_external_scanner_deserialize(&copy, encoded, length);
@@ -835,7 +844,7 @@ static void scanner_state_overflow_never_truncates_the_context_stack(void) {
     for (;;) {
       assert(
         parameter
-          ? parameter_source_push(&state, PARAMETER_OPEN, SOURCE_UNQUOTED)
+          ? parameter_source_push(&state, PARAMETER_OPEN, SOURCE_UNQUOTED, 0)
           : push(&state, WORD_BEGIN)
       );
       size_t count = parameter ? state.parameter_count : state.count;
@@ -962,6 +971,31 @@ redirect_substitution_restores_keyword_position_after_round_trip(void) {
   assert(commit(&copy, WORD_END));
   assert(!copy.word_only);
   assert(copy.count == 0);
+  clear(&state);
+  clear(&copy);
+}
+
+static void arithmetic_layout_detaches_references_across_a_round_trip(void) {
+  struct Scanner state = {0};
+  assert(init_source(&state));
+  assert(commit(&state, LAYOUT_END));
+  assert(!state.detached);
+  assert(commit(&state, ARITHMETIC_BEGIN));
+  assert(commit(&state, PARAMETER_DOLLAR));
+  assert(commit(&state, VARIABLE_NAME));
+  assert(!state.detached);
+  assert(commit(&state, LAYOUT_END));
+  assert(state.detached);
+  char encoded[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
+  unsigned length = tree_sitter_zsh_external_scanner_serialize(&state, encoded);
+  assert(length > 0);
+  struct Scanner copy = {0};
+  tree_sitter_zsh_external_scanner_deserialize(&copy, encoded, length);
+  assert(copy.detached);
+  assert(commit(&copy, REMOVED_SOURCE));
+  assert(copy.detached);
+  assert(commit(&copy, ARITHMETIC_OPERATOR));
+  assert(!copy.detached);
   clear(&state);
   clear(&copy);
 }
@@ -1230,6 +1264,7 @@ int main(void) {
   removed_source_preserves_lexical_context_state();
   glob_argument_state_keeps_its_source_delimiter_after_restoration();
   redirect_substitution_restores_keyword_position_after_round_trip();
+  arithmetic_layout_detaches_references_across_a_round_trip();
   boundary_lookahead_restores_input_after_success_and_failure();
   command_substitution_opening_keeps_lookahead_local();
   failed_state_restoration_refuses_tokens_until_the_next_one();

@@ -1,8 +1,184 @@
 ==================
+Bare qualifier lists keep commas and whole-result modifiers outside each list
+==================
+print *(W,X:t)
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (pattern_star_source)
+              (glob_qualifier
+                (glob_qualifier_list
+                  (glob_flag
+                    name: (glob_flag_name)))
+                (glob_qualifier_separator)
+                (glob_qualifier_list
+                  (glob_flag
+                    name: (glob_flag_name)))
+                (glob_modifier
+                  (modifier_prefix)
+                  name: (modifier_name))))))))))
+
+==================
+Globbing flags own their inline arguments
+==================
+print ${(*)x/(#ia2)foo/_}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                (parameter_flags
+                  (parameter_flag
+                    (parameter_flag_name)))
+                parameter: (variable_name)
+                (parameter_replacement
+                  (parameter_replacement_operator)
+                  pattern: (parameter_pattern
+                    (pattern_flags
+                      (pattern_flags_prefix)
+                      (glob_flag
+                        name: (glob_flag_name))
+                      (glob_flag
+                        name: (glob_flag_name)
+                        argument: (glob_argument
+                          (glob_argument_source
+                            (glob_argument_text)))))
+                    (literal))
+                  (parameter_replacement_separator)
+                  replacement: (parameter_word
+                    (literal)))))))))))
+
+==================
+Unresolved source after qualifier modifiers remains outside condition lists
+==================
+print *(:t!)
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (pattern_star_source)
+              (glob_qualifier
+                (glob_modifier
+                  (modifier_prefix)
+                  name: (modifier_name))
+                (glob_text)))))))))
+
+==================
+A qualifier argument preserves a quoted string without parsing its code
+==================
+print *(e:'true':)
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (pattern_star_source)
+              (glob_qualifier
+                (glob_qualifier_list
+                  (glob_flag
+                    name: (glob_flag_name)
+                    argument: (glob_argument
+                      (glob_argument_delimiter)
+                      (glob_argument_source
+                        (single_quoted
+                          (single_quote_content)))
+                      (glob_argument_delimiter))))))))))))
+
+==================
+A glob modifier retains a source count
+==================
+print *(:h2)
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (pattern_star_source)
+              (glob_qualifier
+                (glob_modifier
+                  (modifier_prefix)
+                  name: (modifier_name)
+                  argument: (modifier_count))))))))))
+
+==================
+A numeric range stays inside a qualifier argument
+==================
+print ${(*)x/(#qP:<1-2>:)/_}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                (parameter_flags
+                  (parameter_flag
+                    (parameter_flag_name)))
+                parameter: (variable_name)
+                (parameter_replacement
+                  (parameter_replacement_operator)
+                  pattern: (parameter_pattern
+                    (glob_qualifier
+                      (pattern_flags_prefix)
+                      (glob_flag
+                        name: (glob_flag_name))
+                      (glob_qualifier_list
+                        (glob_flag
+                          name: (glob_flag_name)
+                          argument: (glob_argument
+                            (glob_argument_delimiter)
+                            (glob_argument_source
+                              (glob_argument_text))
+                            (glob_argument_delimiter))))))
+                  (parameter_replacement_separator)
+                  replacement: (parameter_word
+                    (literal)))))))))))
+
+==================
 Nested pattern parentheses and qualifier argument sources retain distinct ownership
 ==================
 print *(e(ls)) *(e{ls}) *(e[ls])
 ---
+
 (program
   (list
     (sublist
@@ -42,172 +218,3 @@ print *(e(ls)) *(e{ls}) *(e[ls])
                       (glob_argument_source
                         (glob_argument_text))
                       (glob_argument_delimiter))))))))))))
-
-==================
-Bare qualifier lists keep commas and whole-result modifiers outside each list
-==================
-print *(W,X:t)
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word
-              (literal))
-            argument: (word
-              (pattern_star_source)
-              (glob_qualifier
-                (glob_qualifier_list
-                  (glob_flag
-                    name: (glob_flag_name)))
-                (glob_qualifier_separator)
-                (glob_qualifier_list
-                  (glob_flag
-                    name: (glob_flag_name)))
-                (glob_modifier
-                  (modifier_prefix)
-                  name: (modifier_name))))))))))
-
-==================
-Globbing flags own their inline arguments
-==================
-print ${(*)x/(#ia2)foo/_}
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word
-              (literal))
-            argument: (word
-              (parameter_expansion
-                (parameter_flags
-                  (parameter_flag
-                    (parameter_flag_name)))
-                parameter: (variable_name)
-                (parameter_replacement
-                  (parameter_replacement_operator)
-                  pattern: (parameter_pattern
-                    (pattern_flags
-                      (pattern_flags_prefix)
-                      (glob_flag
-                        name: (glob_flag_name))
-                      (glob_flag
-                        name: (glob_flag_name)
-                        argument: (glob_argument
-                          (glob_argument_source
-                            (glob_argument_text)))))
-                    (literal))
-                  (parameter_replacement_separator)
-                  replacement: (parameter_word
-                    (literal)))))))))))
-
-==================
-Unresolved source after qualifier modifiers remains outside condition lists
-==================
-print *(:t!)
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word
-              (literal))
-            argument: (word
-              (pattern_star_source)
-              (glob_qualifier
-                (glob_modifier
-                  (modifier_prefix)
-                  name: (modifier_name))
-                (glob_text)))))))))
-
-==================
-A qualifier argument preserves a quoted string without parsing its code
-==================
-print *(e:'true':)
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word
-              (literal))
-            argument: (word
-              (pattern_star_source)
-              (glob_qualifier
-                (glob_qualifier_list
-                  (glob_flag
-                    name: (glob_flag_name)
-                    argument: (glob_argument
-                      (glob_argument_delimiter)
-                      (glob_argument_source
-                        (single_quoted
-                          (single_quote_content)))
-                      (glob_argument_delimiter))))))))))))
-
-==================
-A glob modifier retains a source count
-==================
-print *(:h2)
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word
-              (literal))
-            argument: (word
-              (pattern_star_source)
-              (glob_qualifier
-                (glob_modifier
-                  (modifier_prefix)
-                  name: (modifier_name)
-                  argument: (modifier_count))))))))))
-
-==================
-A numeric range stays inside a qualifier argument
-==================
-print ${(*)x/(#qP:<1-2>:)/_}
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word
-              (literal))
-            argument: (word
-              (parameter_expansion
-                (parameter_flags
-                  (parameter_flag
-                    (parameter_flag_name)))
-                parameter: (variable_name)
-                (parameter_replacement
-                  (parameter_replacement_operator)
-                  pattern: (parameter_pattern
-                    (glob_qualifier
-                      (pattern_flags_prefix)
-                      (glob_flag
-                        name: (glob_flag_name))
-                      (glob_qualifier_list
-                        (glob_flag
-                          name: (glob_flag_name)
-                          argument: (glob_argument
-                            (glob_argument_delimiter)
-                            (glob_argument_source
-                              (glob_argument_text))
-                            (glob_argument_delimiter))))))
-                  (parameter_replacement_separator)
-                  replacement: (parameter_word
-                    (literal)))))))))))

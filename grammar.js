@@ -132,7 +132,7 @@ const quotedParts = ($) => [
 
 const expansions = ($) => [
   $.parameter_expansion,
-  $._process_id_with_parentheses,
+  $._process_id_with_source,
   $.arithmetic_expansion,
   $.command_substitution,
   $.backquote_substitution,
@@ -151,13 +151,6 @@ const groupBody = ($) => [repeat($._line), optional(field("body", $.list))];
 
 const subscriptGroup = ($, open, close) =>
   seq(open, optional($.subscript_source), close);
-
-const arithmeticGroup = ($, source) =>
-  seq(
-    $._arithmetic_group_open_source,
-    optional(source),
-    $._arithmetic_group_close_source,
-  );
 
 const assignmentWord = ($, begin) =>
   seq(
@@ -1196,6 +1189,7 @@ export default grammar({
         $.array_key_text,
         $.arithmetic_source_fragment,
         $.process_substitution,
+        $._parameter_operand_quote,
         ...quotedParts($),
         ...expansions($),
       ),
@@ -1271,7 +1265,12 @@ export default grammar({
         $.escaped_character,
         ...expansions($),
       ),
-    parenthesized_arithmetic: ($) => arithmeticGroup($, $.arithmetic_source),
+    parenthesized_arithmetic: ($) =>
+      seq(
+        $._arithmetic_group_open_source,
+        optional($.arithmetic_source),
+        $._arithmetic_group_close_source,
+      ),
     arithmetic_function_source: ($) =>
       seq(
         field("name", $.arithmetic_function_name),
@@ -1803,6 +1802,7 @@ export default grammar({
         $.subscript_text,
         $.subscript_group,
         alias($._subscript_literal_group, $.subscript_group),
+        $._parameter_operand_quote,
         ...quotedParts($),
         ...expansions($),
       ),
@@ -1826,6 +1826,7 @@ export default grammar({
         $.pattern_candidate_group_source,
         $.pattern_candidate_numeric_range_source,
         $.subscript_group,
+        $._parameter_operand_quote,
         ...quotedParts($),
         ...expansions($),
       ),
@@ -2062,6 +2063,7 @@ export default grammar({
         $.brace_closing_source,
         $.tilde_expansion,
         $.equals_expansion,
+        $._parameter_operand_quote,
         ...quotedParts($),
         ...expansions($),
       ),
@@ -2103,7 +2105,7 @@ export default grammar({
             $.process_substitution,
           ),
         ),
-        $._pattern_bracket_close_source,
+        choice($._pattern_bracket_close_source, $._modifier_source_break),
       ),
     pattern_bracket_text: ($) => lexeme($, "pattern_bracket_text"),
     pattern_character_range_source: ($) =>
@@ -2319,26 +2321,33 @@ export default grammar({
     escaped_character: ($) => lexeme($, "escaped_character"),
     single_quoted: ($) =>
       seq(
-        $._sq_open_source,
+        choice($._sq_open_source, $._modifier_resume_single),
         optional($.single_quote_content),
-        $._sq_close_source,
+        choice($._sq_close_source, $._modifier_source_break),
       ),
-    double_quoted: ($) => seq($._double_quote_prefix, $._dq_close_source),
+    double_quoted: ($) =>
+      seq(
+        $._double_quote_prefix,
+        choice($._dq_close_source, $._modifier_source_break),
+      ),
     _double_quote_prefix: ($) =>
       choice(
         $._dq_open_source,
+        $._modifier_resume_double,
         seq($._double_quote_prefix, $._double_quote_part),
       ),
     _double_quote_part: ($) =>
       choice($.double_quote_text, $.double_quote_escape, ...expansions($)),
     dollar_single_quoted: ($) =>
       seq(
-        $._dollar_sq_open_source,
-        $._dollar_sq_quote_source,
+        choice(
+          seq($._dollar_sq_open_source, $._dollar_sq_quote_source),
+          $._modifier_resume_dollar_single,
+        ),
         repeat(
           choice($.dollar_single_quote_text, $.dollar_single_quote_escape),
         ),
-        $._dollar_sq_close_source,
+        choice($._dollar_sq_close_source, $._modifier_source_break),
       ),
     single_quote_content: ($) => lexeme($, "single_quote_content"),
     double_quote_text: ($) => lexeme($, "double_quote_text"),
@@ -2711,19 +2720,52 @@ export default grammar({
       lexeme($, "modifier_substitution_close"),
     parameter_word: ($) => $._word_source,
     parameter_pattern: ($) => $._word_source,
+    _parameter_operand_quote: ($) =>
+      seq(
+        $._parameter_quote_close,
+        repeat($._prefix),
+        choice(
+          alias($._character_single_quote, "'"),
+          alias($._character_double_quote, '"'),
+        ),
+      ),
     _parameter_open_source: ($) => punctuation($, "parameter_open", "{"),
     _parameter_close_source: ($) => punctuation($, "parameter_close", "}"),
     variable_name: ($) => lexeme($, "variable_name"),
     positional_parameter: ($) => lexeme($, "positional_parameter"),
     special_parameter: ($) => lexeme($, "special_parameter"),
-    _process_id_with_parentheses: ($) =>
+    _process_id_with_source: ($) =>
       seq(
-        $._process_id_begin,
-        $.parameter_expansion,
-        $.parenthesized_command_source,
+        choice(
+          seq($._process_id_begin, $.parameter_expansion),
+          $._modifier_resume_process_id,
+        ),
+        choice(
+          $.parenthesized_command_source,
+          $.braced_word_source,
+          $.single_quoted_source,
+        ),
       ),
     parenthesized_command_source: ($) =>
       choice($._command_parentheses, $._arithmetic_expansion_parentheses),
+    braced_word_source: ($) =>
+      seq(
+        choice(
+          punctuation($, "process_id_brace_open", "{"),
+          $._modifier_resume_process_id_brace,
+        ),
+        optional($._word_source),
+        choice($._parameter_close_source, $._modifier_source_break),
+      ),
+    single_quoted_source: ($) =>
+      seq(
+        choice(
+          punctuation($, "process_id_quote_open", "'"),
+          $._modifier_resume_process_id_quote,
+        ),
+        repeat(choice($.single_quote_content, $.escaped_character)),
+        choice($._sq_close_source, $._modifier_source_break),
+      ),
     command_substitution: ($) => seq($._dollar_source, $._command_parentheses),
     _command_parentheses: ($) =>
       seq($._command_open_source, ...groupBody($), $._command_close_source),

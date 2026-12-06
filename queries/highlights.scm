@@ -116,34 +116,46 @@
 
 [
   (always_keyword)
-  (case_keyword)
   (coproc_keyword)
   (declare_keyword)
-  (do_keyword)
-  (done_keyword)
-  (elif_keyword)
-  (else_keyword)
-  (end_keyword)
-  (esac_keyword)
   (export_keyword)
-  (fi_keyword)
   (float_keyword)
-  (for_keyword)
-  (foreach_keyword)
-  (function_keyword)
-  (if_keyword)
-  (in_keyword)
   (integer_keyword)
   (local_keyword)
   (readonly_keyword)
-  (repeat_keyword)
-  (select_keyword)
-  (then_keyword)
   (time_keyword)
   (typeset_keyword)
+] @keyword
+
+[
+  (case_keyword)
+  (elif_keyword)
+  (else_keyword)
+  (esac_keyword)
+  (fi_keyword)
+  (if_keyword)
+  (then_keyword)
+] @keyword.conditional
+
+[
+  (do_keyword)
+  (done_keyword)
+  (end_keyword)
+  (for_keyword)
+  (foreach_keyword)
+  (repeat_keyword)
+  (select_keyword)
   (until_keyword)
   (while_keyword)
-] @keyword
+] @keyword.repeat
+
+(function_keyword) @keyword.function
+
+(case_clause
+  (in_keyword) @keyword.conditional)
+
+(loop_words
+  (in_keyword) @keyword.repeat)
 
 (precommand_modifier
   name: (precommand_modifier_name) @keyword.modifier)
@@ -176,17 +188,13 @@
 
 ";" @punctuation.delimiter
 
-(single_quoted
-  "'" @punctuation.delimiter)
-
-(double_quoted
-  "\"" @punctuation.delimiter)
+[
+  "'"
+  "\""
+] @punctuation.delimiter
 
 (dollar_single_quoted
-  [
-    "$"
-    "'"
-  ] @punctuation.delimiter)
+  "$" @punctuation.delimiter)
 
 (backquote_substitution
   "`" @punctuation.delimiter)
@@ -224,6 +232,11 @@
     [
       "("
       ")"
+    ] @punctuation.bracket)
+  (braced_word_source
+    [
+      "{"
+      "}"
     ] @punctuation.bracket)
   (process_substitution
     [
@@ -746,7 +759,7 @@
 (pattern_bracket_source
   (pattern_character_class
     (pattern_class_source
-      (pattern_class_text) @string.regexp)))
+      (pattern_class_text) @character.special)))
 
 (pattern_numeric_range_source
   (pattern_number) @string.regexp)

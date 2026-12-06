@@ -165,6 +165,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -202,6 +206,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         },
         {
@@ -1071,7 +1079,7 @@
     "fields": {},
     "children": {
       "multiple": true,
-      "required": true,
+      "required": false,
       "types": [
         {
           "type": "arithmetic_candidate_array_reference",
@@ -1107,6 +1115,10 @@
         },
         {
           "type": "backquote_substitution",
+          "named": true
+        },
+        {
+          "type": "braced_word_source",
           "named": true
         },
         {
@@ -1147,6 +1159,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         },
         {
@@ -1893,6 +1909,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -1938,6 +1958,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         }
       ]
@@ -2232,6 +2256,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -2281,6 +2309,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         },
         {
@@ -2346,6 +2378,10 @@
         },
         {
           "type": "brace_separator",
+          "named": true
+        },
+        {
+          "type": "braced_word_source",
           "named": true
         },
         {
@@ -2434,6 +2470,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         },
         {
@@ -2561,6 +2601,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -2638,6 +2682,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         },
         {
@@ -2689,6 +2737,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -2766,6 +2818,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         },
         {
@@ -2863,6 +2919,137 @@
       "types": [
         {
           "type": "brace_separator",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "braced_word_source",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "arithmetic_expansion",
+          "named": true
+        },
+        {
+          "type": "backquote_substitution",
+          "named": true
+        },
+        {
+          "type": "brace_closing_source",
+          "named": true
+        },
+        {
+          "type": "brace_expansion",
+          "named": true
+        },
+        {
+          "type": "brace_separator",
+          "named": true
+        },
+        {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
+          "type": "command_substitution",
+          "named": true
+        },
+        {
+          "type": "dollar_single_quoted",
+          "named": true
+        },
+        {
+          "type": "double_quoted",
+          "named": true
+        },
+        {
+          "type": "equals_expansion",
+          "named": true
+        },
+        {
+          "type": "escaped_character",
+          "named": true
+        },
+        {
+          "type": "extended_pattern",
+          "named": true
+        },
+        {
+          "type": "glob_qualifier",
+          "named": true
+        },
+        {
+          "type": "here_document_delimiter_quoted",
+          "named": true
+        },
+        {
+          "type": "here_end_group",
+          "named": true
+        },
+        {
+          "type": "here_end_text",
+          "named": true
+        },
+        {
+          "type": "literal",
+          "named": true
+        },
+        {
+          "type": "parameter_expansion",
+          "named": true
+        },
+        {
+          "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
+          "type": "pattern_bracket_source",
+          "named": true
+        },
+        {
+          "type": "pattern_flags",
+          "named": true
+        },
+        {
+          "type": "pattern_group_source",
+          "named": true
+        },
+        {
+          "type": "pattern_numeric_range_source",
+          "named": true
+        },
+        {
+          "type": "pattern_operator_source",
+          "named": true
+        },
+        {
+          "type": "pattern_question_source",
+          "named": true
+        },
+        {
+          "type": "pattern_star_source",
+          "named": true
+        },
+        {
+          "type": "process_substitution",
+          "named": true
+        },
+        {
+          "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
+          "named": true
+        },
+        {
+          "type": "tilde_expansion",
           "named": true
         }
       ]
@@ -3629,6 +3816,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -3714,6 +3905,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         },
         {
@@ -3865,6 +4060,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -3902,6 +4101,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         }
       ]
@@ -4026,6 +4229,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -4055,6 +4262,10 @@
         },
         {
           "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         }
       ]
@@ -4488,6 +4699,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -4517,6 +4732,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         }
       ]
@@ -4796,6 +5015,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -4833,6 +5056,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         }
       ]
@@ -4982,6 +5209,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -5044,6 +5275,10 @@
         {
           "type": "single_quoted",
           "named": true
+        },
+        {
+          "type": "single_quoted_source",
+          "named": true
         }
       ]
     }
@@ -5074,6 +5309,10 @@
         },
         {
           "type": "brace_separator",
+          "named": true
+        },
+        {
+          "type": "braced_word_source",
           "named": true
         },
         {
@@ -5123,6 +5362,10 @@
         {
           "type": "single_quoted",
           "named": true
+        },
+        {
+          "type": "single_quoted_source",
+          "named": true
         }
       ]
     }
@@ -5158,6 +5401,10 @@
         },
         {
           "type": "brace_separator",
+          "named": true
+        },
+        {
+          "type": "braced_word_source",
           "named": true
         },
         {
@@ -5215,6 +5462,10 @@
         {
           "type": "single_quoted",
           "named": true
+        },
+        {
+          "type": "single_quoted_source",
+          "named": true
         }
       ]
     }
@@ -5260,6 +5511,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -5281,6 +5536,10 @@
         },
         {
           "type": "quoted_here_document_text",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         }
       ]
@@ -6169,6 +6428,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -6235,6 +6498,10 @@
         {
           "type": "single_quoted",
           "named": true
+        },
+        {
+          "type": "single_quoted_source",
+          "named": true
         }
       ]
     }
@@ -6253,6 +6520,10 @@
         },
         {
           "type": "backquote_substitution",
+          "named": true
+        },
+        {
+          "type": "braced_word_source",
           "named": true
         },
         {
@@ -6294,6 +6565,10 @@
         {
           "type": "single_quoted",
           "named": true
+        },
+        {
+          "type": "single_quoted_source",
+          "named": true
         }
       ]
     }
@@ -6329,6 +6604,10 @@
         },
         {
           "type": "brace_separator",
+          "named": true
+        },
+        {
+          "type": "braced_word_source",
           "named": true
         },
         {
@@ -6417,6 +6696,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         },
         {
@@ -6620,6 +6903,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -6705,6 +6992,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         },
         {
@@ -6872,6 +7163,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -6960,6 +7255,10 @@
           "named": true
         },
         {
+          "type": "single_quoted_source",
+          "named": true
+        },
+        {
           "type": "tilde_expansion",
           "named": true
         }
@@ -7011,6 +7310,10 @@
         },
         {
           "type": "brace_separator",
+          "named": true
+        },
+        {
+          "type": "braced_word_source",
           "named": true
         },
         {
@@ -7068,6 +7371,10 @@
         {
           "type": "single_quoted",
           "named": true
+        },
+        {
+          "type": "single_quoted_source",
+          "named": true
         }
       ]
     }
@@ -7096,6 +7403,10 @@
         },
         {
           "type": "backquote_substitution",
+          "named": true
+        },
+        {
+          "type": "braced_word_source",
           "named": true
         },
         {
@@ -7151,6 +7462,10 @@
           "named": true
         },
         {
+          "type": "single_quoted_source",
+          "named": true
+        },
+        {
           "type": "subscript_group",
           "named": true
         }
@@ -7198,6 +7513,10 @@
         },
         {
           "type": "brace_separator",
+          "named": true
+        },
+        {
+          "type": "braced_word_source",
           "named": true
         },
         {
@@ -7254,6 +7573,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         },
         {
@@ -7353,6 +7676,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -7390,6 +7717,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         },
         {
@@ -7574,6 +7905,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -7612,6 +7947,10 @@
         {
           "type": "single_quoted",
           "named": true
+        },
+        {
+          "type": "single_quoted_source",
+          "named": true
         }
       ]
     }
@@ -7647,6 +7986,10 @@
         },
         {
           "type": "brace_separator",
+          "named": true
+        },
+        {
+          "type": "braced_word_source",
           "named": true
         },
         {
@@ -7703,6 +8046,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         }
       ]
@@ -7834,6 +8181,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -7911,6 +8262,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         },
         {
@@ -8179,6 +8534,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "class_name",
           "named": true
         },
@@ -8236,6 +8595,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         }
       ]
@@ -8508,6 +8871,25 @@
     }
   },
   {
+    "type": "single_quoted_source",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "escaped_character",
+          "named": true
+        },
+        {
+          "type": "single_quote_content",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "special_parameter",
     "named": true,
     "fields": {}
@@ -8646,6 +9028,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -8695,6 +9081,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         },
         {
@@ -8852,6 +9242,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -8901,6 +9295,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         },
         {
@@ -9224,6 +9622,10 @@
           "named": true
         },
         {
+          "type": "braced_word_source",
+          "named": true
+        },
+        {
           "type": "command_substitution",
           "named": true
         },
@@ -9309,6 +9711,10 @@
         },
         {
           "type": "single_quoted",
+          "named": true
+        },
+        {
+          "type": "single_quoted_source",
           "named": true
         },
         {

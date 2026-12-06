@@ -1,40 +1,9 @@
 ==================
-A conditional command ends the body before an adjacent fi
-==================
-if :; then [[ x ]] fi
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (if_clause
-              branch: (if_branch
-                (if_keyword)
-                condition: (list
-                  (sublist
-                    (pipeline
-                      (command
-                        (simple_command
-                          name: (word
-                            (literal)))))))
-                (then_keyword)
-                body: (list
-                  (sublist
-                    (pipeline
-                      (command
-                        (complex_command
-                          (conditional_command
-                            condition: (word
-                              (literal)))))))))
-              (fi_keyword))))))))
-
-==================
 Else and fi remain outside the preceding compound bodies
 ==================
 if :; then [[ x ]] else ((1)) fi
 ---
+
 (program
   (list
     (sublist
@@ -77,6 +46,7 @@ Elif starts the outer branch after a compound body
 ==================
 if :; then [[ x ]] elif :; then :; fi
 ---
+
 (program
   (list
     (sublist
@@ -126,6 +96,7 @@ A subshell body ends before the loop done keyword
 ==================
 for x in a; do ( : ) done
 ---
+
 (program
   (list
     (sublist
@@ -158,41 +129,11 @@ for x in a; do ( : ) done
                 (done_keyword)))))))))
 
 ==================
-A final compound case item can end directly before esac
-==================
-case x in x) [[ x ]] esac
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (case_clause
-              (case_keyword)
-              word: (word
-                (literal))
-              (in_keyword)
-              (case_item
-                (pattern_list
-                  (pattern_alternatives
-                    (pattern_alternative
-                      (literal))))
-                body: (list
-                  (sublist
-                    (pipeline
-                      (command
-                        (complex_command
-                          (conditional_command
-                            condition: (word
-                              (literal)))))))))
-              (esac_keyword))))))))
-
-==================
 An ordinary foreach list ends before end after a conditional command
 ==================
 foreach x (a); [[ x ]] end
 ---
+
 (program
   (list
     (sublist
@@ -220,6 +161,7 @@ A case condition ends before then without a separator
 ==================
 if case x in esac then :; fi
 ---
+
 (program
   (list
     (sublist
@@ -255,6 +197,7 @@ A case condition ends before do without a separator
 ==================
 while case x in esac do :; done
 ---
+
 (program
   (list
     (sublist
@@ -286,95 +229,11 @@ while case x in esac do :; done
                 (done_keyword)))))))))
 
 ==================
-A short loop inherits its ordinary body boundary
-==================
-if :; then repeat 1 [[ x ]] fi
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (if_clause
-              branch: (if_branch
-                (if_keyword)
-                condition: (list
-                  (sublist
-                    (pipeline
-                      (command
-                        (simple_command
-                          name: (word
-                            (literal)))))))
-                (then_keyword)
-                body: (list
-                  (sublist
-                    (pipeline
-                      (command
-                        (complex_command
-                          (repeat_clause
-                            (repeat_keyword)
-                            count: (word
-                              (literal))
-                            body: (sublist
-                              (pipeline
-                                (command
-                                  (complex_command
-                                    (conditional_command
-                                      condition: (word
-                                        (literal))))))))))))))
-              (fi_keyword))))))))
-
-==================
-A named function passes its ordinary body boundary through a short loop
-==================
-if :; then repeat 1 f() [[ x ]] fi
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (if_clause
-              branch: (if_branch
-                (if_keyword)
-                condition: (list
-                  (sublist
-                    (pipeline
-                      (command
-                        (simple_command
-                          name: (word
-                            (literal)))))))
-                (then_keyword)
-                body: (list
-                  (sublist
-                    (pipeline
-                      (command
-                        (complex_command
-                          (repeat_clause
-                            (repeat_keyword)
-                            count: (word
-                              (literal))
-                            body: (sublist
-                              (pipeline
-                                (command
-                                  (complex_command
-                                    (function_definition
-                                      name: (word
-                                        (literal))
-                                      body: (command
-                                        (complex_command
-                                          (conditional_command
-                                            condition: (word
-                                              (literal)))))))))))))))))
-              (fi_keyword))))))))
-
-==================
 An anonymous ordinary body can end before an outer keyword
 ==================
 if :; then () [[ x ]] fi
 ---
+
 (program
   (list
     (sublist
@@ -406,54 +265,11 @@ if :; then () [[ x ]] fi
               (fi_keyword))))))))
 
 ==================
-Keyword anonymous arguments preserve their inherited boundary
-==================
-if :; then function () [[ x ]] a >out fi
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (if_clause
-              branch: (if_branch
-                (if_keyword)
-                condition: (list
-                  (sublist
-                    (pipeline
-                      (command
-                        (simple_command
-                          name: (word
-                            (literal)))))))
-                (then_keyword)
-                body: (list
-                  (sublist
-                    (pipeline
-                      (command
-                        (complex_command
-                          (function_definition
-                            (function_keyword)
-                            body: (sublist
-                              (pipeline
-                                (command
-                                  (complex_command
-                                    (conditional_command
-                                      condition: (word
-                                        (literal)))))))
-                            argument: (word
-                              (literal))
-                            (io_file
-                              (redirect_operator)
-                              filename: (word
-                                (literal))))))))))
-              (fi_keyword))))))))
-
-==================
 A commandless assignment and redirect end before the outer keyword
 ==================
 if :; then v=x >out fi
 ---
+
 (program
   (list
     (sublist
@@ -492,6 +308,7 @@ Elif can belong to an outer if after an ordinary short if body
 ==================
 if :; then if [[ x ]] [[ x ]] elif :; then :; fi
 ---
+
 (program
   (list
     (sublist
@@ -549,6 +366,203 @@ if :; then if [[ x ]] [[ x ]] elif :; then :; fi
                         (simple_command
                           name: (word
                             (literal))))))))
+              (fi_keyword))))))))
+
+==================
+A conditional command ends the body before an adjacent fi
+==================
+if :; then [[ x ]] fi
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (if_clause
+              branch: (if_branch
+                (if_keyword)
+                condition: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (simple_command
+                          name: (word
+                            (literal)))))))
+                (then_keyword)
+                body: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (complex_command
+                          (conditional_command
+                            condition: (word
+                              (literal)))))))))
+              (fi_keyword))))))))
+
+==================
+A final compound case item can end directly before esac
+==================
+case x in x) [[ x ]] esac
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (case_clause
+              (case_keyword)
+              word: (word
+                (literal))
+              (in_keyword)
+              (case_item
+                (pattern_list
+                  (pattern_alternatives
+                    (pattern_alternative
+                      (literal))))
+                body: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (complex_command
+                          (conditional_command
+                            condition: (word
+                              (literal)))))))))
+              (esac_keyword))))))))
+
+==================
+A short loop inherits its ordinary body boundary
+==================
+if :; then repeat 1 [[ x ]] fi
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (if_clause
+              branch: (if_branch
+                (if_keyword)
+                condition: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (simple_command
+                          name: (word
+                            (literal)))))))
+                (then_keyword)
+                body: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (complex_command
+                          (repeat_clause
+                            (repeat_keyword)
+                            count: (word
+                              (literal))
+                            body: (sublist
+                              (pipeline
+                                (command
+                                  (complex_command
+                                    (conditional_command
+                                      condition: (word
+                                        (literal))))))))))))))
+              (fi_keyword))))))))
+
+==================
+A named function passes its ordinary body boundary through a short loop
+==================
+if :; then repeat 1 f() [[ x ]] fi
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (if_clause
+              branch: (if_branch
+                (if_keyword)
+                condition: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (simple_command
+                          name: (word
+                            (literal)))))))
+                (then_keyword)
+                body: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (complex_command
+                          (repeat_clause
+                            (repeat_keyword)
+                            count: (word
+                              (literal))
+                            body: (sublist
+                              (pipeline
+                                (command
+                                  (complex_command
+                                    (function_definition
+                                      name: (word
+                                        (literal))
+                                      body: (command
+                                        (complex_command
+                                          (conditional_command
+                                            condition: (word
+                                              (literal)))))))))))))))))
+              (fi_keyword))))))))
+
+==================
+Keyword anonymous arguments preserve their inherited boundary
+==================
+if :; then function () [[ x ]] a >out fi
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (if_clause
+              branch: (if_branch
+                (if_keyword)
+                condition: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (simple_command
+                          name: (word
+                            (literal)))))))
+                (then_keyword)
+                body: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (complex_command
+                          (function_definition
+                            (function_keyword)
+                            body: (sublist
+                              (pipeline
+                                (command
+                                  (complex_command
+                                    (conditional_command
+                                      condition: (word
+                                        (literal)))))))
+                            argument: (word
+                              (literal))
+                            (io_file
+                              (redirect_operator)
+                              filename: (word
+                                (literal))))))))))
               (fi_keyword))))))))
 
 ==================

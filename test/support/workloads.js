@@ -197,6 +197,16 @@ export const recoveryWorkloads = [
     source: (n) => `cat <<E\n\${(j:${"x".repeat(n)}$(\nE\necho AFTER\n`,
   },
   {
+    name: "unclosed substitutions following unclosed parameter flags",
+    units: 128,
+    source: (n) => `echo \${(a${"$(a".repeat(n)}\n`,
+  },
+  {
+    name: "unclosed substitutions in an array parameter operator's operand",
+    units: 64,
+    source: (n) => `echo \${x:|${"$(".repeat(n)}} NEXT\nprint AFTER\n`,
+  },
+  {
     name: "damaged select bodies",
     units: 512,
     source: (n) =>

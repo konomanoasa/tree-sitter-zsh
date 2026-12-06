@@ -3,6 +3,7 @@ Arithmetic source fallback preserves assignment followed by a parameter expansio
 ==================
 ((a=0+$x))
 ---
+
 (program
   (list
     (sublist
@@ -23,6 +24,7 @@ Arithmetic source fallback preserves both arithmetic expansion delimiters
 ==================
 print $((a=0+$x)) $[a=0+$x]
 ---
+
 (program
   (list
     (sublist
@@ -55,6 +57,7 @@ Arithmetic source fallback preserves an unbraced subscript candidate
 ==================
 print $items[a=0+$x]
 ---
+
 (program
   (list
     (sublist
@@ -81,6 +84,7 @@ Arithmetic source fallback preserves an explicit array key candidate
 ==================
 items=([a=0+$x]=value)
 ---
+
 (program
   (list
     (sublist
@@ -109,6 +113,7 @@ Arithmetic source fallback preserves a function argument candidate
 ==================
 ((f(a=0+$x)))
 ---
+
 (program
   (list
     (sublist
@@ -132,6 +137,7 @@ Arithmetic source fallback preserves an assignment followed by an unclassified f
 ==================
 ((a=0;1))
 ---
+
 (program
   (list
     (sublist
@@ -151,6 +157,7 @@ Arithmetic source fallback preserves a postfix update followed by an unclassifie
 ==================
 ((a++;1))
 ---
+
 (program
   (list
     (sublist
@@ -169,6 +176,7 @@ Arithmetic source fallback preserves unary and prefix update operators before ex
 ==================
 ((-1+$x)); ((++a+$x))
 ---
+
 (program
   (list
     (sublist
@@ -199,6 +207,7 @@ Arithmetic source fallback preserves assignment and comma precedence in both exp
 ==================
 ((a=1,2)); ((f(a=1,2)))
 ---
+
 (program
   (list
     (sublist
@@ -236,6 +245,7 @@ Arithmetic source fallback preserves an initializer before arithmetic for separa
 ==================
 for ((a=0+$x;0;)) do :; done
 ---
+
 (program
   (list
     (sublist
@@ -270,6 +280,7 @@ Arithmetic source fallback re-reads an unclosed backquote as a subshell
 ==================
 (( '`' ))
 ---
+
 (program
   (list
     (sublist
@@ -297,6 +308,7 @@ Arithmetic expansion fallback re-reads an unclosed backquote as a command substi
 ==================
 x=$(('`'))
 ---
+
 (program
   (list
     (sublist

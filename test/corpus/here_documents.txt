@@ -5,25 +5,64 @@ cat <<E
 $+${x} $~{a,b}
 E
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
-            (io_here (dless) here_end: (word (here_end_text)))))))
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_text)))))))
     (here_document_sequence
       line_end: (here_document_line_end)
       document: (here_document
         (here_document_body
           (here_document_text)
-          (parameter_expansion parameter: (variable_name))
+          (parameter_expansion
+            parameter: (variable_name))
           (here_document_text)
           (parameter_expansion
-            parameter: (parameter_source (parameter_prefix_operator)))
+            parameter: (parameter_source
+              (parameter_prefix_operator)))
           (here_document_text))
-        (here_document_end (here_document_end_text))))))
+        (here_document_end
+          (here_document_end_text))))))
+
+==================
+Quoted heredoc content is not an expansion
+==================
+cat <<'E'
+$x $(print no) $((1 + 2)) $[3 + 4]
+${x[
+"${x:-"}"
+E
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (single_quoted
+                  (single_quote_content))))))))
+    (here_document_sequence
+      line_end: (here_document_line_end)
+      document: (here_document
+        (here_document_body
+          (quoted_here_document_text))
+        (here_document_end
+          (here_document_end_text))))))
 
 ==================
 Pending heredocs end with the command substitution without invented bodies
@@ -31,13 +70,15 @@ Pending heredocs end with the command substitution without invented bodies
 print "$(<<E)" "$(cat <<F <<'G')"
 print AFTER
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
+            name: (word
+              (literal))
             argument: (word
               (double_quoted
                 (command_substitution
@@ -46,7 +87,10 @@ print AFTER
                       (pipeline
                         (command
                           (simple_command
-                            (io_here (dless) here_end: (word (here_end_text)))))))))))
+                            (io_here
+                              (dless)
+                              here_end: (word
+                                (here_end_text)))))))))))
             argument: (word
               (double_quoted
                 (command_substitution
@@ -55,26 +99,40 @@ print AFTER
                       (pipeline
                         (command
                           (simple_command
-                            name: (word (literal))
-                            (io_here (dless) here_end: (word (here_end_text)))
-                            (io_here (dless) here_end: (word (single_quoted (single_quote_content))))))))))))))))
+                            name: (word
+                              (literal))
+                            (io_here
+                              (dless)
+                              here_end: (word
+                                (here_end_text)))
+                            (io_here
+                              (dless)
+                              here_end: (word
+                                (single_quoted
+                                  (single_quote_content))))))))))))))))
     (sublist
       (pipeline
         (command
-          (simple_command name: (word (literal)) argument: (word (literal))))))))
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (literal))))))))
 
 ==================
 Backquote and process substitutions release their pending heredocs
 ==================
 print `cat <<E` <(cat <<F) >(cat <<G) =(cat <<H)
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
+            name: (word
+              (literal))
             argument: (word
               (backquote_substitution
                 body: (list
@@ -82,8 +140,12 @@ print `cat <<E` <(cat <<F) >(cat <<G) =(cat <<H)
                     (pipeline
                       (command
                         (simple_command
-                          name: (word (literal))
-                          (io_here (dless) here_end: (word (here_end_text))))))))))
+                          name: (word
+                            (literal))
+                          (io_here
+                            (dless)
+                            here_end: (word
+                              (here_end_text))))))))))
             argument: (word
               (process_substitution
                 body: (list
@@ -91,8 +153,12 @@ print `cat <<E` <(cat <<F) >(cat <<G) =(cat <<H)
                     (pipeline
                       (command
                         (simple_command
-                          name: (word (literal))
-                          (io_here (dless) here_end: (word (here_end_text))))))))))
+                          name: (word
+                            (literal))
+                          (io_here
+                            (dless)
+                            here_end: (word
+                              (here_end_text))))))))))
             argument: (word
               (process_substitution
                 body: (list
@@ -100,8 +166,12 @@ print `cat <<E` <(cat <<F) >(cat <<G) =(cat <<H)
                     (pipeline
                       (command
                         (simple_command
-                          name: (word (literal))
-                          (io_here (dless) here_end: (word (here_end_text))))))))))
+                          name: (word
+                            (literal))
+                          (io_here
+                            (dless)
+                            here_end: (word
+                              (here_end_text))))))))))
             argument: (word
               (process_substitution
                 body: (list
@@ -109,8 +179,12 @@ print `cat <<E` <(cat <<F) >(cat <<G) =(cat <<H)
                     (pipeline
                       (command
                         (simple_command
-                          name: (word (literal))
-                          (io_here (dless) here_end: (word (here_end_text))))))))))))))))
+                          name: (word
+                            (literal))
+                          (io_here
+                            (dless)
+                            here_end: (word
+                              (here_end_text))))))))))))))))
 
 ==================
 Closing an inner substitution preserves the pending outer document
@@ -120,14 +194,19 @@ body
 OUT
 print AFTER
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
-            (io_here (dless) here_end: (word (here_end_text)))
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_text)))
             argument: (word
               (double_quoted
                 (command_substitution
@@ -136,52 +215,27 @@ print AFTER
                       (pipeline
                         (command
                           (simple_command
-                            name: (word (literal))
-                            (io_here (dless) here_end: (word (here_end_text)))))))))))))))
-    (here_document_sequence
-      line_end: (here_document_line_end)
-      document: (here_document
-        (here_document_body (here_document_text))
-        (here_document_end (here_document_end_text))))
-    (sublist
-      (pipeline
-        (command
-          (simple_command name: (word (literal)) argument: (word (literal))))))))
-
-==================
-Closing a substitution in a document preserves the active outer body
-==================
-cat <<OUT
-before$(<<F)after
-OUT
-print AFTER
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word (literal))
-            (io_here (dless) here_end: (word (here_end_text)))))))
+                            name: (word
+                              (literal))
+                            (io_here
+                              (dless)
+                              here_end: (word
+                                (here_end_text)))))))))))))))
     (here_document_sequence
       line_end: (here_document_line_end)
       document: (here_document
         (here_document_body
-          (here_document_text)
-          (command_substitution
-            body: (list
-              (sublist
-                (pipeline
-                  (command
-                    (simple_command
-                      (io_here (dless) here_end: (word (here_end_text)))))))))
           (here_document_text))
-        (here_document_end (here_document_end_text))))
+        (here_document_end
+          (here_document_end_text))))
     (sublist
       (pipeline
         (command
-          (simple_command name: (word (literal)) argument: (word (literal))))))))
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (literal))))))))
 
 ==================
 A subshell close leaves its heredoc pending until the next newline
@@ -191,6 +245,7 @@ body
 E
 print AFTER
 ---
+
 (program
   (list
     (sublist
@@ -226,6 +281,61 @@ print AFTER
               (literal))))))))
 
 ==================
+A pending heredoc does not supply a missing command substitution close
+:error
+==================
+print "$(cat <<E
+---
+
+==================
+Closing a substitution in a document preserves the active outer body
+==================
+cat <<OUT
+before$(<<F)after
+OUT
+print AFTER
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_text)))))))
+    (here_document_sequence
+      line_end: (here_document_line_end)
+      document: (here_document
+        (here_document_body
+          (here_document_text)
+          (command_substitution
+            body: (list
+              (sublist
+                (pipeline
+                  (command
+                    (simple_command
+                      (io_here
+                        (dless)
+                        here_end: (word
+                          (here_end_text)))))))))
+          (here_document_text))
+        (here_document_end
+          (here_document_end_text))))
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (literal))))))))
+
+==================
 A parenthesis after body start is document text before the real substitution close
 ==================
 print "$(cat <<E
@@ -233,13 +343,15 @@ print "$(cat <<E
 E
 )"
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
+            name: (word
+              (literal))
             argument: (word
               (double_quoted
                 (command_substitution
@@ -248,20 +360,77 @@ E
                       (pipeline
                         (command
                           (simple_command
-                            name: (word (literal))
-                            (io_here (dless) here_end: (word (here_end_text)))))))
+                            name: (word
+                              (literal))
+                            (io_here
+                              (dless)
+                              here_end: (word
+                                (here_end_text)))))))
                     (here_document_sequence
                       line_end: (here_document_line_end)
                       document: (here_document
-                        (here_document_body (here_document_text))
-                        (here_document_end (here_document_end_text))))))))))))))
+                        (here_document_body
+                          (here_document_text))
+                        (here_document_end
+                          (here_document_end_text))))))))))))))
 
 ==================
-A pending heredoc does not supply a missing command substitution close
-:error
+An ordinary heredoc separates its body and terminator
 ==================
-print "$(cat <<E
+cat <<E
+body
+E
 ---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_text)))))))
+    (here_document_sequence
+      line_end: (here_document_line_end)
+      document: (here_document
+        (here_document_body
+          (here_document_text))
+        (here_document_end
+          (here_document_end_text))))))
+
+==================
+A split heredoc operator retains its document despite native rejection
+==================
+: <\
+<E
+x
+E
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_here
+              (dless
+                (line_continuation))
+              here_end: (word
+                (here_end_text)))))))
+    (here_document_sequence
+      line_end: (here_document_line_end)
+      document: (here_document
+        (here_document_body
+          (here_document_text))
+        (here_document_end
+          (here_document_end_text))))))
 
 ==================
 A parenthesis within an unterminated body does not close the command substitution
@@ -271,6 +440,41 @@ print "$(cat <<E
 body)"
 print AFTER
 ---
+
+==================
+Heredoc quotes outside a parameter remain text while operand quotes protect braces
+==================
+cat <<OUT
+"${x:-"}"}"
+OUT
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_text)))))))
+    (here_document_sequence
+      line_end: (here_document_line_end)
+      document: (here_document
+        (here_document_body
+          (here_document_text)
+          (parameter_expansion
+            parameter: (variable_name)
+            (parameter_value_operator)
+            (parameter_word
+              (double_quoted
+                (double_quote_text))))
+          (here_document_text))
+        (here_document_end
+          (here_document_end_text))))))
 
 ==================
 An unclosed parameter opener in an unquoted heredoc is rejected
@@ -313,79 +517,100 @@ print AFTER
 ---
 
 ==================
-Heredoc quotes outside a parameter remain text while operand quotes protect braces
+A backslash line at the start of a body belongs to its document
 ==================
-cat <<OUT
-"${x:-"}"}"
-OUT
+cat <<'A' <<B <<'C'
+\
+A
+\
+x
+B
+\
+C
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
-            (io_here (dless) here_end: (word (here_end_text)))))))
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (single_quoted
+                  (single_quote_content))))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_text)))
+            (io_here
+              (dless)
+              here_end: (word
+                (single_quoted
+                  (single_quote_content))))))))
     (here_document_sequence
       line_end: (here_document_line_end)
       document: (here_document
         (here_document_body
-          (here_document_text)
-          (parameter_expansion
-            parameter: (variable_name)
-            (parameter_value_operator)
-            (parameter_word (double_quoted (double_quote_text))))
+          (quoted_here_document_text))
+        (here_document_end
+          (here_document_end_text)))
+      document: (here_document
+        (line_continuation)
+        (here_document_body
           (here_document_text))
-        (here_document_end (here_document_end_text))))))
+        (here_document_end
+          (here_document_end_text)))
+      document: (here_document
+        (here_document_body
+          (quoted_here_document_text))
+        (here_document_end
+          (here_document_end_text))))))
 
 ==================
-An ordinary heredoc separates its body and terminator
+A tab-stripped heredoc keeps the tabs of a continued line
 ==================
-cat <<E
-body
-E
+cat <<-E
+	a\
+	E
+\
+	E
+	E
+print after
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
+            name: (word
+              (literal))
             (io_here
-              (dless)
-              here_end: (word (here_end_text)))))))
+              (dlessdash)
+              here_end: (word
+                (here_end_text)))))))
     (here_document_sequence
       line_end: (here_document_line_end)
       document: (here_document
-        (here_document_body (here_document_text))
-        (here_document_end (here_document_end_text))))))
-
-==================
-Quoted heredoc content is not an expansion
-==================
-cat <<'E'
-$x $(print no) $((1 + 2)) $[3 + 4]
-${x[
-"${x:-"}"
-E
----
-(program
-  (list
+        (here_document_body
+          (here_document_text
+            (line_continuation)
+            (line_continuation)))
+        (here_document_end
+          (here_document_end_text))))
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
-            (io_here
-              (dless)
-              here_end: (word (single_quoted (single_quote_content))))))))
-    (here_document_sequence
-      line_end: (here_document_line_end)
-      document: (here_document
-        (here_document_body (quoted_here_document_text))
-        (here_document_end (here_document_end_text))))))
+            name: (word
+              (literal))
+            argument: (word
+              (literal))))))))
 
 ==================
 Arithmetic layout belongs to expansions inside an unquoted heredoc
@@ -396,14 +621,19 @@ $[3 + 4]
 Z
 print after
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
-            (io_here (dless) here_end: (word (here_end_text)))))))
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_text)))))))
     (here_document_sequence
       line_end: (here_document_line_end)
       document: (here_document
@@ -423,13 +653,16 @@ print after
                 operator: (arithmetic_operator)
                 right: (arithmetic_number))))
           (here_document_text))
-        (here_document_end (here_document_end_text))))
+        (here_document_end
+          (here_document_end_text))))
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
-            argument: (word (literal))))))))
+            name: (word
+              (literal))
+            argument: (word
+              (literal))))))))
 
 ==================
 Nested arithmetic preserves newlines inside a heredoc expansion
@@ -440,14 +673,19 @@ $((2 + 3))))
 Z
 print after
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
-            (io_here (dless) here_end: (word (here_end_text)))))))
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_text)))))))
     (here_document_sequence
       line_end: (here_document_line_end)
       document: (here_document
@@ -464,37 +702,16 @@ print after
                       operator: (arithmetic_operator)
                       right: (arithmetic_number)))))))
           (here_document_text))
-        (here_document_end (here_document_end_text))))
+        (here_document_end
+          (here_document_end_text))))
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
-            argument: (word (literal))))))))
-
-==================
-A split heredoc operator retains its document despite native rejection
-==================
-: <\
-<E
-x
-E
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word (literal))
-            (io_here
-              (dless (line_continuation))
-              here_end: (word (here_end_text)))))))
-    (here_document_sequence
-      line_end: (here_document_line_end)
-      document: (here_document
-        (here_document_body (here_document_text))
-        (here_document_end (here_document_end_text))))))
+            name: (word
+              (literal))
+            argument: (word
+              (literal))))))))
 
 ==================
 Quoted here-document body ends at the closing backquote
@@ -503,6 +720,7 @@ x=`cat <<'E'
 	E
 `
 ---
+
 (program
   (list
     (sublist

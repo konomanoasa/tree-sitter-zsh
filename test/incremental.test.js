@@ -7,6 +7,141 @@ import { createParser } from "./support/parser.js";
 for (const language of grammars) {
   describe(language.name, () => {
     const { parse, valid } = createParser(language);
+    test("edits to condition and parameter operators, modifier boundaries and here-document terminators match fresh parsing", () => {
+      for (const [prefix, before, after, suffix] of [
+        ["[[ ", "a ", "", "2<f ]]\nprint AFTER\n"],
+        ["[[ 2", "\\\n", "", "<f ]]"],
+        ["[[ -n 2", "<", "<<", "1-3> ]]"],
+        ["[[ x =~ 2<", "", "\\\n", "(:) ]]\nprint AFTER\n"],
+        ["print ${x:", "-", "|", "y z} NEXT\nprint AFTER\n"],
+        ["print ${x:^^ys", "", "[1]", "} NEXT\n"],
+        ["print ${x:*a", "\\\n", "\n", "b} NEXT\n"],
+        ["print ${x:^y z", "", "}", ""],
+        [`print \${x:|$(print '}'`, "", ")", "} NEXT\nprint AFTER\n"],
+        ["cat <<E\n$x:s/a/r\nNEXT", "", "/", "TAIL\nE\nprint AFTER\n"],
+        ["cat <<E\n$x:s/p\nq", "", "/", "r\nE\nprint /AFTER/\n"],
+        ["cat <<-E\n$x:s/a/b\n\tE", "X", "", "\nNEXT/TAIL\nE\nprint AFTER\n"],
+        ["cat <<", "E", "'E'", "\n$x:s/a/b\nNEXT/TAIL\nE\nprint AFTER\n"],
+        ["cat <<E\n$x:s/a/r", "", "\nE", ""],
+        ['print "$x:F"', "2", " 2 ", '"h" NEXT\n'],
+        ['print "$x:F"2"h', "", '"', ""],
+        ["print [$x:F]", "2]", "2", "h] NEXT\n"],
+        ["print $x:F:1", "", "+", ":h NEXT\nprint AFTER\n"],
+        ["print $x:", "F", "W", ":1+:h NEXT\n"],
+        ["print $x:F:1+", "", ":", "\nprint AFTER\n"],
+        ["print (", "", "(", "$x:F)2)h NEXT\n"],
+        ["print {", "", "{", "$x:F}2}h NEXT\n"],
+        ["print [$x:W:a", "\\]", "]", "b:u] NEXT\n"],
+        ['print "$x:W:aa', '"', "", 'bb:u"tail"\n'],
+        ["print $x:W:${n", "", ":h", "}:u NEXT\nprint AFTER\n"],
+        ["print $x:W:${n:", "-x", "h$n", "}:u NEXT\n"],
+        ["print $x:W:$(print :h ", "$n", "λ$n", "):u NEXT\n"],
+        ["print $x:W:", "$(print ", "${n", ":h $n):u NEXT\n"],
+        ['print $x:W:a"b:h', "", ":u", ' $n"tail NEXT\n'],
+        ["print $x:W:${n:h", "", "}", ""],
+        ["print $x:", "W", "F", `:\${n:h}:u NEXT\n`],
+      ]) {
+        for (const [from, to] of [
+          [before, after],
+          [after, before],
+        ]) {
+          const original = prefix + from + suffix;
+          const edited = prefix + to + suffix;
+          const incremental = parse(original, [
+            {
+              byte: Buffer.byteLength(prefix),
+              deleteBytes: Buffer.byteLength(from),
+              insert: to,
+            },
+          ]);
+          const fresh = parse(edited);
+          assert.equal(incremental.hasError, fresh.hasError, edited);
+          assert.deepEqual(
+            sourceNodes(incremental.output, edited),
+            sourceNodes(fresh.output, edited),
+            edited,
+          );
+        }
+      }
+    });
+
+    test("editing a modifier delimiter or its matching opener restores the fresh tree", () => {
+      for (const [prefix, broken, repaired, suffix] of [
+        ['print $x:s"a"b', '"', "", "\n"],
+        ['print $x:s"a"b"', "", ' $v"', " NEXT\n"],
+        ['print "$x:s"a', " b", "", '"r" NEXT\n'],
+        ["print $x:s`a`b`:s`b`c", "", "`", " NEXT\nprint AFTER\n"],
+        ["print $x:s\\a\\b\\", "\n", "", ""],
+        ["print $x:s\\a\\b\\\n", "", "\\", ""],
+        ["print ((", "", "(", "$x:s)a)b) NEXT\nprint AFTER\n"],
+        ["print {", "", "{", "$x:s}a}b NEXT\nprint AFTER\n"],
+        ["print {{{$x:s}a}b}", "}", "", "\nprint AFTER\n"],
+      ]) {
+        for (const undo of [false, true]) {
+          const from = undo ? repaired : broken;
+          const to = undo ? broken : repaired;
+          const original = prefix + from + suffix;
+          const edited = prefix + to + suffix;
+          const change = {
+            byte: Buffer.byteLength(prefix),
+            deleteBytes: Buffer.byteLength(from),
+            insert: to,
+          };
+          const fresh = parse(edited);
+          const incremental = parse(original, [change]);
+          assert.equal(fresh.hasError, undo, edited);
+          assert.equal(incremental.hasError, undo, edited);
+          assert.deepEqual(
+            sourceNodes(incremental.output, edited),
+            sourceNodes(fresh.output, edited),
+            edited,
+          );
+        }
+      }
+    });
+    test("editing a modifier separator moves quoted and braced fragments between operands and the surrounding word", () => {
+      for (const [prefix, before, after, suffix] of [
+        ["print $x:s/$$'a", "\\/", "/", "b'/Z/ tail\n"],
+        ["print $x:s/$${a/", "b", "b/", " c}/Z/ tail\n"],
+        ["print $x:s/", "'a/b'", '"a/$b"', "/Z/ tail\n"],
+        ["print $x:s/$${", "'a/b'", "'a// b'", "}/Z/ tail\n"],
+        ["print $x:s/", '"a/$(pwd)"', '"a\\/$(pwd)"', "/Z/ tail\n"],
+        ["print $x:s'a", "", "\\", "'b'c' NEXT\n"],
+        ["print {{", "", "{", "$x:s}a}b}TAIL NEXT\n"],
+        ["print ((($x:s)a", "", "(inner", ")b)TAIL NEXT\n"],
+      ]) {
+        const original = prefix + before + suffix;
+        const edited = prefix + after + suffix;
+        const byte = Buffer.byteLength(prefix);
+        const change = {
+          byte,
+          deleteBytes: Buffer.byteLength(before),
+          insert: after,
+        };
+        const undo = {
+          byte,
+          deleteBytes: Buffer.byteLength(after),
+          insert: before,
+        };
+        assert.equal(valid(original, [change]), valid(edited), edited);
+        assert.equal(valid(edited, [undo]), valid(original), original);
+      }
+    });
+    test("repairing a quote or brace across a modifier separator matches a fresh parse", () => {
+      for (const [source, closer] of [
+        ["print $x:s/$$'a/b", "'"],
+        ["print $x:s/$${a/b c", "}"],
+      ]) {
+        assert.ok(parse(source).hasError, source);
+        const insert = `${closer}/Z/ NEXT\n`;
+        const edit = {
+          byte: Buffer.byteLength(source),
+          deleteBytes: 0,
+          insert,
+        };
+        assert.equal(valid(source, [edit]), valid(source + insert), source);
+      }
+    });
     test("moving a BOM between the source start and word content matches fresh parsing", () => {
       const source = "\uFEFFprint x\n";
       const edits = [];
@@ -205,6 +340,10 @@ for (const language of grammars) {
       ["a[$(cat <<E\nx\nE\n)]=y\n", "a[$(cat <<E\n)]\nE\n)]=y\n", 12, 1, ")]"],
       ["a[']'] x\n", "a[']']=x\n", 6, 1, "="],
       ["print $(a; :)\n", "print $$(a; :)\n", 6, 0, "$"],
+      [`print \${x}\n`, `print $\${x}\n`, 6, 0, "$"],
+      ["print $${a,b}\n", "print $$ {a,b}\n", 8, 0, " "],
+      ["print $$'a\\tb'\n", "print $'a\\tb'\n", 6, 1, ""],
+      ["print $$'a\\'b'\n", "print $$'a\\'b\\''\n", 13, 0, "\\'"],
       ['print "$x:s/a/b"\n', 'print "$x:s/a/(b"\n', 14, 0, "("],
       ["print $x:F:3:h\n", "print $x:F:3\n", 12, 2, ""],
       ["print [ab]\n", "print [a|print b]\n", 8, 0, "|print "],

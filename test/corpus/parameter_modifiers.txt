@@ -1,15 +1,75 @@
 ==================
-Modifier controls own delimited source arguments before the controlled modifier
+Quoted and braced source spans modifier operands and the end of the modifier
 ==================
-print ${x:W[,]u}
+: $x:s/$$'a/b'/Z/ $x:s/$${$a/$b/ c} tail
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (parameter_modifier
+                    (modifier_prefix)
+                    name: (modifier_name)
+                    (modifier_separator)
+                    pattern: (parameter_modifier_source
+                      (parameter_expansion
+                        parameter: (special_parameter))
+                      (single_quoted_source
+                        (single_quote_content)))
+                    (modifier_separator)
+                    replacement: (parameter_modifier_source
+                      (single_quoted_source
+                        (single_quote_content)))
+                    (modifier_separator))))
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (parameter_modifier
+                    (modifier_prefix)
+                    name: (modifier_name)
+                    (modifier_separator)
+                    pattern: (parameter_modifier_source
+                      (parameter_expansion
+                        parameter: (special_parameter))
+                      (braced_word_source
+                        (parameter_expansion
+                          parameter: (variable_name))))
+                    (modifier_separator)
+                    replacement: (parameter_modifier_source
+                      (braced_word_source
+                        (parameter_expansion
+                          parameter: (variable_name))))
+                    (modifier_separator))))
+              (braced_word_source
+                (literal)))
+            argument: (word
+              (literal))))))))
+
+==================
+Modifier controls own delimited source arguments before the controlled modifier
+==================
+print ${x:W[,]u}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
             argument: (word
               (parameter_expansion
                 parameter: (variable_name)
@@ -19,22 +79,70 @@ print ${x:W[,]u}
                     name: (modifier_name)
                     argument: (flag_argument
                       (flag_argument_delimiter)
-                      (flag_argument_source (flag_argument_text))
+                      (flag_argument_source
+                        (flag_argument_text))
                       (flag_argument_delimiter)))
                   name: (modifier_name))))))))))
 
 ==================
-Unbraced modifier operands retain neutral text and groups
+Unbraced controls own delimiters crossing an enclosing quote or bracket
 ==================
-print $x:s/(a|b)/*/
+print "$x:F"2"h" [$x:F]2]h
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
+            name: (word
+              (literal))
+            argument: (word
+              (double_quoted
+                (parameter_expansion
+                  parameter: (variable_name)
+                  (parameter_suffix_source
+                    (parameter_modifier
+                      (modifier_prefix)
+                      (modifier_control
+                        name: (modifier_name)
+                        argument: (flag_argument
+                          (flag_argument_delimiter)
+                          (flag_argument_source
+                            (flag_argument_text))
+                          (flag_argument_delimiter)))
+                      name: (modifier_name))))))
+            argument: (word
+              (pattern_bracket_source
+                (parameter_expansion
+                  parameter: (variable_name)
+                  (parameter_suffix_source
+                    (parameter_modifier
+                      (modifier_prefix)
+                      (modifier_control
+                        name: (modifier_name)
+                        argument: (flag_argument
+                          (flag_argument_delimiter)
+                          (flag_argument_source
+                            (flag_argument_text))
+                          (flag_argument_delimiter)))
+                      name: (modifier_name))))))))))))
+
+==================
+Unbraced modifier operands retain neutral text and groups
+==================
+print $x:s/(a|b)/*/
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
             argument: (word
               (parameter_expansion
                 parameter: (variable_name)
@@ -55,17 +163,361 @@ print $x:s/(a|b)/*/
                     (modifier_separator)))))))))))
 
 ==================
-A modifier operand boundary preserves the closing parenthesis and following word
+Substitution separators close groups opened outside their parameter references
 ==================
-print $x:s/a(/)y/ next
+print ((($x:s)a)b) {{{$x:s}a}b}
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
+            name: (word
+              (literal))
+            argument: (word
+              (pattern_group_source
+                (pattern_alternatives
+                  (pattern_alternative
+                    (pattern_group_source
+                      (pattern_alternatives
+                        (pattern_alternative
+                          (pattern_group_source
+                            (pattern_alternatives
+                              (pattern_alternative
+                                (parameter_expansion
+                                  parameter: (variable_name)
+                                  (parameter_suffix_source
+                                    (parameter_modifier
+                                      (modifier_prefix)
+                                      name: (modifier_name)
+                                      (modifier_separator)
+                                      pattern: (parameter_modifier_source
+                                        (parameter_modifier_text))
+                                      (modifier_separator)
+                                      replacement: (parameter_modifier_source
+                                        (parameter_modifier_text))
+                                      (modifier_separator))))))))))))))
+            argument: (word
+              (brace_expansion
+                (brace_expansion
+                  (brace_expansion
+                    (parameter_expansion
+                      parameter: (variable_name)
+                      (parameter_suffix_source
+                        (parameter_modifier
+                          (modifier_prefix)
+                          name: (modifier_name)
+                          (modifier_separator)
+                          pattern: (parameter_modifier_source
+                            (parameter_modifier_text))
+                          (modifier_separator)
+                          replacement: (parameter_modifier_source
+                            (parameter_modifier_text))
+                          (modifier_separator))))))))))))))
+
+==================
+A modifier separator ends its argument inside parentheses
+==================
+print $x:s#a(#)y#
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (parameter_modifier
+                    (modifier_prefix)
+                    name: (modifier_name)
+                    (modifier_separator)
+                    pattern: (parameter_modifier_source
+                      (parameter_modifier_text)
+                      (parameter_modifier_group))
+                    (modifier_separator)
+                    replacement: (parameter_modifier_source
+                      (parameter_modifier_text)
+                      (parameter_modifier_text))
+                    (modifier_separator)))))))))))
+
+==================
+Function parentheses inside a braced modifier operand remain pattern text
+==================
+print ${x:s/(x()a)/b/}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_modifier
+                  (modifier_prefix)
+                  name: (modifier_name)
+                  (modifier_separator)
+                  pattern: (parameter_word
+                    (pattern_group_source
+                      (pattern_alternatives
+                        (pattern_alternative
+                          (literal)
+                          (pattern_group_source)
+                          (literal)))))
+                  (modifier_separator)
+                  replacement: (parameter_word
+                    (literal))
+                  (modifier_separator))))))))))
+
+==================
+A quoted modifier operand keeps a literal unmatched parenthesis within its quote
+==================
+print "$x:s/a/(b"
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (double_quoted
+                (parameter_expansion
+                  parameter: (variable_name)
+                  (parameter_suffix_source
+                    (parameter_modifier
+                      (modifier_prefix)
+                      name: (modifier_name)
+                      (modifier_separator)
+                      pattern: (parameter_modifier_source
+                        (parameter_modifier_text))
+                      (modifier_separator)
+                      replacement: (parameter_modifier_source
+                        (parameter_modifier_text)))))))))))))
+
+==================
+Unrecognized unbraced modifiers remain word source
+==================
+print $x:p $x:f $x:F:3
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name))
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name))
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name))
+              (literal))))))))
+
+==================
+An ampersand that ends the word is an operator instead of an unbraced repeat modifier
+==================
+print $x:& print $x:g&& print "$x:&" ${y:-$x:g&}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name))
+              (literal))))))
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name))
+              (literal)))))
+      (and_if)
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (double_quoted
+                (parameter_expansion
+                  parameter: (variable_name)
+                  (parameter_suffix_source
+                    (parameter_modifier
+                      (modifier_prefix)
+                      name: (modifier_name))))))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_value_operator)
+                (parameter_word
+                  (parameter_expansion
+                    parameter: (variable_name)
+                    (parameter_suffix_source
+                      (parameter_modifier
+                        (modifier_prefix)
+                        name: (modifier_name)))))))))))))
+
+==================
+A modifier control cannot take its argument delimiter from the end of the word
+==================
+print $x:F 2 "$x:W"x $x:W;
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name))
+              (literal))
+            argument: (word
+              (literal))
+            argument: (word
+              (double_quoted
+                (parameter_expansion
+                  parameter: (variable_name))
+                (double_quote_text))
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name))
+              (literal))))))))
+
+==================
+A modifier candidate cannot consume the bracket of a dynamic directory name
+==================
+print ~[$name:s/a/b]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (tilde_expansion
+                (literal)
+                (dynamic_directory_name
+                  source: (directory_name_source
+                    (parameter_expansion
+                      parameter: (variable_name)
+                      (parameter_suffix_source
+                        (parameter_modifier
+                          (modifier_prefix)
+                          name: (modifier_name)
+                          (modifier_separator)
+                          pattern: (parameter_modifier_source
+                            (parameter_modifier_text))
+                          (modifier_separator)
+                          replacement: (parameter_modifier_source
+                            (parameter_modifier_text)))))))))))))))
+
+==================
+A backquote-delimited modifier keeps both multiline operands up to the here-document terminator
+==================
+cat <<E
+$x:s`a
+b`c
+(
+E
+print AFTER
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_text)))))))
+    (here_document_sequence
+      line_end: (here_document_line_end)
+      document: (here_document
+        (here_document_body
+          (parameter_expansion
+            parameter: (variable_name)
+            (parameter_suffix_source
+              (parameter_modifier
+                (modifier_prefix)
+                name: (modifier_name)
+                (modifier_separator)
+                pattern: (parameter_modifier_source
+                  (parameter_modifier_text))
+                (modifier_separator)
+                replacement: (parameter_modifier_source
+                  (parameter_modifier_text))))))
+        (here_document_end
+          (here_document_end_text))))
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (literal))))))))
+
+==================
+A modifier operand boundary preserves the closing parenthesis and following word
+==================
+print $x:s/a(/)y/ next
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
             argument: (word
               (parameter_expansion
                 parameter: (variable_name)
@@ -82,20 +534,23 @@ print $x:s/a(/)y/ next
                       (parameter_modifier_text)
                       (parameter_modifier_text))
                     (modifier_separator)))))
-            argument: (word (literal))))))))
+            argument: (word
+              (literal))))))))
 
 ==================
 A parenthesis after the final modifier separator belongs to the surrounding word
 ==================
 print $x:s/a(/y/)tail
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
+            name: (word
+              (literal))
             argument: (word
               (parameter_expansion
                 parameter: (variable_name)
@@ -119,13 +574,15 @@ Nested candidate parentheses retain both closing characters across a modifier se
 ==================
 print $x:s/a((/))y/
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
+            name: (word
+              (literal))
             argument: (word
               (parameter_expansion
                 parameter: (variable_name)
@@ -147,53 +604,19 @@ print $x:s/a((/))y/
                     (modifier_separator)))))))))))
 
 ==================
-A modifier separator ends its argument inside parentheses
-==================
-print $x:s#a(#)y#
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word (literal))
-            argument: (word
-              (parameter_expansion
-                parameter: (variable_name)
-                (parameter_suffix_source
-                  (parameter_modifier
-                    (modifier_prefix)
-                    name: (modifier_name)
-                    (modifier_separator)
-                    pattern: (parameter_modifier_source
-                      (parameter_modifier_text)
-                      (parameter_modifier_group))
-                    (modifier_separator)
-                    replacement: (parameter_modifier_source
-                      (parameter_modifier_text)
-                      (parameter_modifier_text))
-                    (modifier_separator)))))))))))
-
-==================
-A quoted opening parenthesis cannot protect a modifier closing parenthesis
-:error
-==================
-print $x:s/a"("/)y/
----
-
-==================
 Parentheses used as modifier delimiters preserve the following word boundary
 ==================
 print $x:s(a(b(:s)b)c) next
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
+            name: (word
+              (literal))
             argument: (word
               (parameter_expansion
                 parameter: (variable_name)
@@ -218,7 +641,15 @@ print $x:s(a(b(:s)b)c) next
                     replacement: (parameter_modifier_source
                       (parameter_modifier_text))
                     (modifier_separator)))))
-            argument: (word (literal))))))))
+            argument: (word
+              (literal))))))))
+
+==================
+A quoted opening parenthesis cannot protect a modifier closing parenthesis
+:error
+==================
+print $x:s/a"("/)y/
+---
 
 ==================
 An adjacent empty parenthesis pair still ends an unbraced modifier word
@@ -242,36 +673,6 @@ print $x:s/(x()a)/b/
 ---
 
 ==================
-Function parentheses inside a braced modifier operand remain pattern text
-==================
-print ${x:s/(x()a)/b/}
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word (literal))
-            argument: (word
-              (parameter_expansion
-                parameter: (variable_name)
-                (parameter_modifier
-                  (modifier_prefix)
-                  name: (modifier_name)
-                  (modifier_separator)
-                  pattern: (parameter_word
-                    (pattern_group_source
-                      (pattern_alternatives
-                        (pattern_alternative
-                          (literal)
-                          (pattern_group_source)
-                          (literal)))))
-                  (modifier_separator)
-                  replacement: (parameter_word (literal))
-                  (modifier_separator))))))))))
-
-==================
 A modifier cannot consume an extra outer closing parenthesis
 :error
 ==================
@@ -279,77 +680,8 @@ print $x:s/a(/)y/)
 ---
 
 ==================
-A quoted modifier operand keeps a literal unmatched parenthesis within its quote
-==================
-print "$x:s/a/(b"
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word (literal))
-            argument: (word
-              (double_quoted
-                (parameter_expansion
-                  parameter: (variable_name)
-                  (parameter_suffix_source
-                    (parameter_modifier
-                      (modifier_prefix)
-                      name: (modifier_name)
-                      (modifier_separator)
-                      pattern: (parameter_modifier_source (parameter_modifier_text))
-                      (modifier_separator)
-                      replacement: (parameter_modifier_source (parameter_modifier_text)))))))))))))
-
-==================
 An unbraced substitution requires its pattern separator
 :error
 ==================
 print $x:s/abc
 ---
-
-==================
-Unrecognized unbraced modifiers remain word source
-==================
-print $x:p $x:f $x:F:3
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word (literal))
-            argument: (word (parameter_expansion parameter: (variable_name)) (literal))
-            argument: (word (parameter_expansion parameter: (variable_name)) (literal))
-            argument: (word (parameter_expansion parameter: (variable_name)) (literal))))))))
-
-==================
-A modifier candidate cannot consume the bracket of a dynamic directory name
-==================
-print ~[$name:s/a/b]
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word (literal))
-            argument: (word
-              (tilde_expansion
-                (literal)
-                (dynamic_directory_name
-                  source: (directory_name_source
-                    (parameter_expansion
-                      parameter: (variable_name)
-                      (parameter_suffix_source
-                        (parameter_modifier
-                          (modifier_prefix)
-                          name: (modifier_name)
-                          (modifier_separator)
-                          pattern: (parameter_modifier_source (parameter_modifier_text))
-                          (modifier_separator)
-                          replacement: (parameter_modifier_source (parameter_modifier_text)))))))))))))))

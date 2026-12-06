@@ -3,6 +3,7 @@ Arithmetic argument candidates preserve native precedence and argument commas
 ==================
 ((f(1+2&3,4)))
 ---
+
 (program
   (list
     (sublist
@@ -30,6 +31,7 @@ Dynamic argument source retains one expansion without inventing expression assoc
 ==================
 ((f(1+$x)))
 ---
+
 (program
   (list
     (sublist
@@ -51,6 +53,7 @@ Explicit argument groups retain unresolved inner source
 ==================
 ((f(1+(2*$x))))
 ---
+
 (program
   (list
     (sublist
@@ -76,6 +79,7 @@ An arithmetic expansion inside an argument candidate remains confirmed
 ==================
 ((f(1+$((2*3)))))
 ---
+
 (program
   (list
     (sublist
@@ -98,10 +102,33 @@ An arithmetic expansion inside an argument candidate remains confirmed
                             (arithmetic_number)))))))))))))))
 
 ==================
+Incomplete arithmetic remains acceptable string argument source
+==================
+((f((1+))))
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (arithmetic_command
+              (arithmetic_source
+                (arithmetic_function_source
+                  (arithmetic_function_name)
+                  (arithmetic_argument_source
+                    (parenthesized_arithmetic_candidate_source
+                      (arithmetic_candidate_source_expression
+                        (arithmetic_candidate_number)
+                        (arithmetic_candidate_operator)))))))))))))
+
+==================
 Nested calls inside argument candidates keep candidate names and shared argument source
 ==================
 ((f(g(1+2))))
 ---
+
 (program
   (list
     (sublist
@@ -126,6 +153,7 @@ Empty arithmetic calls do not synthesize argument source
 ==================
 ((f()))
 ---
+
 (program
   (list
     (sublist
@@ -136,24 +164,3 @@ Empty arithmetic calls do not synthesize argument source
               (arithmetic_source
                 (arithmetic_function_source
                   (arithmetic_function_name))))))))))
-
-==================
-Incomplete arithmetic remains acceptable string argument source
-==================
-((f((1+))))
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (arithmetic_command
-              (arithmetic_source
-                (arithmetic_function_source
-                  (arithmetic_function_name)
-                  (arithmetic_argument_source
-                    (parenthesized_arithmetic_candidate_source
-                      (arithmetic_candidate_source_expression
-                        (arithmetic_candidate_number)
-                        (arithmetic_candidate_operator)))))))))))))

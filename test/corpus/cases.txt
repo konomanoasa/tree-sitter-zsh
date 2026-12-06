@@ -1,40 +1,9 @@
 ==================
-A case pattern retains an empty group without inventing an operand
-==================
-case x in a()) :;; esac
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (case_clause
-              (case_keyword)
-              word: (word
-                (literal))
-              (in_keyword)
-              (case_item
-                (pattern_list
-                  (pattern_alternatives
-                    (pattern_alternative
-                      (literal)
-                      (pattern_group_source))))
-                body: (list
-                  (sublist
-                    (pipeline
-                      (command
-                        (simple_command
-                          name: (word
-                            (literal)))))))
-                (case_break))
-              (esac_keyword))))))))
-
-==================
 A case pattern retains alternation across brace source
 ==================
 case x in {a|b}) :;; esac
 ---
+
 (program
   (list
     (sublist
@@ -71,6 +40,7 @@ A brace case preserves comma source without determining brace expansion
 ==================
 case x { {a,b}) ;; }
 ---
+
 (program
   (list
     (sublist
@@ -99,6 +69,7 @@ A case clause owns the semicolon after a complete item terminator
 ==================
 case x in x) ;;; esac
 ---
+
 0:0  - 0:21   program
 0:0  - 0:21     list
 0:0  - 0:21       sublist
@@ -125,6 +96,7 @@ Brace case items keep fallthrough and continue tokens before standalone separato
 ==================
 case x { x) ;&; y) ;|; z) ;;; }
 ---
+
 (program
   (list
     (sublist
@@ -155,24 +127,11 @@ case x { x) ;&; y) ;|; z) ;;; }
                 (case_break)))))))))
 
 ==================
-Consecutive case breaks cannot supply an item without a pattern
-:error
-==================
-case x in a) ;;;; esac
----
-
-==================
-A case fallthrough after a case break cannot become standalone separators
-:error
-==================
-case x in a) ;; ;& esac
----
-
-==================
 A case item separates standalone semicolons from its terminator
 ==================
 case x in x) ; ;; esac
 ---
+
 (program
   (list
     (sublist
@@ -198,6 +157,7 @@ Case items own their pattern body and explicit terminator
 ==================
 case x in a|x) print yes;; esac
 ---
+
 (program
   (list
     (sublist
@@ -234,6 +194,7 @@ Parenthesized case patterns retain internal spaces in one literal
 ==================
 case 'a b' in (a b) ;; esac
 ---
+
 (program
   (list
     (sublist
@@ -259,6 +220,7 @@ Case terminators preserve distinct spellings without synthetic bodies
 ==================
 case x { a) ;& b) ;| c) ;; }
 ---
+
 (program
   (list
     (sublist
@@ -289,93 +251,11 @@ case x { a) ;& b) ;| c) ;; }
                 (case_break)))))))))
 
 ==================
-Unparenthesized case patterns do not absorb a second bare word
-:error
-==================
-case x in a b) :;; esac
----
-
-==================
-A final brace case body can end directly at the closing brace
-==================
-case x { x) print yes }
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (case_clause
-              (case_keyword)
-              word: (word
-                (literal))
-              (case_item
-                (pattern_list
-                  (pattern_alternatives
-                    (pattern_alternative
-                      (literal))))
-                body: (list
-                  (sublist
-                    (pipeline
-                      (command
-                        (simple_command
-                          name: (word
-                            (literal))
-                          argument: (word
-                            (literal)))))))))))))))
-
-==================
-A final case body still needs its command boundary
-:error
-==================
-case x in x) print yes esac
----
-
-==================
-A leading parenthesis belongs to the pattern when another case delimiter follows
-==================
-case a in (a|b)) print yes;; esac
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (case_clause
-              (case_keyword)
-              word: (word
-                (literal))
-              (in_keyword)
-              (case_item
-                (pattern_list
-                  (pattern_alternatives
-                    (pattern_alternative
-                      (pattern_group_source
-                        (pattern_alternatives
-                          (pattern_alternative
-                            (literal))
-                          (pattern_alternation)
-                          (pattern_alternative
-                            (literal)))))))
-                body: (list
-                  (sublist
-                    (pipeline
-                      (command
-                        (simple_command
-                          name: (word
-                            (literal))
-                          argument: (word
-                            (literal)))))))
-                (case_break))
-              (esac_keyword))))))))
-
-==================
 A brace case accepts parentheses and command-like symbols as patterns
 ==================
 case a { (a)) ;; !) ;; [[ ) ;; }
 ---
+
 (program
   (list
     (sublist
@@ -413,6 +293,7 @@ Case patterns retain process substitution source
 ==================
 case x in <(print x)) :;; esac
 ---
+
 (program
   (list
     (sublist
@@ -455,6 +336,7 @@ case x in # c
 a) :;; # d
 esac
 ---
+
 (program
   (list
     (sublist
@@ -490,6 +372,7 @@ A right brace that is not a whole word starts a pattern
 ==================
 case x in }a) :;; esac
 ---
+
 (program
   (list
     (sublist
@@ -521,6 +404,7 @@ A brace case header separator does not create an item
 ==================
 case x; { }
 ---
+
 (program
   (list
     (sublist
@@ -537,6 +421,7 @@ A case in header separator does not create an item
 ==================
 case x in; esac
 ---
+
 (program
   (list
     (sublist
@@ -557,6 +442,7 @@ case x; ;
 in; ;
 x) :;; esac
 ---
+
 (program
   (list
     (sublist
@@ -589,6 +475,7 @@ A brace case also permits separators after its opening brace
 case x { ; ;
 x) :;; }
 ---
+
 (program
   (list
     (sublist
@@ -614,48 +501,11 @@ x) :;; }
                 (case_break)))))))))
 
 ==================
-An empty in case owns its mixed closing brace
-:cst
-==================
-case x in }
----
-0:0  - 0:11   program
-0:0  - 0:11     list
-0:0  - 0:11       sublist
-0:0  - 0:11         pipeline
-0:0  - 0:11           command
-0:0  - 0:11             complex_command
-0:0  - 0:11               case_clause
-0:0  - 0:4                  case_keyword `case`
-0:5  - 0:6                  word: word
-0:5  - 0:6                    literal `x`
-0:7  - 0:9                  in_keyword `in`
-0:10 - 0:11                 "}"
-
-==================
-An empty brace case owns its mixed esac keyword
-:cst
-==================
-case x { esac
----
-0:0  - 0:13   program
-0:0  - 0:13     list
-0:0  - 0:13       sublist
-0:0  - 0:13         pipeline
-0:0  - 0:13           command
-0:0  - 0:13             complex_command
-0:0  - 0:13               case_clause
-0:0  - 0:4                  case_keyword `case`
-0:5  - 0:6                  word: word
-0:5  - 0:6                    literal `x`
-0:7  - 0:8                  "{"
-0:9  - 0:13                 esac_keyword `esac`
-
-==================
 An in case closes with a brace after distinct item terminators
 ==================
 case x in x) :;& y) :;| z) :;; }
 ---
+
 (program
   (list
     (sublist
@@ -712,6 +562,7 @@ A brace case closes with esac after a continue terminator
 ==================
 case x { x) :;; y) :;& z) :;| esac
 ---
+
 (program
   (list
     (sublist
@@ -764,10 +615,192 @@ case x { x) :;; y) :;& z) :;| esac
               (esac_keyword))))))))
 
 ==================
+Protected esac spellings remain patterns before the mixed closing keyword
+==================
+case x { (esac) ;; "esac") ;; esacx) ;; esac
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (case_clause
+              (case_keyword)
+              word: (word
+                (literal))
+              (case_item
+                (pattern_list
+                  (pattern_alternatives
+                    (pattern_alternative
+                      (literal))))
+                (case_break))
+              (case_item
+                (pattern_list
+                  (pattern_alternatives
+                    (pattern_alternative
+                      (double_quoted
+                        (double_quote_text)))))
+                (case_break))
+              (case_item
+                (pattern_list
+                  (pattern_alternatives
+                    (pattern_alternative
+                      (literal))))
+                (case_break))
+              (esac_keyword))))))))
+
+==================
+A case pattern retains an empty group without inventing an operand
+==================
+case x in a()) :;; esac
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (case_clause
+              (case_keyword)
+              word: (word
+                (literal))
+              (in_keyword)
+              (case_item
+                (pattern_list
+                  (pattern_alternatives
+                    (pattern_alternative
+                      (literal)
+                      (pattern_group_source))))
+                body: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (simple_command
+                          name: (word
+                            (literal)))))))
+                (case_break))
+              (esac_keyword))))))))
+
+==================
+A final brace case body can end directly at the closing brace
+==================
+case x { x) print yes }
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (case_clause
+              (case_keyword)
+              word: (word
+                (literal))
+              (case_item
+                (pattern_list
+                  (pattern_alternatives
+                    (pattern_alternative
+                      (literal))))
+                body: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (simple_command
+                          name: (word
+                            (literal))
+                          argument: (word
+                            (literal)))))))))))))))
+
+==================
+A leading parenthesis belongs to the pattern when another case delimiter follows
+==================
+case a in (a|b)) print yes;; esac
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (case_clause
+              (case_keyword)
+              word: (word
+                (literal))
+              (in_keyword)
+              (case_item
+                (pattern_list
+                  (pattern_alternatives
+                    (pattern_alternative
+                      (pattern_group_source
+                        (pattern_alternatives
+                          (pattern_alternative
+                            (literal))
+                          (pattern_alternation)
+                          (pattern_alternative
+                            (literal)))))))
+                body: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (simple_command
+                          name: (word
+                            (literal))
+                          argument: (word
+                            (literal)))))))
+                (case_break))
+              (esac_keyword))))))))
+
+==================
+An empty in case owns its mixed closing brace
+:cst
+==================
+case x in }
+---
+
+0:0  - 0:11   program
+0:0  - 0:11     list
+0:0  - 0:11       sublist
+0:0  - 0:11         pipeline
+0:0  - 0:11           command
+0:0  - 0:11             complex_command
+0:0  - 0:11               case_clause
+0:0  - 0:4                  case_keyword `case`
+0:5  - 0:6                  word: word
+0:5  - 0:6                    literal `x`
+0:7  - 0:9                  in_keyword `in`
+0:10 - 0:11                 "}"
+
+==================
+An empty brace case owns its mixed esac keyword
+:cst
+==================
+case x { esac
+---
+
+0:0  - 0:13   program
+0:0  - 0:13     list
+0:0  - 0:13       sublist
+0:0  - 0:13         pipeline
+0:0  - 0:13           command
+0:0  - 0:13             complex_command
+0:0  - 0:13               case_clause
+0:0  - 0:4                  case_keyword `case`
+0:5  - 0:6                  word: word
+0:5  - 0:6                    literal `x`
+0:7  - 0:8                  "{"
+0:9  - 0:13                 esac_keyword `esac`
+
+==================
 Nested mixed case endings belong to their own clauses
 ==================
 case x in x) case y { y) :;; esac;; }
 ---
+
 (program
   (list
     (sublist
@@ -814,6 +847,7 @@ An in case can omit the final item terminator after a command separator
 ==================
 case x in x) :; esac
 ---
+
 (program
   (list
     (sublist
@@ -838,6 +872,34 @@ case x in x) :; esac
                           name: (word
                             (literal))))))))
               (esac_keyword))))))))
+
+==================
+Consecutive case breaks cannot supply an item without a pattern
+:error
+==================
+case x in a) ;;;; esac
+---
+
+==================
+A case fallthrough after a case break cannot become standalone separators
+:error
+==================
+case x in a) ;; ;& esac
+---
+
+==================
+Unparenthesized case patterns do not absorb a second bare word
+:error
+==================
+case x in a b) :;; esac
+---
+
+==================
+A final case body still needs its command boundary
+:error
+==================
+case x in x) print yes esac
+---
 
 ==================
 A mixed } ending needs an item terminator after an empty body
@@ -887,39 +949,3 @@ A bare esac closes a brace case rather than starting an item pattern
 ==================
 case x { esac) :;; }
 ---
-
-==================
-Protected esac spellings remain patterns before the mixed closing keyword
-==================
-case x { (esac) ;; "esac") ;; esacx) ;; esac
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (case_clause
-              (case_keyword)
-              word: (word
-                (literal))
-              (case_item
-                (pattern_list
-                  (pattern_alternatives
-                    (pattern_alternative
-                      (literal))))
-                (case_break))
-              (case_item
-                (pattern_list
-                  (pattern_alternatives
-                    (pattern_alternative
-                      (double_quoted
-                        (double_quote_text)))))
-                (case_break))
-              (case_item
-                (pattern_list
-                  (pattern_alternatives
-                    (pattern_alternative
-                      (literal))))
-                (case_break))
-              (esac_keyword))))))))

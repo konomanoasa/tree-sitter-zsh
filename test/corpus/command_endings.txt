@@ -3,6 +3,7 @@ Anonymous arguments within a loop cannot become the enclosing if body
 ==================
 if for x; () { :; } :
 ---
+
 (program
   (list
     (sublist
@@ -42,6 +43,7 @@ A simple function body does not split its arguments into an if body
 ==================
 if f() : :
 ---
+
 (program
   (list
     (sublist
@@ -71,6 +73,7 @@ Anonymous function arguments do not become an implicit if body
 ==================
 if () { :; } :
 ---
+
 (program
   (list
     (sublist
@@ -98,31 +101,11 @@ if () { :; } :
                               (literal))))))))))))))))
 
 ==================
-A long loop body needs a separator before the enclosing fi
-:error
-==================
-if true; then while false; do :; done fi
----
-
-==================
-A long if body needs a separator before the enclosing fi
-:error
-==================
-if true; then if true; then :; fi fi
----
-
-==================
-A brace short loop body needs a separator before the enclosing fi
-:error
-==================
-if true; then repeat 0 { :; } fi
----
-
-==================
 A redirect remains attached to its compound condition
 ==================
 if >file (:) print yes
 ---
+
 (program
   (list
     (sublist
@@ -159,23 +142,6 @@ if >file (:) print yes
                           (literal))))))))))))))
 
 ==================
-A trailing comment without a newline after a terminated list belongs to the program
-==================
-print x
-#c
----
-
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word (literal))
-            argument: (word (literal)))))))
-  (comment (comment_text)))
-
-==================
 Asynchronous separators belong to the list after assignments and redirections without a command name
 :cst
 ==================
@@ -183,6 +149,7 @@ x=1 &
 >out &!
 x=1 >out &|
 ---
+
 0:0  - 2:11   program
 0:0  - 2:11     list
 0:0  - 0:3        sublist
@@ -220,202 +187,11 @@ x=1 >out &|
 2:9  - 2:11       async_disown `&|`
 
 ==================
-Adjacent closing braces at a word boundary close nested commands
-==================
-{ { :; }}
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (brace_group
-              body: (list
-                (sublist
-                  (pipeline
-                    (command
-                      (complex_command
-                        (brace_group
-                          body: (list
-                            (sublist
-                              (pipeline
-                                (command
-                                  (simple_command
-                                    name: (word
-                                      (literal))))))))))))))))))))
-
-==================
-An extra closing brace cannot become a literal argument
-:error
-==================
-{ print }}
----
-
-==================
-A word ending in adjacent braces retains all but its final closing delimiter
-==================
-{ print a}}
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (brace_group
-              body: (list
-                (sublist
-                  (pipeline
-                    (command
-                      (simple_command
-                        name: (word
-                          (literal))
-                        argument: (word
-                          (literal))))))))))))))
-
-==================
-Adjacent braces followed by a word character remain one argument
-==================
-{ print }}a }
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (brace_group
-              body: (list
-                (sublist
-                  (pipeline
-                    (command
-                      (simple_command
-                        name: (word
-                          (literal))
-                        argument: (word
-                          (literal))))))))))))))
-
-==================
-A word-final brace followed by a glob qualifier remains one argument
-==================
-{ print a}(x) }
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (brace_group
-              body: (list
-                (sublist
-                  (pipeline
-                    (command
-                      (simple_command
-                        name: (word
-                          (literal))
-                        argument: (word
-                          (literal)
-                          (glob_qualifier
-                            (glob_qualifier_list
-                              (glob_flag
-                                name: (glob_flag_name)))))))))))))))))
-
-==================
-A word-final brace followed by a process substitution remains one argument
-==================
-{ print a}<(:) }
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (brace_group
-              body: (list
-                (sublist
-                  (pipeline
-                    (command
-                      (simple_command
-                        name: (word
-                          (literal))
-                        argument: (word
-                          (literal)
-                          (process_substitution
-                            body: (list
-                              (sublist
-                                (pipeline
-                                  (command
-                                    (simple_command
-                                      name: (word
-                                        (literal)))))))))))))))))))))
-
-==================
-A word-final brace followed by a numeric range remains one argument
-==================
-{ print a}<1-2> }
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (brace_group
-              body: (list
-                (sublist
-                  (pipeline
-                    (command
-                      (simple_command
-                        name: (word
-                          (literal))
-                        argument: (word
-                          (literal)
-                          (pattern_numeric_range_source
-                            start: (pattern_number)
-                            (pattern_range_operator)
-                            end: (pattern_number)))))))))))))))
-
-==================
-Adjacent braces followed by a pattern parenthesis begin an argument
-==================
-{ print }}(x) }
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (brace_group
-              body: (list
-                (sublist
-                  (pipeline
-                    (command
-                      (simple_command
-                        name: (word
-                          (literal))
-                        argument: (word
-                          (literal)
-                          (glob_qualifier
-                            (glob_qualifier_list
-                              (glob_flag
-                                name: (glob_flag_name)))))))))))))))))
-
-==================
-Adjacent function parentheses end a word-final brace
-:error
-==================
-print a}()
----
-
-==================
 A case at the end of a pipeline terminates a short if condition
 ==================
 if : | case x in x) :;; esac :
 ---
+
 (program
   (list
     (sublist
@@ -465,6 +241,7 @@ A completed long if can end a condition before an ordinary short body
 ==================
 if if :; then :; fi :
 ---
+
 (program
   (list
     (sublist
@@ -510,6 +287,7 @@ An always clause terminates a short while condition
 ==================
 while { :; } always { :; } { break; }
 ---
+
 (program
   (list
     (sublist
@@ -559,6 +337,7 @@ An anonymous ordinary body leaves the next reserved brace outside its arguments
 ==================
 if () [[ x ]] { :; };
 ---
+
 (program
   (list
     (sublist
@@ -589,10 +368,288 @@ if () [[ x ]] { :; };
                               (literal))))))))))))))))
 
 ==================
+A short condition cannot split ordinary command arguments
+==================
+if : :
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (if_clause
+              branch: (if_branch
+                (if_keyword)
+                condition: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (simple_command
+                          name: (word
+                            (literal))
+                          argument: (word
+                            (literal)))))))))))))))
+
+==================
+A brace word after a completed condition is not a reserved brace body
+==================
+if if :; then :; fi {x}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (if_clause
+              branch: (if_branch
+                (if_keyword)
+                condition: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (complex_command
+                          (if_clause
+                            branch: (if_branch
+                              (if_keyword)
+                              condition: (list
+                                (sublist
+                                  (pipeline
+                                    (command
+                                      (simple_command
+                                        name: (word
+                                          (literal)))))))
+                              (then_keyword)
+                              body: (list
+                                (sublist
+                                  (pipeline
+                                    (command
+                                      (simple_command
+                                        name: (word
+                                          (literal))))))))
+                            (fi_keyword)))))))
+                body: (sublist
+                  (pipeline
+                    (command
+                      (simple_command
+                        name: (word
+                          (brace_expansion
+                            (literal)))))))))))))))
+
+==================
+A trailing comment without a newline after a terminated list belongs to the program
+==================
+print x
+#c
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (literal)))))))
+  (comment
+    (comment_text)))
+
+==================
+Adjacent closing braces at a word boundary close nested commands
+==================
+{ { :; }}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (brace_group
+              body: (list
+                (sublist
+                  (pipeline
+                    (command
+                      (complex_command
+                        (brace_group
+                          body: (list
+                            (sublist
+                              (pipeline
+                                (command
+                                  (simple_command
+                                    name: (word
+                                      (literal))))))))))))))))))))
+
+==================
+A word ending in adjacent braces retains all but its final closing delimiter
+==================
+{ print a}}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (brace_group
+              body: (list
+                (sublist
+                  (pipeline
+                    (command
+                      (simple_command
+                        name: (word
+                          (literal))
+                        argument: (word
+                          (literal))))))))))))))
+
+==================
+Adjacent braces followed by a word character remain one argument
+==================
+{ print }}a }
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (brace_group
+              body: (list
+                (sublist
+                  (pipeline
+                    (command
+                      (simple_command
+                        name: (word
+                          (literal))
+                        argument: (word
+                          (literal))))))))))))))
+
+==================
+A word-final brace followed by a glob qualifier remains one argument
+==================
+{ print a}(x) }
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (brace_group
+              body: (list
+                (sublist
+                  (pipeline
+                    (command
+                      (simple_command
+                        name: (word
+                          (literal))
+                        argument: (word
+                          (literal)
+                          (glob_qualifier
+                            (glob_qualifier_list
+                              (glob_flag
+                                name: (glob_flag_name)))))))))))))))))
+
+==================
+A word-final brace followed by a process substitution remains one argument
+==================
+{ print a}<(:) }
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (brace_group
+              body: (list
+                (sublist
+                  (pipeline
+                    (command
+                      (simple_command
+                        name: (word
+                          (literal))
+                        argument: (word
+                          (literal)
+                          (process_substitution
+                            body: (list
+                              (sublist
+                                (pipeline
+                                  (command
+                                    (simple_command
+                                      name: (word
+                                        (literal)))))))))))))))))))))
+
+==================
+A word-final brace followed by a numeric range remains one argument
+==================
+{ print a}<1-2> }
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (brace_group
+              body: (list
+                (sublist
+                  (pipeline
+                    (command
+                      (simple_command
+                        name: (word
+                          (literal))
+                        argument: (word
+                          (literal)
+                          (pattern_numeric_range_source
+                            start: (pattern_number)
+                            (pattern_range_operator)
+                            end: (pattern_number)))))))))))))))
+
+==================
+Adjacent braces followed by a pattern parenthesis begin an argument
+==================
+{ print }}(x) }
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (brace_group
+              body: (list
+                (sublist
+                  (pipeline
+                    (command
+                      (simple_command
+                        name: (word
+                          (literal))
+                        argument: (word
+                          (literal)
+                          (glob_qualifier
+                            (glob_qualifier_list
+                              (glob_flag
+                                name: (glob_flag_name)))))))))))))))))
+
+==================
 Time inherits the final command boundary of a short condition
 ==================
 if time case x in x) :;; esac :
 ---
+
 (program
   (list
     (sublist
@@ -643,6 +700,7 @@ An empty parenthesized word list with layout ends a loop condition
 ==================
 if for x ( ) { :; } :
 ---
+
 (program
   (list
     (sublist
@@ -681,6 +739,41 @@ if for x ( ) { :; } :
                           (literal))))))))))))))
 
 ==================
+A long loop body needs a separator before the enclosing fi
+:error
+==================
+if true; then while false; do :; done fi
+---
+
+==================
+A long if body needs a separator before the enclosing fi
+:error
+==================
+if true; then if true; then :; fi fi
+---
+
+==================
+A brace short loop body needs a separator before the enclosing fi
+:error
+==================
+if true; then repeat 0 { :; } fi
+---
+
+==================
+An extra closing brace cannot become a literal argument
+:error
+==================
+{ print }}
+---
+
+==================
+Adjacent function parentheses end a word-final brace
+:error
+==================
+print a}()
+---
+
+==================
 A completed long if does not restore reserved brace recognition
 :error
 ==================
@@ -693,73 +786,3 @@ A direct short loop brace does not restore reserved brace recognition
 ==================
 if repeat 1 { :; } { :; }
 ---
-
-==================
-A short condition cannot split ordinary command arguments
-==================
-if : :
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (if_clause
-              branch: (if_branch
-                (if_keyword)
-                condition: (list
-                  (sublist
-                    (pipeline
-                      (command
-                        (simple_command
-                          name: (word
-                            (literal))
-                          argument: (word
-                            (literal)))))))))))))))
-
-==================
-A brace word after a completed condition is not a reserved brace body
-==================
-if if :; then :; fi {x}
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (if_clause
-              branch: (if_branch
-                (if_keyword)
-                condition: (list
-                  (sublist
-                    (pipeline
-                      (command
-                        (complex_command
-                          (if_clause
-                            branch: (if_branch
-                              (if_keyword)
-                              condition: (list
-                                (sublist
-                                  (pipeline
-                                    (command
-                                      (simple_command
-                                        name: (word
-                                          (literal)))))))
-                              (then_keyword)
-                              body: (list
-                                (sublist
-                                  (pipeline
-                                    (command
-                                      (simple_command
-                                        name: (word
-                                          (literal))))))))
-                            (fi_keyword)))))))
-                body: (sublist
-                  (pipeline
-                    (command
-                      (simple_command
-                        name: (word
-                          (brace_expansion
-                            (literal)))))))))))))))

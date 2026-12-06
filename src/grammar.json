@@ -6565,6 +6565,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "_parameter_operand_quote"
+        },
+        {
+          "type": "SYMBOL",
           "name": "escaped_character"
         },
         {
@@ -6585,7 +6589,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "_process_id_with_parentheses"
+          "name": "_process_id_with_source"
         },
         {
           "type": "SYMBOL",
@@ -7240,7 +7244,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "_process_id_with_parentheses"
+          "name": "_process_id_with_source"
         },
         {
           "type": "SYMBOL",
@@ -10518,7 +10522,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "_process_id_with_parentheses"
+          "name": "_process_id_with_source"
         },
         {
           "type": "SYMBOL",
@@ -12073,6 +12077,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "_parameter_operand_quote"
+        },
+        {
+          "type": "SYMBOL",
           "name": "escaped_character"
         },
         {
@@ -12093,7 +12101,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "_process_id_with_parentheses"
+          "name": "_process_id_with_source"
         },
         {
           "type": "SYMBOL",
@@ -12216,6 +12224,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "_parameter_operand_quote"
+        },
+        {
+          "type": "SYMBOL",
           "name": "escaped_character"
         },
         {
@@ -12236,7 +12248,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "_process_id_with_parentheses"
+          "name": "_process_id_with_source"
         },
         {
           "type": "SYMBOL",
@@ -13837,6 +13849,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "_parameter_operand_quote"
+        },
+        {
+          "type": "SYMBOL",
           "name": "escaped_character"
         },
         {
@@ -13857,7 +13873,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "_process_id_with_parentheses"
+          "name": "_process_id_with_source"
         },
         {
           "type": "SYMBOL",
@@ -13985,7 +14001,7 @@
           },
           {
             "type": "SYMBOL",
-            "name": "_process_id_with_parentheses"
+            "name": "_process_id_with_source"
           },
           {
             "type": "SYMBOL",
@@ -14198,7 +14214,7 @@
               },
               {
                 "type": "SYMBOL",
-                "name": "_process_id_with_parentheses"
+                "name": "_process_id_with_source"
               },
               {
                 "type": "SYMBOL",
@@ -14220,8 +14236,17 @@
           }
         },
         {
-          "type": "SYMBOL",
-          "name": "_pattern_bracket_close_source"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_pattern_bracket_close_source"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_modifier_source_break"
+            }
+          ]
         }
       ]
     },
@@ -14442,7 +14467,7 @@
           },
           {
             "type": "SYMBOL",
-            "name": "_process_id_with_parentheses"
+            "name": "_process_id_with_source"
           },
           {
             "type": "SYMBOL",
@@ -14896,7 +14921,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "_process_id_with_parentheses"
+          "name": "_process_id_with_source"
         },
         {
           "type": "SYMBOL",
@@ -15247,7 +15272,7 @@
           },
           {
             "type": "SYMBOL",
-            "name": "_process_id_with_parentheses"
+            "name": "_process_id_with_source"
           },
           {
             "type": "SYMBOL",
@@ -15760,8 +15785,17 @@
       "type": "SEQ",
       "members": [
         {
-          "type": "SYMBOL",
-          "name": "_sq_open_source"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_sq_open_source"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_modifier_resume_single"
+            }
+          ]
         },
         {
           "type": "CHOICE",
@@ -15776,8 +15810,17 @@
           ]
         },
         {
-          "type": "SYMBOL",
-          "name": "_sq_close_source"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_sq_close_source"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_modifier_source_break"
+            }
+          ]
         }
       ]
     },
@@ -15789,8 +15832,17 @@
           "name": "_double_quote_prefix"
         },
         {
-          "type": "SYMBOL",
-          "name": "_dq_close_source"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_dq_close_source"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_modifier_source_break"
+            }
+          ]
         }
       ]
     },
@@ -15800,6 +15852,10 @@
         {
           "type": "SYMBOL",
           "name": "_dq_open_source"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_modifier_resume_double"
         },
         {
           "type": "SEQ",
@@ -15833,7 +15889,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "_process_id_with_parentheses"
+          "name": "_process_id_with_source"
         },
         {
           "type": "SYMBOL",
@@ -15853,12 +15909,26 @@
       "type": "SEQ",
       "members": [
         {
-          "type": "SYMBOL",
-          "name": "_dollar_sq_open_source"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_dollar_sq_quote_source"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_dollar_sq_open_source"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_dollar_sq_quote_source"
+                }
+              ]
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_modifier_resume_dollar_single"
+            }
+          ]
         },
         {
           "type": "REPEAT",
@@ -15877,8 +15947,17 @@
           }
         },
         {
-          "type": "SYMBOL",
-          "name": "_dollar_sq_close_source"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_dollar_sq_close_source"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_modifier_source_break"
+            }
+          ]
         }
       ]
     },
@@ -16786,7 +16865,7 @@
           },
           {
             "type": "SYMBOL",
-            "name": "_process_id_with_parentheses"
+            "name": "_process_id_with_source"
           },
           {
             "type": "SYMBOL",
@@ -17149,7 +17228,7 @@
           },
           {
             "type": "SYMBOL",
-            "name": "_process_id_with_parentheses"
+            "name": "_process_id_with_source"
           },
           {
             "type": "SYMBOL",
@@ -17771,7 +17850,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "_process_id_with_parentheses"
+          "name": "_process_id_with_source"
         },
         {
           "type": "SYMBOL",
@@ -18452,6 +18531,45 @@
       "type": "SYMBOL",
       "name": "_word_source"
     },
+    "_parameter_operand_quote": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_parameter_quote_close"
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_prefix"
+          }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_character_single_quote"
+              },
+              "named": false,
+              "value": "'"
+            },
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_character_double_quote"
+              },
+              "named": false,
+              "value": "\""
+            }
+          ]
+        }
+      ]
+    },
     "_parameter_open_source": {
       "type": "SEQ",
       "members": [
@@ -18550,20 +18668,47 @@
         }
       ]
     },
-    "_process_id_with_parentheses": {
+    "_process_id_with_source": {
       "type": "SEQ",
       "members": [
         {
-          "type": "SYMBOL",
-          "name": "_process_id_begin"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_process_id_begin"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "parameter_expansion"
+                }
+              ]
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_modifier_resume_process_id"
+            }
+          ]
         },
         {
-          "type": "SYMBOL",
-          "name": "parameter_expansion"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "parenthesized_command_source"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "parenthesized_command_source"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "braced_word_source"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "single_quoted_source"
+            }
+          ]
         }
       ]
     },
@@ -18577,6 +18722,138 @@
         {
           "type": "SYMBOL",
           "name": "_arithmetic_expansion_parentheses"
+        }
+      ]
+    },
+    "braced_word_source": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_process_id_brace_open"
+                },
+                {
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_prefix"
+                  }
+                },
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_character_left_brace"
+                  },
+                  "named": false,
+                  "value": "{"
+                }
+              ]
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_modifier_resume_process_id_brace"
+            }
+          ]
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_word_source"
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_parameter_close_source"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_modifier_source_break"
+            }
+          ]
+        }
+      ]
+    },
+    "single_quoted_source": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_process_id_quote_open"
+                },
+                {
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_prefix"
+                  }
+                },
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_character_single_quote"
+                  },
+                  "named": false,
+                  "value": "'"
+                }
+              ]
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_modifier_resume_process_id_quote"
+            }
+          ]
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "single_quote_content"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "escaped_character"
+              }
+            ]
+          }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_sq_close_source"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_modifier_source_break"
+            }
+          ]
         }
       ]
     },
@@ -19210,7 +19487,7 @@
           },
           {
             "type": "SYMBOL",
-            "name": "_process_id_with_parentheses"
+            "name": "_process_id_with_source"
           },
           {
             "type": "SYMBOL",
@@ -21604,7 +21881,7 @@
               },
               {
                 "type": "SYMBOL",
-                "name": "_process_id_with_parentheses"
+                "name": "_process_id_with_source"
               },
               {
                 "type": "SYMBOL",
@@ -21626,8 +21903,17 @@
           }
         },
         {
-          "type": "SYMBOL",
-          "name": "_pattern_bracket_close_source"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_pattern_bracket_close_source"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_modifier_source_break"
+            }
+          ]
         }
       ]
     },
@@ -21784,7 +22070,7 @@
           },
           {
             "type": "SYMBOL",
-            "name": "_process_id_with_parentheses"
+            "name": "_process_id_with_source"
           },
           {
             "type": "SYMBOL",
@@ -22767,6 +23053,10 @@
     {
       "type": "SYMBOL",
       "name": "_parameter_closing_text"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_parameter_quote_close"
     },
     {
       "type": "SYMBOL",
@@ -23771,6 +24061,42 @@
     {
       "type": "SYMBOL",
       "name": "_process_id_begin"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_process_id_brace_open"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_process_id_quote_open"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_modifier_source_break"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_modifier_resume_single"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_modifier_resume_double"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_modifier_resume_dollar_single"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_modifier_resume_process_id"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_modifier_resume_process_id_quote"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_modifier_resume_process_id_brace"
     },
     {
       "type": "SYMBOL",

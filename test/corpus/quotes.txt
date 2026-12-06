@@ -1,31 +1,63 @@
 ==================
-A lone backslash at EOF remains a separate argument
+Dollar quote control prefixes preserve complete escapes and the closing quote
 ==================
-print x \
+print $'\c' $'\M-\C-x' $'\C-'
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
-            argument: (word (literal))
-            argument: (word (escaped_character))))))))
+            name: (word
+              (literal))
+            argument: (word
+              (dollar_single_quoted
+                (dollar_single_quote_escape)))
+            argument: (word
+              (dollar_single_quoted
+                (dollar_single_quote_escape)))
+            argument: (word
+              (dollar_single_quoted
+                (dollar_single_quote_escape)))))))))
+
+==================
+A lone backslash at EOF remains a separate argument
+==================
+print x \
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (literal))
+            argument: (word
+              (escaped_character))))))))
 
 ==================
 A lone backslash at EOF remains attached to its word
 ==================
 print x\
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
-            argument: (word (literal) (escaped_character))))))))
+            name: (word
+              (literal))
+            argument: (word
+              (literal)
+              (escaped_character))))))))
 
 ==================
 A final backslash newline is a continuation without another argument
@@ -33,14 +65,17 @@ A final backslash newline is a continuation without another argument
 print x \
 
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
-            argument: (word (literal)))))))
+            name: (word
+              (literal))
+            argument: (word
+              (literal)))))))
   (line_continuation))
 
 ==================
@@ -48,13 +83,15 @@ A trailing backslash in decoded source preserves its closing backquote
 ==================
 print `print x \\` after
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
+            name: (word
+              (literal))
             argument: (word
               (backquote_substitution
                 body: (list
@@ -62,16 +99,21 @@ print `print x \\` after
                     (pipeline
                       (command
                         (simple_command
-                          name: (word (literal))
-                          argument: (word (literal))
-                          argument: (word (escaped_character)))))))))
-            argument: (word (literal))))))))
+                          name: (word
+                            (literal))
+                          argument: (word
+                            (literal))
+                          argument: (word
+                            (escaped_character)))))))))
+            argument: (word
+              (literal))))))))
 
 ==================
 A trailing backslash in a backquote preserves assignment subscript boundaries
 ==================
 a[`print 1 \\`]=x
 ---
+
 (program
   (list
     (sublist
@@ -88,18 +130,33 @@ a[`print 1 \\`]=x
                         (pipeline
                           (command
                             (simple_command
-                              name: (word (literal))
-                              argument: (word (literal))
-                              argument: (word (escaped_character))))))))))
+                              name: (word
+                                (literal))
+                              argument: (word
+                                (literal))
+                              argument: (word
+                                (escaped_character))))))))))
               (assignment_operator)
-              value: (assignment_value (literal)))))))))
+              value: (assignment_value
+                (literal)))))))))
 
 ==================
-An escaped backquote does not close its substitution
-:error
+Unicode escape is one dollar quoted escape
 ==================
-print `print x \`
+print $'\u03a3'
 ---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (dollar_single_quoted
+                (dollar_single_quote_escape)))))))))
 
 ==================
 A trailing backslash does not close a double quote
@@ -109,98 +166,66 @@ print "x\
 ---
 
 ==================
-Adjacent quote segments belong to one argument
+An escaped backquote does not close its substitution
+:error
 ==================
-print pre'quoted'"double"post
+print `print x \`
 ---
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word (literal))
-            argument: (word
-              (literal)
-              (single_quoted (single_quote_content))
-              (double_quoted (double_quote_text))
-              (literal))))))))
-
-==================
-A logical word retains a physical continuation
-==================
-pr\
-int value
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word (literal (line_continuation)))
-            argument: (word (literal))))))))
-
-==================
-Unicode escape is one dollar quoted escape
-==================
-print $'\u03a3'
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word (literal))
-            argument: (word
-              (dollar_single_quoted (dollar_single_quote_escape)))))))))
 
 ==================
 Dollar single quote spelling remains literal within double quotes
 ==================
 print "$'x'"
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
+            name: (word
+              (literal))
             argument: (word
-              (double_quoted (double_quote_text)))))))))
+              (double_quoted
+                (double_quote_text)))))))))
 
 ==================
-Dollar quote control prefixes preserve complete escapes and the closing quote
+Adjacent quote segments belong to one argument
 ==================
-print $'\c' $'\M-\C-x' $'\C-'
+print pre'quoted'"double"post
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
+            name: (word
+              (literal))
             argument: (word
-              (dollar_single_quoted (dollar_single_quote_escape)))
-            argument: (word
-              (dollar_single_quoted (dollar_single_quote_escape)))
-            argument: (word
-              (dollar_single_quoted (dollar_single_quote_escape)))))))))
+              (literal)
+              (single_quoted
+                (single_quote_content))
+              (double_quoted
+                (double_quote_text))
+              (literal))))))))
+
 ==================
 The backquote closes its command source and a trailing comment
 ==================
 print `print x # comment` `# only a comment`
 ---
+
 (program
   (list
     (sublist
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
+            name: (word
+              (literal))
             argument: (word
               (backquote_substitution
                 body: (list
@@ -208,11 +233,17 @@ print `print x # comment` `# only a comment`
                     (pipeline
                       (command
                         (simple_command
-                          name: (word (literal))
-                          argument: (word (literal)))))))
-                (comment (comment_text))))
+                          name: (word
+                            (literal))
+                          argument: (word
+                            (literal)))))))
+                (comment
+                  (comment_text))))
             argument: (word
-              (backquote_substitution (comment (comment_text))))))))))
+              (backquote_substitution
+                (comment
+                  (comment_text))))))))))
+
 ==================
 The backquote closes a trailing comment after a terminated command
 ==================
@@ -226,7 +257,8 @@ print `print x
       (pipeline
         (command
           (simple_command
-            name: (word (literal))
+            name: (word
+              (literal))
             argument: (word
               (backquote_substitution
                 body: (list
@@ -234,9 +266,31 @@ print `print x
                     (pipeline
                       (command
                         (simple_command
-                          name: (word (literal))
-                          argument: (word (literal)))))))
-                (comment (comment_text))))))))))
+                          name: (word
+                            (literal))
+                          argument: (word
+                            (literal)))))))
+                (comment
+                  (comment_text))))))))))
+
+==================
+A logical word retains a physical continuation
+==================
+pr\
+int value
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal
+                (line_continuation)))
+            argument: (word
+              (literal))))))))
 
 ==================
 A continued dollar quote prefix keeps its continuation outside quoted content

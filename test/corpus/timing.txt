@@ -3,6 +3,7 @@ A second time in the target pipeline is an ordinary command name
 ==================
 time time true
 ---
+
 (program
   (list
     (sublist
@@ -25,6 +26,7 @@ An assignment preserves an ordinary time command until the timing target ends
 time x=1 time y
 time y
 ---
+
 (program
   (list
     (sublist
@@ -62,6 +64,7 @@ Timing extends across pipe operands
 ==================
 time : | time true
 ---
+
 (program
   (list
     (sublist
@@ -87,6 +90,7 @@ Logical operators end the timing target before the next pipeline
 ==================
 time : && time true
 ---
+
 (program
   (list
     (sublist
@@ -117,6 +121,7 @@ A timed group inherits ordinary time words across its internal separators
 ==================
 time { :; time true; }
 ---
+
 (program
   (list
     (sublist
@@ -150,6 +155,7 @@ A substitution starts an independent timing scope
 ==================
 time print $(time true)
 ---
+
 (program
   (list
     (sublist
@@ -183,6 +189,7 @@ A timing keyword without a target keeps no synthetic pipeline
 ==================
 time
 ---
+
 (program
   (list
     (sublist
@@ -200,6 +207,7 @@ time &
 time &!
 time &|
 ---
+
 0:0 - 2:7   program
 0:0 - 2:7     list
 0:0 - 0:5       sublist
@@ -225,41 +233,6 @@ time &|
 2:5 - 2:7       async_disown `&|`
 
 ==================
-A time outside a timing target remains a reserved word after an assignment
-:error
-==================
-x=1 time y
----
-
-==================
-A timing target does not turn other reserved words after assignments into command names
-:error
-==================
-time x=1 if :; then :; fi
----
-
-==================
-A command named time cannot take an unseparated brace command as an argument
-:error
-==================
-time time { :; }
----
-
-==================
-A timed pipeline keeps later time spellings ordinary before a brace command
-:error
-==================
-time : | time { :; }
----
-
-==================
-A timed group cannot reinterpret a command named time as another timing keyword
-:error
-==================
-time { time { :; }; }
----
-
-==================
 A delimiter substitution keeps case as an argument of an ordinary time command
 ==================
 cat <<$(time time case)
@@ -267,6 +240,7 @@ BODY
 $(time time case)
 print AFTER
 ---
+
 (program
   (list
     (sublist
@@ -308,3 +282,38 @@ print AFTER
               (literal))
             argument: (word
               (literal))))))))
+
+==================
+A time outside a timing target remains a reserved word after an assignment
+:error
+==================
+x=1 time y
+---
+
+==================
+A timing target does not turn other reserved words after assignments into command names
+:error
+==================
+time x=1 if :; then :; fi
+---
+
+==================
+A command named time cannot take an unseparated brace command as an argument
+:error
+==================
+time time { :; }
+---
+
+==================
+A timed pipeline keeps later time spellings ordinary before a brace command
+:error
+==================
+time : | time { :; }
+---
+
+==================
+A timed group cannot reinterpret a command named time as another timing keyword
+:error
+==================
+time { time { :; }; }
+---

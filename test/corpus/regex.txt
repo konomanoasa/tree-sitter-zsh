@@ -1,8 +1,51 @@
 ==================
+A dynamic range endpoint does not create a static range
+==================
+[[ x =~ [a${x}-z] ]]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_binary_expression
+                left: (word
+                  (literal))
+                (conditional_operator)
+                right: (regex_operand
+                  expression: (extended_reg_exp
+                    (ere_branch
+                      (ere_expression
+                        (one_char_or_coll_elem_ere
+                          (bracket_expression
+                            (matching_list
+                              (bracket_list
+                                (follow_list
+                                  (expression_term
+                                    (single_expression
+                                      (end_range
+                                        (collating_element_single))))
+                                  (expression_term
+                                    (regex_source_expression
+                                      (parameter_expansion
+                                        parameter: (variable_name))))
+                                  (expression_term
+                                    (regex_source_expression
+                                      (regex_source_fragment)))
+                                  (expression_term
+                                    (single_expression
+                                      (end_range
+                                        (collating_element_single)))))))))))))))))))))
+
+==================
 Quoted source is not a single repeated ERE atom
 ==================
 [[ x =~ "ab"+ ]]
 ---
+
 (program
   (list
     (sublist
@@ -21,10 +64,79 @@ Quoted source is not a single repeated ERE atom
                     (ere_dupl_symbol)))))))))))
 
 ==================
+A trailing hyphen is separate from the preceding character range
+==================
+[[ x =~ [a-z-] ]]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_binary_expression
+                left: (word
+                  (literal))
+                (conditional_operator)
+                right: (regex_operand
+                  expression: (extended_reg_exp
+                    (ere_branch
+                      (ere_expression
+                        (one_char_or_coll_elem_ere
+                          (bracket_expression
+                            (matching_list
+                              (bracket_list
+                                (follow_list
+                                  (expression_term
+                                    (range_expression
+                                      (start_range
+                                        (end_range
+                                          (collating_element_single)))
+                                      (end_range
+                                        (collating_element_single)))))))))))))))))))))
+
+==================
+Unicode ERE characters remain individual source leaves
+==================
+[[ x =~ (雪|é){2,3} ]]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_binary_expression
+                left: (word
+                  (literal))
+                (conditional_operator)
+                right: (regex_operand
+                  expression: (extended_reg_exp
+                    (ere_branch
+                      (ere_expression
+                        expression: (extended_reg_exp
+                          (ere_branch
+                            (ere_expression
+                              (one_char_or_coll_elem_ere
+                                (ordinary_character))))
+                          (ere_branch
+                            (ere_expression
+                              (one_char_or_coll_elem_ere
+                                (ordinary_character)))))
+                        (ere_dupl_symbol
+                          minimum: (duplication_count)
+                          maximum: (duplication_count))))))))))))))
+
+==================
 An explicit regex group owns repetition around a parameter expansion
 ==================
 [[ x =~ (a${part})+ ]]
 ---
+
 (program
   (list
     (sublist
@@ -51,10 +163,75 @@ An explicit regex group owns repetition around a parameter expansion
                         (ere_dupl_symbol)))))))))))))
 
 ==================
+Interval bounds and the repetition modifier belong to the repeated group
+==================
+[[ x =~ (a|b){2,3}? ]]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_binary_expression
+                left: (word
+                  (literal))
+                (conditional_operator)
+                right: (regex_operand
+                  expression: (extended_reg_exp
+                    (ere_branch
+                      (ere_expression
+                        expression: (extended_reg_exp
+                          (ere_branch
+                            (ere_expression
+                              (one_char_or_coll_elem_ere
+                                (ordinary_character))))
+                          (ere_branch
+                            (ere_expression
+                              (one_char_or_coll_elem_ere
+                                (ordinary_character)))))
+                        (ere_dupl_symbol
+                          minimum: (duplication_count)
+                          maximum: (duplication_count)
+                          modifier: (repetition_modifier))))))))))))))
+
+==================
+Empty substitutions inside a regex operand are not adjacent empty groups
+==================
+[[ x =~ =()$()a<() ]]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_binary_expression
+                left: (word
+                  (literal))
+                (conditional_operator)
+                right: (regex_operand
+                  expression: (extended_reg_exp
+                    (ere_branch
+                      (regex_source_expression
+                        (process_substitution)
+                        (command_substitution))
+                      (ere_expression
+                        (one_char_or_coll_elem_ere
+                          (ordinary_character)))
+                      (regex_source_expression
+                        (process_substitution)))))))))))))
+
+==================
 POSIX bracket classes retain their distinct payloads
 ==================
 [[ x =~ [[:alpha:]][[=a=]][[.ch.]] ]]
 ---
+
 (program
   (list
     (sublist
@@ -106,6 +283,7 @@ A leading closing bracket can begin a negated character range
 ==================
 [[ x =~ [^]-a] ]]
 ---
+
 (program
   (list
     (sublist
@@ -133,172 +311,3 @@ A leading closing bracket can begin a negated character range
                                           (collating_element_single)))
                                       (end_range
                                         (collating_element_single)))))))))))))))))))))
-
-==================
-A trailing hyphen is separate from the preceding character range
-==================
-[[ x =~ [a-z-] ]]
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (conditional_command
-              condition: (conditional_binary_expression
-                left: (word
-                  (literal))
-                (conditional_operator)
-                right: (regex_operand
-                  expression: (extended_reg_exp
-                    (ere_branch
-                      (ere_expression
-                        (one_char_or_coll_elem_ere
-                          (bracket_expression
-                            (matching_list
-                              (bracket_list
-                                (follow_list
-                                  (expression_term
-                                    (range_expression
-                                      (start_range
-                                        (end_range
-                                          (collating_element_single)))
-                                      (end_range
-                                        (collating_element_single)))))))))))))))))))))
-
-==================
-Interval bounds and the repetition modifier belong to the repeated group
-==================
-[[ x =~ (a|b){2,3}? ]]
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (conditional_command
-              condition: (conditional_binary_expression
-                left: (word
-                  (literal))
-                (conditional_operator)
-                right: (regex_operand
-                  expression: (extended_reg_exp
-                    (ere_branch
-                      (ere_expression
-                        expression: (extended_reg_exp
-                          (ere_branch
-                            (ere_expression
-                              (one_char_or_coll_elem_ere
-                                (ordinary_character))))
-                          (ere_branch
-                            (ere_expression
-                              (one_char_or_coll_elem_ere
-                                (ordinary_character)))))
-                        (ere_dupl_symbol
-                          minimum: (duplication_count)
-                          maximum: (duplication_count)
-                          modifier: (repetition_modifier))))))))))))))
-
-==================
-A dynamic range endpoint does not create a static range
-==================
-[[ x =~ [a${x}-z] ]]
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (conditional_command
-              condition: (conditional_binary_expression
-                left: (word
-                  (literal))
-                (conditional_operator)
-                right: (regex_operand
-                  expression: (extended_reg_exp
-                    (ere_branch
-                      (ere_expression
-                        (one_char_or_coll_elem_ere
-                          (bracket_expression
-                            (matching_list
-                              (bracket_list
-                                (follow_list
-                                  (expression_term
-                                    (single_expression
-                                      (end_range
-                                        (collating_element_single))))
-                                  (expression_term
-                                    (regex_source_expression
-                                      (parameter_expansion
-                                        parameter: (variable_name))))
-                                  (expression_term
-                                    (regex_source_expression
-                                      (regex_source_fragment)))
-                                  (expression_term
-                                    (single_expression
-                                      (end_range
-                                        (collating_element_single)))))))))))))))))))))
-
-==================
-Unicode ERE characters remain individual source leaves
-==================
-[[ x =~ (雪|é){2,3} ]]
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (conditional_command
-              condition: (conditional_binary_expression
-                left: (word
-                  (literal))
-                (conditional_operator)
-                right: (regex_operand
-                  expression: (extended_reg_exp
-                    (ere_branch
-                      (ere_expression
-                        expression: (extended_reg_exp
-                          (ere_branch
-                            (ere_expression
-                              (one_char_or_coll_elem_ere
-                                (ordinary_character))))
-                          (ere_branch
-                            (ere_expression
-                              (one_char_or_coll_elem_ere
-                                (ordinary_character)))))
-                        (ere_dupl_symbol
-                          minimum: (duplication_count)
-                          maximum: (duplication_count))))))))))))))
-
-==================
-Empty substitutions inside a regex operand are not adjacent empty groups
-==================
-[[ x =~ =()$()a<() ]]
----
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (complex_command
-            (conditional_command
-              condition: (conditional_binary_expression
-                left: (word
-                  (literal))
-                (conditional_operator)
-                right: (regex_operand
-                  expression: (extended_reg_exp
-                    (ere_branch
-                      (regex_source_expression
-                        (process_substitution)
-                        (command_substitution))
-                      (ere_expression
-                        (one_char_or_coll_elem_ere
-                          (ordinary_character)))
-                      (regex_source_expression
-                        (process_substitution)))))))))))))
