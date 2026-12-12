@@ -2,12 +2,69 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { grammars } from "../scripts/tree-sitter.js";
 import { createParser } from "./support/parser.js";
-import {
-  recoveryWorkloads,
-  representativeSource,
-  scaleFactors,
-  scalingWorkloads,
-} from "./support/workloads.js";
+import { representativeSource, scalingWorkloads } from "./support/workloads.js";
+
+const scaleFactors = [1, 2, 4];
+
+const recoveryWorkloads = [
+  {
+    name: "unclosed brace group bodies",
+    units: 256,
+    source: (n) => `echo BEFORE\n{\n${"echo INNER\n".repeat(n)}`,
+  },
+  {
+    name: "unclosed do loop bodies",
+    units: 256,
+    source: (n) => `echo BEFORE\nwhile :; do\n${"echo INNER\n".repeat(n)}`,
+  },
+  {
+    name: "heredoc bodies following unclosed parameter flags",
+    units: 64 * 1024,
+    source: (n) => `cat <<E\n\${(j)name}\n${"x".repeat(n)}\nE\necho AFTER\n`,
+  },
+  {
+    name: "unknown parameter flag sequences",
+    units: 1024,
+    source: (n) => `echo BEFORE\necho \${(${"?".repeat(n)})name}\necho AFTER\n`,
+  },
+  {
+    name: "unclosed flag arguments before a brace in a heredoc",
+    units: 1024,
+    source: (n) => `cat <<E\n\${(j)${"x".repeat(n)}}\nE\necho AFTER\n`,
+  },
+  {
+    name: "flag arguments with an invalid final option in a heredoc",
+    units: 1024,
+    source: (n) => `cat <<E\n\${(g:${"o".repeat(n)}x:)name}\nE\necho AFTER\n`,
+  },
+  {
+    name: "flag arguments ending in an unclosed substitution in a heredoc",
+    units: 1024,
+    source: (n) => `cat <<E\n\${(j:${"x".repeat(n)}$(\nE\necho AFTER\n`,
+  },
+  {
+    name: "unclosed substitutions following unclosed parameter flags",
+    units: 128,
+    source: (n) => `echo \${(a${"$(a".repeat(n)}\n`,
+  },
+  {
+    name: "unclosed substitutions in an array parameter operator's operand",
+    units: 64,
+    source: (n) => `echo \${x:|${"$(".repeat(n)}} NEXT\nprint AFTER\n`,
+  },
+  {
+    name: "damaged select bodies",
+    units: 512,
+    source: (n) =>
+      `echo BEFORE\nselect x in a; do ${") ; ".repeat(n)}done\necho AFTER\n`,
+  },
+  {
+    name: "case items with incomplete pipelines",
+    units: 128,
+    source: (n) =>
+      `echo BEFORE\ncase x in ${"x) echo SAME | ;; ".repeat(n)}esac\necho AFTER\n`,
+  },
+];
 
 for (const language of grammars) {
   describe(language.name, () => {

@@ -24,7 +24,6 @@ setup(
                 "src/source.h",
                 "src/tokens.h",
                 "src/tree_sitter/alloc.h",
-                "src/tree_sitter/array.h",
                 "src/tree_sitter/parser.h",
             ],
             extra_compile_args=["/std:c17", "/utf-8"]

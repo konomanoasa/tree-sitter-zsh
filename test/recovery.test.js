@@ -702,134 +702,130 @@ for (const language of grammars) {
       });
     }
 
-    for (const { name, before, removed, inserted, after } of [
+    for (const { name, before, remove, insert, after } of [
       {
         name: "a loop closer",
         before: "echo BEFORE\nwhile :; do ) ; done\necho AFTER\n",
-        removed: ") ",
-        inserted: "",
+        remove: ") ",
+        insert: "",
         after: "echo BEFORE\nwhile :; do ; done\necho AFTER\n",
       },
       {
         name: "an always body",
         before: "echo BEFORE\n{ ) ; } always { :; }\necho AFTER\n",
-        removed: ") ",
-        inserted: "",
+        remove: ") ",
+        insert: "",
         after: "echo BEFORE\n{ ; } always { :; }\necho AFTER\n",
       },
       {
         name: "a condition operand",
         before: "echo BEFORE\n[[ x == ]]\necho AFTER\n",
-        removed: "== ",
-        inserted: "== x ",
+        remove: "== ",
+        insert: "== x ",
         after: "echo BEFORE\n[[ x == x ]]\necho AFTER\n",
       },
       {
         name: "an empty condition",
         before: "echo BEFORE\n[[ ]]\necho AFTER\n",
-        removed: "[[ ",
-        inserted: "[[ x ",
+        remove: "[[ ",
+        insert: "[[ x ",
         after: "echo BEFORE\n[[ x ]]\necho AFTER\n",
       },
       {
         name: "a condition containing only a comment",
         before: "echo BEFORE\n[[ # no expression\n]]\necho AFTER\n",
-        removed: "\n]]",
-        inserted: "\nx ]]",
+        remove: "\n]]",
+        insert: "\nx ]]",
         after: "echo BEFORE\n[[ # no expression\nx ]]\necho AFTER\n",
       },
       {
         name: "a condition group",
         before: "echo BEFORE\n[[ ( x ]]\necho AFTER\n",
-        removed: "x ]]",
-        inserted: "x ) ]]",
+        remove: "x ]]",
+        insert: "x ) ]]",
         after: "echo BEFORE\n[[ ( x ) ]]\necho AFTER\n",
       },
       {
         name: "a condition inside a command substitution",
         before: 'echo BEFORE\n[[ "$( [[ ]] )" ]]\necho AFTER\n',
-        removed: "[[ ]]",
-        inserted: "[[ x ]]",
+        remove: "[[ ]]",
+        insert: "[[ x ]]",
         after: 'echo BEFORE\n[[ "$( [[ x ]] )" ]]\necho AFTER\n',
       },
       {
         name: "a condition inside a backquote substitution",
         before: "echo BEFORE\necho `[[ ]]`\necho AFTER\n",
-        removed: "[[ ]]",
-        inserted: "[[ x ]]",
+        remove: "[[ ]]",
+        insert: "[[ x ]]",
         after: "echo BEFORE\necho `[[ x ]]`\necho AFTER\n",
       },
       {
         name: "a quoted parameter",
         before: `echo BEFORE\necho "\${x!bad}"\necho AFTER\n`,
-        removed: "!bad",
-        inserted: ":-ok",
+        remove: "!bad",
+        insert: ":-ok",
         after: `echo BEFORE\necho "\${x:-ok}"\necho AFTER\n`,
       },
       {
         name: "an unknown parameter flag",
         before: `echo BEFORE\necho \${(?)name}\necho AFTER\n`,
-        removed: "?",
-        inserted: "q",
+        remove: "?",
+        insert: "q",
         after: `echo BEFORE\necho \${(q)name}\necho AFTER\n`,
       },
       {
         name: "an invalid final flag option",
         before: `echo BEFORE\necho \${(g:oox:)name}\necho AFTER\n`,
-        removed: "oox",
-        inserted: "ooc",
+        remove: "oox",
+        insert: "ooc",
         after: `echo BEFORE\necho \${(g:ooc:)name}\necho AFTER\n`,
       },
       {
         name: "an invalid flag argument containing a quoted delimiter",
         before: `echo BEFORE\necho \${(g{"x}"})name}\necho AFTER\n`,
-        removed: "g{",
-        inserted: "j{",
+        remove: "g{",
+        insert: "j{",
         after: `echo BEFORE\necho \${(j{"x}"})name}\necho AFTER\n`,
       },
       {
         name: "an unclosed flag argument inside a heredoc",
         before: `echo BEFORE\ncat <<E\n\${(j)name}\nE\necho AFTER\n`,
-        removed: "j)",
-        inserted: "j:,:)",
+        remove: "j)",
+        insert: "j:,:)",
         after: `echo BEFORE\ncat <<E\n\${(j:,:)name}\nE\necho AFTER\n`,
       },
       {
         name: "a parameter inside a tab-stripped heredoc",
         before: `echo BEFORE\ncat <<-E\n\t\${x!bad}\n\tE\necho AFTER\n`,
-        removed: "!bad",
-        inserted: ":-ok",
+        remove: "!bad",
+        insert: ":-ok",
         after: `echo BEFORE\ncat <<-E\n\t\${x:-ok}\n\tE\necho AFTER\n`,
       },
       {
         name: "a subscript inside a heredoc",
         before: `echo BEFORE\ncat <<E\n\${x[1}\nE\necho AFTER\n`,
-        removed: "[1}",
-        inserted: "[1]}",
+        remove: "[1}",
+        insert: "[1]}",
         after: `echo BEFORE\ncat <<E\n\${x[1]}\nE\necho AFTER\n`,
       },
       {
         name: "a parameter inside a nested heredoc",
         before: `echo BEFORE\ncat <<OUTER\n$(cat <<E\n\${x!bad}\nE\n)\nOUTER\necho AFTER\n`,
-        removed: "!bad",
-        inserted: ":-ok",
+        remove: "!bad",
+        insert: ":-ok",
         after: `echo BEFORE\ncat <<OUTER\n$(cat <<E\n\${x:-ok}\nE\n)\nOUTER\necho AFTER\n`,
       },
     ]) {
       test(`repairing ${name} restores the same public CST as fresh parsing`, () => {
         assert.equal(parse(before).hasError, true);
-        const byte = before.indexOf(removed);
+        const byte = before.indexOf(remove);
         assert.ok(byte >= 0);
         assert.equal(
-          before.slice(0, byte) +
-            inserted +
-            before.slice(byte + removed.length),
+          before.slice(0, byte) + insert + before.slice(byte + remove.length),
           after,
         );
         assert.equal(
-          valid(before, [
-            { byte, deleteBytes: removed.length, insert: inserted },
-          ]),
+          valid(before, [{ byte, deleteBytes: remove.length, insert }]),
           valid(after),
         );
       });

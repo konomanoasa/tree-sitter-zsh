@@ -5303,63 +5303,61 @@ for (const language of grammars) {
         ["a[$(", ")]=x\n"],
         ["cat <<$(", ")\nBODY\n"],
       ]) {
-        for (const { before, removed, inserted, after } of [
+        for (const { before, remove, insert, after } of [
           {
             before: "select x",
-            removed: "",
-            inserted: " :",
+            remove: "",
+            insert: " :",
             after: "select x :",
           },
           {
             before: "select x (a b)",
-            removed: "",
-            inserted: " :",
+            remove: "",
+            insert: " :",
             after: "select x (a b) :",
           },
           {
             before: "select x (a b)",
-            removed: " (",
-            inserted: "\n(",
+            remove: " (",
+            insert: "\n(",
             after: "select x\n(a b)",
           },
           {
             before: "select x (a b) :",
-            removed: "(a b)",
-            inserted: "in a b;",
+            remove: "(a b)",
+            insert: "in a b;",
             after: "select x in a b; :",
           },
           {
             before: "select x (a b) :",
-            removed: ":",
-            inserted: "do :; done",
+            remove: ":",
+            insert: "do :; done",
             after: "select x (a b) do :; done",
           },
           {
             before: "select x (a b)",
-            removed: "(a b)",
-            inserted: "((a + b))",
+            remove: "(a b)",
+            insert: "((a + b))",
             after: "select x ((a + b))",
           },
         ]) {
-          const byte = removed ? before.indexOf(removed) : before.length;
+          const byte = remove ? before.indexOf(remove) : before.length;
           assert.ok(byte >= 0);
           assert.equal(
-            before.slice(0, byte) +
-              inserted +
-              before.slice(byte + removed.length),
+            before.slice(0, byte) + insert + before.slice(byte + remove.length),
             after,
           );
           const source = prefix + before + suffix;
           const changed = prefix + after + suffix;
           const edit = {
             byte: prefix.length + byte,
-            deleteBytes: removed.length,
-            insert: inserted,
+            deleteBytes: remove.length,
+            insert,
           };
           const undo = {
             byte: prefix.length + byte,
-            deleteBytes: inserted.length,
-            insert: removed,
+            deleteBytes: insert.length,
+            insert: remove,
           };
           const initial = valid(source);
           assert.equal(valid(source, [edit]), valid(changed), changed);
@@ -5570,117 +5568,115 @@ for (const language of grammars) {
         ["a[$(", ")]=x\n"],
         ["cat <<$(", ")\nBODY\n"],
       ]) {
-        for (const { before, removed, inserted, after } of [
+        for (const { before, remove, insert, after } of [
           {
             before: "foreach x; end",
-            removed: ";",
-            inserted: "",
+            remove: ";",
+            insert: "",
             after: "foreach x end",
           },
           {
             before: "foreach x; ((++i)); end",
-            removed: ";",
-            inserted: "",
+            remove: ";",
+            insert: "",
             after: "foreach x ((++i)); end",
           },
           {
             before: "foreach x; if :; then :; fi; end",
-            removed: ";",
-            inserted: "",
+            remove: ";",
+            insert: "",
             after: "foreach x if :; then :; fi; end",
           },
           {
             before: "foreach x; print BODY; end",
-            removed: ";",
-            inserted: "",
+            remove: ";",
+            insert: "",
             after: "foreach x print BODY; end",
           },
           {
             before: "foreach x (a b) :; end",
-            removed: "(a b)",
-            inserted: "in a b;",
+            remove: "(a b)",
+            insert: "in a b;",
             after: "foreach x in a b; :; end",
           },
           {
             before: "foreach x (a b) { :; }",
-            removed: "(a b)",
-            inserted: "in a b;",
+            remove: "(a b)",
+            insert: "in a b;",
             after: "foreach x in a b; { :; }",
           },
           {
             before: "foreach x (a b) do :; done",
-            removed: "(a b)",
-            inserted: "in a b;",
+            remove: "(a b)",
+            insert: "in a b;",
             after: "foreach x in a b; do :; done",
           },
           {
             before: "foreach x in a b; :; end",
-            removed: " in a b",
-            inserted: "",
+            remove: " in a b",
+            insert: "",
             after: "foreach x; :; end",
           },
           {
             before: "foreach x (a b) { :; }",
-            removed: "(a b) ",
-            inserted: "",
+            remove: "(a b) ",
+            insert: "",
             after: "foreach x { :; }",
           },
           {
             before: "foreach x (a b) do :; done",
-            removed: "(a b) ",
-            inserted: "",
+            remove: "(a b) ",
+            insert: "",
             after: "foreach x do :; done",
           },
           {
             before: "foreach x # header\nin a b; :; end",
-            removed: "x # header",
-            inserted: "x; # header",
+            remove: "x # header",
+            insert: "x; # header",
             after: "foreach x; # header\nin a b; :; end",
           },
           {
             before: "foreach x (a) case x in x) :;; esac; end",
-            removed: "(a)",
-            inserted: "in a;",
+            remove: "(a)",
+            insert: "in a;",
             after: "foreach x in a; case x in x) :;; esac; end",
           },
           {
             before: "foreach x in a; :; end",
-            removed: "x in",
-            inserted: "x # name\nin",
+            remove: "x in",
+            insert: "x # name\nin",
             after: "foreach x # name\nin a; :; end",
           },
           {
             before: "foreach x in a; :; end",
-            removed: "a;",
-            inserted: "a # header\n",
+            remove: "a;",
+            insert: "a # header\n",
             after: "foreach x in a # header\n :; end",
           },
           {
             before: "foreach x in a b :; end",
-            removed: "b :",
-            inserted: "b; :",
+            remove: "b :",
+            insert: "b; :",
             after: "foreach x in a b; :; end",
           },
         ]) {
-          const byte = before.indexOf(removed);
+          const byte = before.indexOf(remove);
           assert.ok(byte >= 0);
           assert.equal(
-            before.slice(0, byte) +
-              inserted +
-              before.slice(byte + removed.length),
+            before.slice(0, byte) + insert + before.slice(byte + remove.length),
             after,
           );
           const source = prefix + before + suffix;
           const changed = prefix + after + suffix;
           const edit = {
             byte: prefix.length + byte,
-            deleteBytes: removed.length,
-            insert: inserted,
+            deleteBytes: remove.length,
+            insert,
           };
           const undo = {
             byte: prefix.length + byte,
-            deleteBytes: inserted.length,
-            insert: removed,
+            deleteBytes: insert.length,
+            insert: remove,
           };
           const initial = valid(source);
           assert.equal(valid(source, [edit]), valid(changed), changed);

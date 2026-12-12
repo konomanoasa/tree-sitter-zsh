@@ -12,7 +12,7 @@ struct RecoveryInput {
   size_t marked;
 };
 
-static void recovery_advance(TSLexer *lexer, bool skip) {
+static void mock_advance(TSLexer *lexer, bool skip) {
   (void)skip;
   struct RecoveryInput *input = (struct RecoveryInput *)lexer;
   assert(input->position < input->length);
@@ -21,12 +21,12 @@ static void recovery_advance(TSLexer *lexer, bool skip) {
     input->position == input->length ? 0 : input->source[input->position];
 }
 
-static void recovery_mark_end(TSLexer *lexer) {
+static void mock_mark_end(TSLexer *lexer) {
   struct RecoveryInput *input = (struct RecoveryInput *)lexer;
   input->marked = input->position;
 }
 
-static bool recovery_eof(const TSLexer *lexer) {
+static bool mock_eof(const TSLexer *lexer) {
   const struct RecoveryInput *input = (const struct RecoveryInput *)lexer;
   return input->position == input->length;
 }
@@ -91,9 +91,9 @@ unrecognized_recovery_source_preserves_context_and_restoration(void) {
     .lexer =
       {
         .lookahead = source[0],
-        .advance = recovery_advance,
-        .mark_end = recovery_mark_end,
-        .eof = recovery_eof,
+        .advance = mock_advance,
+        .mark_end = mock_mark_end,
+        .eof = mock_eof,
       },
     .source = source,
     .length = sizeof(source) / sizeof(*source),
@@ -146,9 +146,9 @@ decoded_recovery_source_preserves_the_real_backquote_boundary(void) {
       .lexer =
         {
           .lookahead = characters[0],
-          .advance = recovery_advance,
-          .mark_end = recovery_mark_end,
-          .eof = recovery_eof,
+          .advance = mock_advance,
+          .mark_end = mock_mark_end,
+          .eof = mock_eof,
         },
       .source = characters,
       .length = length,
@@ -242,9 +242,9 @@ static void recovery_tokens_preserve_boundaries_and_survive_restoration(void) {
       .lexer =
         {
           .lookahead = length ? characters[0] : 0,
-          .advance = recovery_advance,
-          .mark_end = recovery_mark_end,
-          .eof = recovery_eof,
+          .advance = mock_advance,
+          .mark_end = mock_mark_end,
+          .eof = mock_eof,
         },
       .source = characters,
       .length = length,
@@ -326,9 +326,9 @@ heredoc_recovery_preserves_the_end_after_flag_argument_source(void) {
       .lexer =
         {
           .lookahead = source[0],
-          .advance = recovery_advance,
-          .mark_end = recovery_mark_end,
-          .eof = recovery_eof,
+          .advance = mock_advance,
+          .mark_end = mock_mark_end,
+          .eof = mock_eof,
         },
       .source = source,
       .length = sizeof(source) / sizeof(*source),
@@ -394,9 +394,9 @@ flag_argument_text_preserves_a_valid_prefix_and_failed_suffix(void) {
       .lexer =
         {
           .lookahead = characters[0],
-          .advance = recovery_advance,
-          .mark_end = recovery_mark_end,
-          .eof = recovery_eof,
+          .advance = mock_advance,
+          .mark_end = mock_mark_end,
+          .eof = mock_eof,
         },
       .source = characters,
       .length = length,
@@ -456,9 +456,9 @@ static void condition_recovery_closes_only_after_both_source_brackets(void) {
       .lexer =
         {
           .lookahead = source[0],
-          .advance = recovery_advance,
-          .mark_end = recovery_mark_end,
-          .eof = recovery_eof,
+          .advance = mock_advance,
+          .mark_end = mock_mark_end,
+          .eof = mock_eof,
         },
       .source = source,
       .length = sizeof(source) / sizeof(*source),
@@ -725,9 +725,9 @@ static void decoded_delimiter_bytes_survive_state_restoration(void) {
       .lexer =
         {
           .lookahead = cases[i].source[0],
-          .advance = recovery_advance,
-          .mark_end = recovery_mark_end,
-          .eof = recovery_eof,
+          .advance = mock_advance,
+          .mark_end = mock_mark_end,
+          .eof = mock_eof,
         },
       .source = cases[i].source,
       .length = length,
@@ -772,9 +772,9 @@ static void logical_lookahead_restores_each_continuation_stage(void) {
       .lexer =
         {
           .lookahead = source[0],
-          .advance = recovery_advance,
-          .mark_end = recovery_mark_end,
-          .eof = recovery_eof,
+          .advance = mock_advance,
+          .mark_end = mock_mark_end,
+          .eof = mock_eof,
         },
       .source = source,
       .length = sizeof(source) / sizeof(*source),
@@ -1099,9 +1099,9 @@ static void boundary_lookahead_restores_input_after_success_and_failure(void) {
       .lexer =
         {
           .lookahead = characters[0],
-          .advance = recovery_advance,
-          .mark_end = recovery_mark_end,
-          .eof = recovery_eof,
+          .advance = mock_advance,
+          .mark_end = mock_mark_end,
+          .eof = mock_eof,
         },
       .source = characters,
       .length = length,
@@ -1143,9 +1143,9 @@ static void command_substitution_opening_keeps_lookahead_local(void) {
     .lexer =
       {
         .lookahead = source[0],
-        .advance = recovery_advance,
-        .mark_end = recovery_mark_end,
-        .eof = recovery_eof,
+        .advance = mock_advance,
+        .mark_end = mock_mark_end,
+        .eof = mock_eof,
       },
     .source = source,
     .length = sizeof(source) / sizeof(*source),
@@ -1168,9 +1168,9 @@ static void failed_state_restoration_refuses_tokens_until_the_next_one(void) {
     .lexer =
       {
         .lookahead = source[0],
-        .advance = recovery_advance,
-        .mark_end = recovery_mark_end,
-        .eof = recovery_eof,
+        .advance = mock_advance,
+        .mark_end = mock_mark_end,
+        .eof = mock_eof,
       },
     .source = source,
     .length = sizeof(source) / sizeof(*source),

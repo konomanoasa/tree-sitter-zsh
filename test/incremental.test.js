@@ -2225,47 +2225,47 @@ for (const language of grammars) {
         ['print "$(', "foreach inner; ", ')"\n'],
       ]) {
         const header = prefix + opening;
-        for (const { beforeBody, afterBody, byte, removed, inserted } of [
+        for (const { beforeBody, afterBody, byte, remove, insert } of [
           {
             beforeBody: "{ :; }",
             afterBody: "do :; done",
             byte: 0,
-            removed: "{ :; }",
-            inserted: "do :; done",
+            remove: "{ :; }",
+            insert: "do :; done",
           },
           {
             beforeBody: "{ :; }",
             afterBody: "{ :; }; end",
             byte: 6,
-            removed: "",
-            inserted: "; end",
+            remove: "",
+            insert: "; end",
           },
           {
             beforeBody: "{ :; }; end",
             afterBody: "{ :; } always { :; }; end",
             byte: 6,
-            removed: "",
-            inserted: " always { :; }",
+            remove: "",
+            insert: " always { :; }",
           },
           {
             beforeBody: "do :; done",
             afterBody: ":; end",
             byte: 0,
-            removed: "do :; done",
-            inserted: ":; end",
+            remove: "do :; done",
+            insert: ":; end",
           },
         ]) {
           const before = header + beforeBody + suffix;
           const after = header + afterBody + suffix;
           const edit = {
             byte: header.length + byte,
-            deleteBytes: removed.length,
-            insert: inserted,
+            deleteBytes: remove.length,
+            insert,
           };
           const restore = {
             byte: header.length + byte,
-            deleteBytes: inserted.length,
-            insert: removed,
+            deleteBytes: insert.length,
+            insert: remove,
           };
           assert.equal(valid(before, [edit]), valid(after));
           assert.equal(valid(after, [restore]), valid(before));
@@ -2652,26 +2652,26 @@ for (const language of grammars) {
     });
 
     test("mixed if terminator edits preserve fresh trees and repair incomplete endings", () => {
-      for (const { before, removed, inserted, after, accepted } of [
+      for (const { before, remove, insert, after, accepted } of [
         {
           before: "if false; then :; elif [[ x ]] { :; } fi\nprint AFTER\n",
-          removed: " fi",
-          inserted: ";",
+          remove: " fi",
+          insert: ";",
           after: "if false; then :; elif [[ x ]] { :; };\nprint AFTER\n",
           accepted: true,
         },
         {
           before: "if false; then :; elif [[ x ]] { :; }\nprint AFTER\n",
-          removed: "{ :; }",
-          inserted: "then :; fi",
+          remove: "{ :; }",
+          insert: "then :; fi",
           after: "if false; then :; elif [[ x ]] then :; fi\nprint AFTER\n",
           accepted: true,
         },
         {
           before:
             "if false; then :; elif [[ x ]] { :; } else { :; }\nprint AFTER\n",
-          removed: "else { :; }",
-          inserted: "else :; fi",
+          remove: "else { :; }",
+          insert: "else :; fi",
           after:
             "if false; then :; elif [[ x ]] { :; } else :; fi\nprint AFTER\n",
           accepted: true,
@@ -2679,8 +2679,8 @@ for (const language of grammars) {
         {
           before:
             "if false; then :; elif [[ x ]] { :; } else { :; }\nprint AFTER\n",
-          removed: "else { :; }",
-          inserted: "else > /dev/null { :; } fi",
+          remove: "else { :; }",
+          insert: "else > /dev/null { :; } fi",
           after:
             "if false; then :; elif [[ x ]] { :; } else > /dev/null { :; } fi\nprint AFTER\n",
           accepted: true,
@@ -2688,46 +2688,44 @@ for (const language of grammars) {
         {
           before:
             "if false; then :; elif [[ x ]] { :; } else { :; }\nprint AFTER\n",
-          removed: "else { :; }",
-          inserted: "else { :; } fi",
+          remove: "else { :; }",
+          insert: "else { :; } fi",
           after:
             "if false; then :; elif [[ x ]] { :; } else { :; } fi\nprint AFTER\n",
           accepted: false,
         },
         {
           before: "if false; then :; elif [[ x ]] { :; }\n",
-          removed: "\n",
-          inserted: "",
+          remove: "\n",
+          insert: "",
           after: "if false; then :; elif [[ x ]] { :; }",
           accepted: false,
         },
         {
           before: "if false; then :; elif [[ x ]] { :; }; print AFTER\n",
-          removed: "; print",
-          inserted: " | print",
+          remove: "; print",
+          insert: " | print",
           after: "if false; then :; elif [[ x ]] { :; } | print AFTER\n",
           accepted: false,
         },
         {
           before:
             "if :; then if false; then :; elif [[ x ]] { :; }; else :; fi\n",
-          removed: "{ :; };",
-          inserted: "{ :; } else { :; };",
+          remove: "{ :; };",
+          insert: "{ :; } else { :; };",
           after:
             "if :; then if false; then :; elif [[ x ]] { :; } else { :; }; else :; fi\n",
           accepted: true,
         },
       ]) {
-        const byte = before.indexOf(removed);
+        const byte = before.indexOf(remove);
         assert.ok(byte >= 0);
         assert.equal(
-          before.slice(0, byte) +
-            inserted +
-            before.slice(byte + removed.length),
+          before.slice(0, byte) + insert + before.slice(byte + remove.length),
           after,
         );
-        const edit = { byte, deleteBytes: removed.length, insert: inserted };
-        const undo = { byte, deleteBytes: inserted.length, insert: removed };
+        const edit = { byte, deleteBytes: remove.length, insert };
+        const undo = { byte, deleteBytes: insert.length, insert: remove };
         const original = valid(before);
         const fresh = parse(after);
         const edited = parse(before, [edit]);
@@ -3369,35 +3367,35 @@ for (const language of grammars) {
     });
 
     test("editing array assignment names and closing delimiters enters and leaves recovery", () => {
-      for (const { source, byte, removed, insert } of [
-        { source: "print $a[1+0]\n", byte: 10, removed: "", insert: " " },
+      for (const { source, byte, remove, insert } of [
+        { source: "print $a[1+0]\n", byte: 10, remove: "", insert: " " },
         {
           source: "print $a[1]\n",
           byte: 10,
-          removed: "",
+          remove: "",
           insert: "|print next",
         },
-        { source: 'print "$a[1]"\n', byte: 11, removed: "", insert: '" "' },
+        { source: 'print "$a[1]"\n', byte: 11, remove: "", insert: '" "' },
         {
           source: `print \${x:-$a[1]}after]\n`,
           byte: 15,
-          removed: "]",
+          remove: "]",
           insert: "",
         },
         {
           source: "print $x[(r)[[:alpha:]]]\n",
           byte: 23,
-          removed: "]",
+          remove: "]",
           insert: "",
         },
-        { source: "print $$(a; :)\n", byte: 13, removed: ")", insert: "" },
-        { source: "x[a]+=(v)\n", byte: 0, removed: "x", insert: "" },
+        { source: "print $$(a; :)\n", byte: 13, remove: ")", insert: "" },
+        { source: "x[a]+=(v)\n", byte: 0, remove: "x", insert: "" },
       ]) {
-        assert.equal(source.slice(byte, byte + removed.length), removed);
+        assert.equal(source.slice(byte, byte + remove.length), remove);
         const changed =
-          source.slice(0, byte) + insert + source.slice(byte + removed.length);
-        const edit = { byte, deleteBytes: removed.length, insert };
-        const undo = { byte, deleteBytes: insert.length, insert: removed };
+          source.slice(0, byte) + insert + source.slice(byte + remove.length);
+        const edit = { byte, deleteBytes: remove.length, insert };
+        const undo = { byte, deleteBytes: insert.length, insert: remove };
         const fresh = parse(changed);
         const edited = parse(source, [edit]);
         assert.ok(fresh.hasError, changed);
