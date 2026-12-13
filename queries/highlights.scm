@@ -5,7 +5,6 @@
   (dollar_single_quote_text)
   (here_document_text)
   (quoted_here_document_text)
-  (array_key_text)
   (parameter_modifier_text)
 ] @string
 
@@ -195,7 +194,8 @@
     "|"
   ] @operator)
 
-"&" @operator
+(list
+  "&" @operator)
 
 ";" @punctuation.delimiter
 
@@ -753,7 +753,7 @@
   (pattern_range_operator) @operator)
 
 (pattern_bracket_source
-  (pattern_bracket_text) @string.regexp)
+  (pattern_bracket_text) @character)
 
 (pattern_bracket_source
   (pattern_character_range_source
@@ -761,11 +761,11 @@
 
 (pattern_bracket_source
   (pattern_character_range_source
-    (pattern_bracket_text) @string.regexp))
+    (pattern_bracket_text) @character))
 
 (pattern_bracket_source
   (pattern_character_class
-    (pattern_class_delimiter) @string.regexp))
+    (pattern_class_delimiter) @punctuation.delimiter))
 
 (pattern_bracket_source
   (pattern_character_class
@@ -773,7 +773,7 @@
       (pattern_class_text) @character.special)))
 
 (pattern_numeric_range_source
-  (pattern_number) @string.regexp)
+  (pattern_number) @number)
 
 (brace_expansion
   [
