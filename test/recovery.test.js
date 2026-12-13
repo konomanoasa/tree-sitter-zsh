@@ -194,6 +194,21 @@ for (const language of grammars) {
         owner: "parameter_expansion",
       },
       {
+        name: "an empty assignment subscript",
+        body: "x[]=v\n",
+        owner: "assignment_word",
+      },
+      {
+        name: "an unclosed parenthesis in a declaration subscript",
+        body: "typeset x[(]+=v\n",
+        owner: "declaration_command",
+      },
+      {
+        name: "an unclosed pattern group inside a nested assignment subscript",
+        body: "x[(r)[(]]=v\n",
+        owner: "assignment_word",
+      },
+      {
         name: "an invalid delimited flag argument",
         body: `echo \${(g:x:)name}\n`,
         owner: "parameter_expansion",
@@ -444,6 +459,27 @@ for (const language of grammars) {
         assert.deepEqual(sourceNodes(parse(source).output, source), nodes);
       });
     }
+
+    test("an empty case pattern preserves its body and neighboring commands", () => {
+      for (const clause of [
+        "case x in ()\necho BODY\n;; y) echo OTHER;; esac",
+        "case x { y) echo OTHER;; () echo BODY }",
+      ]) {
+        const source = `echo BEFORE\n${clause}\necho AFTER\n`;
+        const parsed = parse(source);
+        assert.equal(parsed.hasError, true, source);
+        const nodes = sourceNodes(parsed.output, source);
+        assertOutsideErrors(nodes, ["BEFORE", "BODY", "OTHER", "AFTER"]);
+        const items = nodes.filter(({ type }) => type === "case_item");
+        assert.equal(items.length, 2, parsed.output);
+        assert.ok(
+          items.some(
+            ({ text }) => text.startsWith("()") && text.includes("echo BODY"),
+          ),
+          parsed.output,
+        );
+      }
+    });
 
     for (const separator of [";;", ";&", ";|"]) {
       for (const {

@@ -16,7 +16,7 @@ A suffixed parenthesized condition operand retains its pattern group inside the 
                 operand: (word
                   (pattern_group_source
                     (pattern_alternatives
-                      (pattern_alternative
+                      alternative: (pattern_alternative
                         (literal))))
                   (literal))))))))))
 
@@ -80,7 +80,7 @@ Expression groups and comparison patterns keep distinct parenthesis ownership
                 right: (conditional_pattern
                   (pattern_group_source
                     (pattern_alternatives
-                      (pattern_alternative
+                      alternative: (pattern_alternative
                         (literal)))))))))))))
 
 ==================
@@ -195,13 +195,13 @@ Closing bracket prefixes remain source in string unary pattern and regex operand
                   expression: (extended_reg_exp
                     (ere_branch
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (ordinary_character)))
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (ordinary_character)))
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (ordinary_character))))))))))))))
 
 ==================
@@ -224,7 +224,7 @@ Pattern groups and numeric ranges continue operands after closing bracket prefix
                   (literal)
                   (pattern_group_source
                     (pattern_alternatives
-                      (pattern_alternative
+                      alternative: (pattern_alternative
                         (literal)))))))))))
     (sublist
       (pipeline
@@ -237,7 +237,7 @@ Pattern groups and numeric ranges continue operands after closing bracket prefix
                   (literal)
                   (pattern_numeric_range_source
                     start: (pattern_number)
-                    (pattern_range_operator)
+                    operator: (pattern_range_operator)
                     end: (pattern_number)))))))))))
 
 ==================
@@ -473,7 +473,7 @@ x # end
                   expression: (extended_reg_exp
                     (ere_branch
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (ordinary_character)))))))
               (comment
                 (comment_text)))))))))
@@ -598,7 +598,7 @@ A numeric range after a unary operator is an operand rather than a comparison
                 operand: (word
                   (pattern_numeric_range_source
                     start: (pattern_number)
-                    (pattern_range_operator)
+                    operator: (pattern_range_operator)
                     end: (pattern_number)))))))))))
 
 ==================
@@ -623,14 +623,14 @@ Regex groups retain POSIX branches and expressions
                   expression: (extended_reg_exp
                     (ere_branch
                       (ere_expression
-                        expression: (extended_reg_exp
+                        body: (extended_reg_exp
                           (ere_branch
                             (ere_expression
-                              (one_char_or_coll_elem_ere
+                              operand: (one_char_or_coll_elem_ere
                                 (ordinary_character))))
                           (ere_branch
                             (ere_expression
-                              (one_char_or_coll_elem_ere
+                              operand: (one_char_or_coll_elem_ere
                                 (ordinary_character)))))))))))))))))
 
 ==================
@@ -678,10 +678,10 @@ print after
                     expression: (extended_reg_exp
                       (ere_branch
                         (ere_expression
-                          (one_char_or_coll_elem_ere
+                          operand: (one_char_or_coll_elem_ere
                             (ordinary_character))
-                          (ere_dupl_symbol
-                            minimum: (duplication_count)))))))
+                          quantifier: (ere_dupl_symbol
+                            count: (duplication_count)))))))
                 (conditional_operator)
                 right: (conditional_binary_expression
                   left: (word
@@ -692,7 +692,7 @@ print after
                       (ere_branch
                         (ere_expression)
                         (ere_expression
-                          (one_char_or_coll_elem_ere
+                          operand: (one_char_or_coll_elem_ere
                             (bracket_expression
                               (matching_list
                                 (bracket_list
@@ -700,11 +700,11 @@ print after
                                     (expression_term
                                       (range_expression
                                         (start_range
-                                          (end_range
+                                          start: (end_range
                                             (collating_element_single)))
-                                        (end_range
+                                        end: (end_range
                                           (collating_element_single)))))))))
-                          (ere_dupl_symbol
+                          quantifier: (ere_dupl_symbol
                             minimum: (duplication_count)
                             maximum: (duplication_count)))
                         (ere_expression)))))))))))
@@ -738,10 +738,10 @@ A regex brace pair survives an intervening parameter expansion
                   expression: (extended_reg_exp
                     (ere_branch
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (ordinary_character))
-                        (ere_dupl_symbol
-                          minimum: (regex_source_expression
+                        quantifier: (ere_dupl_symbol
+                          count: (regex_source_expression
                             (parameter_expansion
                               parameter: (variable_name))))))))))))))))
 
@@ -881,7 +881,7 @@ An unclosed opening brace remains regex operand source
                   expression: (extended_reg_exp
                     (ere_branch
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (ordinary_character)))
                       (regex_source_expression
                         (regex_source_fragment)))))))))))))
@@ -908,16 +908,16 @@ An unclosed regex group ends at a conditional operator
                     expression: (extended_reg_exp
                       (ere_branch
                         (ere_expression
-                          (one_char_or_coll_elem_ere
+                          operand: (one_char_or_coll_elem_ere
                             (ordinary_character)))
                         (regex_source_expression
                           expression: (extended_reg_exp
                             (ere_branch
                               (ere_expression
-                                (one_char_or_coll_elem_ere
+                                operand: (one_char_or_coll_elem_ere
                                   (ordinary_character)))
                               (ere_expression
-                                (one_char_or_coll_elem_ere
+                                operand: (one_char_or_coll_elem_ere
                                   (ordinary_character))))))))))
                 (conditional_operator)
                 right: (word
@@ -945,73 +945,73 @@ Regex numeric-range spellings retain ERE characters before a following condition
                     expression: (extended_reg_exp
                       (ere_branch
                         (ere_expression
-                          (one_char_or_coll_elem_ere
+                          operand: (one_char_or_coll_elem_ere
                             (ordinary_character)))
                         (ere_expression
-                          (one_char_or_coll_elem_ere
+                          operand: (one_char_or_coll_elem_ere
                             (ordinary_character)))
                         (ere_expression
-                          (one_char_or_coll_elem_ere
+                          operand: (one_char_or_coll_elem_ere
                             (ordinary_character)))
                         (ere_expression
-                          (one_char_or_coll_elem_ere
+                          operand: (one_char_or_coll_elem_ere
                             (ordinary_character)))
                         (ere_expression
-                          (one_char_or_coll_elem_ere
+                          operand: (one_char_or_coll_elem_ere
                             (ordinary_character)))
                         (ere_expression
-                          expression: (extended_reg_exp
+                          body: (extended_reg_exp
                             (ere_branch
                               (ere_expression
-                                (one_char_or_coll_elem_ere
+                                operand: (one_char_or_coll_elem_ere
                                   (ordinary_character)))
                               (ere_expression
-                                (one_char_or_coll_elem_ere
+                                operand: (one_char_or_coll_elem_ere
                                   (ordinary_character)))
                               (ere_expression
-                                (one_char_or_coll_elem_ere
+                                operand: (one_char_or_coll_elem_ere
                                   (ordinary_character)))
                               (ere_expression
-                                (one_char_or_coll_elem_ere
+                                operand: (one_char_or_coll_elem_ere
                                   (ordinary_character)))
                               (ere_expression
-                                (one_char_or_coll_elem_ere
+                                operand: (one_char_or_coll_elem_ere
                                   (ordinary_character)))
                               (ere_expression
-                                (one_char_or_coll_elem_ere
+                                operand: (one_char_or_coll_elem_ere
                                   (ordinary_character)))
                               (ere_expression
-                                (one_char_or_coll_elem_ere
+                                operand: (one_char_or_coll_elem_ere
                                   (ordinary_character)))
                               (ere_expression
-                                (one_char_or_coll_elem_ere
+                                operand: (one_char_or_coll_elem_ere
                                   (ordinary_character)))
                               (ere_expression
-                                (one_char_or_coll_elem_ere
+                                operand: (one_char_or_coll_elem_ere
                                   (ordinary_character))))))
                         (ere_expression
-                          (one_char_or_coll_elem_ere
+                          operand: (one_char_or_coll_elem_ere
                             (ordinary_character)))
                         (ere_expression
-                          (one_char_or_coll_elem_ere
+                          operand: (one_char_or_coll_elem_ere
                             (ordinary_character)))
                         (ere_expression
-                          (one_char_or_coll_elem_ere
+                          operand: (one_char_or_coll_elem_ere
                             (ordinary_character)))
                         (ere_expression
-                          (one_char_or_coll_elem_ere
+                          operand: (one_char_or_coll_elem_ere
                             (ordinary_character)))
                         (ere_expression
-                          (one_char_or_coll_elem_ere
+                          operand: (one_char_or_coll_elem_ere
                             (ordinary_character)))
                         (ere_expression
-                          (one_char_or_coll_elem_ere
+                          operand: (one_char_or_coll_elem_ere
                             (ordinary_character)))
                         (ere_expression
-                          (one_char_or_coll_elem_ere
+                          operand: (one_char_or_coll_elem_ere
                             (ordinary_character)))
                         (ere_expression
-                          (one_char_or_coll_elem_ere
+                          operand: (one_char_or_coll_elem_ere
                             (ordinary_character)))))))
                 (conditional_operator)
                 right: (word
@@ -1082,12 +1082,12 @@ Regex braces and parentheses survive an intervening process substitution
                   expression: (extended_reg_exp
                     (ere_branch
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (ordinary_character)))
                       (regex_source_expression
                         (regex_source_fragment)
                         (ere_expression
-                          expression: (regex_source_expression
+                          body: (regex_source_expression
                             (process_substitution
                               body: (list
                                 (sublist
@@ -1097,19 +1097,19 @@ Regex braces and parentheses survive an intervening process substitution
                                         name: (word
                                           (literal)))))))))))
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (ordinary_character)))
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (ordinary_character)))
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (ordinary_character)))
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (ordinary_character)))
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (ordinary_character))))))))))))))
 
 ==================
@@ -1133,28 +1133,28 @@ A noninitial equals retains ERE groups instead of process substitution
                   expression: (extended_reg_exp
                     (ere_branch
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (ordinary_character)))
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (ordinary_character)))
                       (ere_expression
-                        expression: (extended_reg_exp
+                        body: (extended_reg_exp
                           (ere_branch
                             (ere_expression
-                              (one_char_or_coll_elem_ere
+                              operand: (one_char_or_coll_elem_ere
                                 (ordinary_character))))))
                       (ere_expression
-                        expression: (extended_reg_exp
+                        body: (extended_reg_exp
                           (ere_branch
                             (ere_expression
-                              (one_char_or_coll_elem_ere
+                              operand: (one_char_or_coll_elem_ere
                                 (ordinary_character)))
                             (ere_expression
-                              expression: (extended_reg_exp
+                              body: (extended_reg_exp
                                 (ere_branch
                                   (ere_expression
-                                    (one_char_or_coll_elem_ere
+                                    operand: (one_char_or_coll_elem_ere
                                       (ordinary_character))))))))))))))))))))
 
 ==================
@@ -1178,10 +1178,10 @@ A regex parenthesis protects an unmatched closing brace
                   expression: (extended_reg_exp
                     (ere_branch
                       (ere_expression
-                        expression: (extended_reg_exp
+                        body: (extended_reg_exp
                           (ere_branch
                             (ere_expression
-                              (one_char_or_coll_elem_ere
+                              operand: (one_char_or_coll_elem_ere
                                 (ordinary_character)))))))))))))))))
 
 ==================
@@ -1257,7 +1257,7 @@ Leading parenthesized unary operands retain word candidates despite native rejec
                 operand: (word
                   (pattern_group_source
                     (pattern_alternatives
-                      (pattern_alternative
+                      alternative: (pattern_alternative
                         (literal)))))))))))))
 
 ==================
@@ -1281,7 +1281,7 @@ String ordering comparisons retain leading parenthesized word operands
                 right: (word
                   (pattern_group_source
                     (pattern_alternatives
-                      (pattern_alternative
+                      alternative: (pattern_alternative
                         (literal)))))))))))
     (sublist
       (pipeline
@@ -1295,7 +1295,7 @@ String ordering comparisons retain leading parenthesized word operands
                 right: (word
                   (pattern_group_source
                     (pattern_alternatives
-                      (pattern_alternative
+                      alternative: (pattern_alternative
                         (literal)))))))))))))
 
 ==================
@@ -1318,7 +1318,7 @@ Empty quotes and literal prefixes remain before condition operand candidates
                   (double_quoted)
                   (pattern_group_source
                     (pattern_alternatives
-                      (pattern_alternative
+                      alternative: (pattern_alternative
                         (literal)))))))))))
     (sublist
       (pipeline
@@ -1333,7 +1333,7 @@ Empty quotes and literal prefixes remain before condition operand candidates
                   (literal)
                   (pattern_group_source
                     (pattern_alternatives
-                      (pattern_alternative
+                      alternative: (pattern_alternative
                         (literal)))))))))))))
 
 ==================

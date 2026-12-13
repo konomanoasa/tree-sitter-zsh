@@ -24,7 +24,6 @@ enum SourceStageKind {
 };
 
 struct SourceOrigin {
-  /* Advance ordinals can be negative after resuming. */
   int64_t start;
   int64_t end;
   int64_t character;

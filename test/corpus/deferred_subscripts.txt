@@ -604,10 +604,10 @@ print $x[(r)(b|c)] $x[(r)<1-2>]
                       candidate: (subscript_pattern_candidate
                         (pattern_candidate_group_source
                           (pattern_candidate_alternatives
-                            (pattern_candidate_alternative
+                            alternative: (pattern_candidate_alternative
                               (pattern_candidate_text))
                             (pattern_candidate_alternation)
-                            (pattern_candidate_alternative
+                            alternative: (pattern_candidate_alternative
                               (pattern_candidate_text))))))))))
             argument: (word
               (parameter_expansion
@@ -621,7 +621,7 @@ print $x[(r)(b|c)] $x[(r)<1-2>]
                       candidate: (subscript_pattern_candidate
                         (pattern_candidate_numeric_range_source
                           start: (pattern_candidate_number)
-                          (pattern_candidate_range_operator)
+                          operator: (pattern_candidate_range_operator)
                           end: (pattern_candidate_number))))))))))))))
 
 ==================
@@ -652,10 +652,10 @@ print "$x[(r)a(b|c)]"; (( x[(r)a(b|c)] ))
                           (pattern_candidate_text)
                           (pattern_candidate_group_source
                             (pattern_candidate_alternatives
-                              (pattern_candidate_alternative
+                              alternative: (pattern_candidate_alternative
                                 (pattern_candidate_text))
                               (pattern_candidate_alternation)
-                              (pattern_candidate_alternative
+                              alternative: (pattern_candidate_alternative
                                 (pattern_candidate_text)))))))))))))))
     (sublist
       (pipeline
@@ -674,10 +674,10 @@ print "$x[(r)a(b|c)]"; (( x[(r)a(b|c)] ))
                         (pattern_candidate_text)
                         (pattern_candidate_group_source
                           (pattern_candidate_alternatives
-                            (pattern_candidate_alternative
+                            alternative: (pattern_candidate_alternative
                               (pattern_candidate_text))
                             (pattern_candidate_alternation)
-                            (pattern_candidate_alternative
+                            alternative: (pattern_candidate_alternative
                               (pattern_candidate_text))))))))))))))))
 
 ==================

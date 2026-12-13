@@ -109,10 +109,10 @@ Braced source after a process ID owns its whitespace and keeps nested expansions
                 parameter: (special_parameter))
               (braced_word_source
                 (brace_expansion
-                  (brace_alternative
+                  alternative: (brace_alternative
                     (literal))
                   (brace_separator)
-                  (brace_alternative
+                  alternative: (brace_alternative
                     (literal)))))
             argument: (word
               (double_quoted
@@ -628,10 +628,10 @@ print $~{ $~{x} $={a,b}
                 parameter: (parameter_source
                   (parameter_prefix_operator)))
               (brace_expansion
-                (brace_alternative
+                alternative: (brace_alternative
                   (literal))
                 (brace_separator)
-                (brace_alternative
+                alternative: (brace_alternative
                   (literal))))))))))
 
 ==================
@@ -657,10 +657,10 @@ print $+ $+{x} $+{a,b}
             argument: (word
               (literal)
               (brace_expansion
-                (brace_alternative
+                alternative: (brace_alternative
                   (literal))
                 (brace_separator)
-                (brace_alternative
+                alternative: (brace_alternative
                   (literal))))))))))
 
 ==================

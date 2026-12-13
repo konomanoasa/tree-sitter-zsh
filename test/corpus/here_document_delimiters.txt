@@ -584,7 +584,7 @@ print after
                               (case_item
                                 (pattern_list
                                   (pattern_alternatives
-                                    (pattern_alternative
+                                    alternative: (pattern_alternative
                                       (here_end_text))))
                                 body: (list
                                   (sublist
@@ -885,7 +885,7 @@ print AFTER
                                             (case_item
                                               (pattern_list
                                                 (pattern_alternatives
-                                                  (pattern_alternative
+                                                  alternative: (pattern_alternative
                                                     (here_end_text))))
                                               body: (list
                                                 (sublist
@@ -968,7 +968,7 @@ print AFTER
                                             (case_item
                                               (pattern_list
                                                 (pattern_alternatives
-                                                  (pattern_alternative
+                                                  alternative: (pattern_alternative
                                                     (here_end_text))))
                                               body: (list
                                                 (sublist
@@ -1103,7 +1103,7 @@ print AFTER
                                             (case_item
                                               (pattern_list
                                                 (pattern_alternatives
-                                                  (pattern_alternative
+                                                  alternative: (pattern_alternative
                                                     (here_end_text))))
                                               body: (list
                                                 (sublist

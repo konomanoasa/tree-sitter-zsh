@@ -18,15 +18,15 @@ print a# ^(a|b) (#i)a *(#q.) *(a~b)
               (literal)
               (pattern_group_source
                 (pattern_alternatives
-                  (pattern_alternative
+                  alternative: (pattern_alternative
                     (literal))
                   (pattern_alternation)
-                  (pattern_alternative
+                  alternative: (pattern_alternative
                     (literal)))))
             argument: (word
               (pattern_group_source
                 (pattern_alternatives
-                  (pattern_alternative
+                  alternative: (pattern_alternative
                     (literal))))
               (literal))
             argument: (word
@@ -154,22 +154,22 @@ print ${(*)x/?#[a-z]##<1-3>#(ab|cd)#/_}
                       operand: (pattern_bracket_source
                         (pattern_character_range_source
                           start: (pattern_bracket_text)
-                          (pattern_range_operator)
+                          operator: (pattern_range_operator)
                           end: (pattern_bracket_text)))
                       operator: (pattern_operator))
                     (extended_pattern
                       operand: (pattern_numeric_range_source
                         start: (pattern_number)
-                        (pattern_range_operator)
+                        operator: (pattern_range_operator)
                         end: (pattern_number))
                       operator: (pattern_operator))
                     (extended_pattern
                       operand: (pattern_group_source
                         (pattern_alternatives
-                          (pattern_alternative
+                          alternative: (pattern_alternative
                             (literal))
                           (pattern_alternation)
-                          (pattern_alternative
+                          alternative: (pattern_alternative
                             (literal))))
                       operator: (pattern_operator)))
                   (parameter_replacement_separator)
@@ -232,10 +232,10 @@ print ${(*)x/foo~((^bar))/_}
                       right: (pattern_sequence
                         (pattern_group_source
                           (pattern_alternatives
-                            (pattern_alternative
+                            alternative: (pattern_alternative
                               (pattern_group_source
                                 (pattern_alternatives
-                                  (pattern_alternative
+                                  alternative: (pattern_alternative
                                     (extended_pattern
                                       operator: (pattern_operator)
                                       operand: (pattern_sequence
@@ -313,12 +313,12 @@ print ${(*)x/{a#,b#}/_}
                   (parameter_replacement_operator)
                   pattern: (parameter_pattern
                     (brace_expansion
-                      (brace_alternative
+                      alternative: (brace_alternative
                         (extended_pattern
                           operand: (literal)
                           operator: (pattern_operator)))
                       (brace_separator)
-                      (brace_alternative
+                      alternative: (brace_alternative
                         (extended_pattern
                           operand: (literal)
                           operator: (pattern_operator)))))

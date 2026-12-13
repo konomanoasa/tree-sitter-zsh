@@ -113,6 +113,113 @@ print *(e:'true':)
                       (glob_argument_delimiter))))))))))))
 
 ==================
+A qualifier argument closes only after the unbraced modifier and its control
+==================
+print *(e:$x:F:2:h:p)
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (pattern_star_source)
+              (glob_qualifier
+                (glob_qualifier_list
+                  (glob_flag
+                    name: (glob_flag_name)
+                    argument: (glob_argument
+                      (glob_argument_delimiter)
+                      (glob_argument_source
+                        (parameter_expansion
+                          parameter: (variable_name)
+                          (parameter_suffix_source
+                            (parameter_modifier
+                              (modifier_prefix)
+                              (modifier_control
+                                name: (modifier_name)
+                                argument: (flag_argument
+                                  (flag_argument_delimiter)
+                                  (flag_argument_source
+                                    (flag_argument_text))
+                                  (flag_argument_delimiter)))
+                              name: (modifier_name)))))
+                      (glob_argument_delimiter)))
+                  (glob_flag
+                    name: (glob_flag_name)))))))))))
+
+==================
+An unbraced substitution owns its separators even when the qualifier argument lacks a closing delimiter
+==================
+print *(e/$x:s/a/b/) *(e/$x:s/a/b//)
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (pattern_star_source)
+              (glob_qualifier
+                (glob_qualifier_list
+                  (glob_flag
+                    name: (glob_flag_name)
+                    argument: (glob_argument
+                      (glob_argument_delimiter)
+                      (glob_argument_source
+                        (parameter_expansion
+                          parameter: (variable_name)
+                          (parameter_suffix_source
+                            (parameter_modifier
+                              (modifier_prefix)
+                              name: (modifier_name)
+                              (modifier_separator)
+                              pattern: (parameter_modifier_source
+                                (parameter_modifier_text))
+                              (modifier_separator)
+                              replacement: (parameter_modifier_source
+                                (parameter_modifier_text))
+                              (modifier_separator))))))))))
+            argument: (word
+              (pattern_star_source)
+              (glob_qualifier
+                (glob_qualifier_list
+                  (glob_flag
+                    name: (glob_flag_name)
+                    argument: (glob_argument
+                      (glob_argument_delimiter)
+                      (glob_argument_source
+                        (parameter_expansion
+                          parameter: (variable_name)
+                          (parameter_suffix_source
+                            (parameter_modifier
+                              (modifier_prefix)
+                              name: (modifier_name)
+                              (modifier_separator)
+                              pattern: (parameter_modifier_source
+                                (parameter_modifier_text))
+                              (modifier_separator)
+                              replacement: (parameter_modifier_source
+                                (parameter_modifier_text))
+                              (modifier_separator)))))
+                      (glob_argument_delimiter))))))))))))
+
+==================
+A qualifier argument delimiter cannot hide an incomplete unbraced substitution
+:error
+==================
+print *(e:$x:s)
+---
+
+==================
 A glob modifier retains a source count
 ==================
 print *(:h2)
@@ -191,11 +298,11 @@ print *(e(ls)) *(e{ls}) *(e[ls])
               (pattern_star_source)
               (pattern_group_source
                 (pattern_alternatives
-                  (pattern_alternative
+                  alternative: (pattern_alternative
                     (literal)
                     (pattern_group_source
                       (pattern_alternatives
-                        (pattern_alternative
+                        alternative: (pattern_alternative
                           (literal))))))))
             argument: (word
               (pattern_star_source)

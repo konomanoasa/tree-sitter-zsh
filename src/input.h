@@ -290,7 +290,7 @@ static inline void logical_clear(struct LogicalLexer *input) {
   source_cursor_clear(&input->cursor);
 }
 
-// Probe entry at `(` clears pending backslashes and line-start state.
+// At probe entry, has_pending and at_line_start are clear.
 static inline uint8_t stage_composition(const struct SourceStage *stage) {
   return (uint8_t)((unsigned)stage->kind << 2 |
     (unsigned)stage->disabled << 1 |

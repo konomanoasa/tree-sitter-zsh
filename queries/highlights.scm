@@ -26,12 +26,23 @@
 
 [
   (class_name)
-  (collating_element_single)
   (collating_element_multi)
   (meta_character)
 ] @character.special
 
+(end_range
+  (collating_element_single) @string.regexp)
+
+(collating_symbol
+  (collating_element_single) @character.special)
+
+(equivalence_class
+  (collating_element_single) @character.special)
+
 (extended_reg_exp
+  "|" @operator)
+
+(regex_source_expression
   "|" @operator)
 
 (ere_expression
@@ -312,7 +323,7 @@
 
 (arithmetic_number
   [
-    (literal_prefix)
+    (base_prefix)
     (number_digits)
     (significand)
     (exponent_marker)

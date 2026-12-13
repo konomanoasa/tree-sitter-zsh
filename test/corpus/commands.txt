@@ -88,6 +88,20 @@ Standalone semicolons form a list without synthetic commands
   (list))
 
 ==================
+Two semicolons separated by a continuation remain distinct list separators
+:cst
+==================
+;\
+;
+---
+
+0:0 - 1:1   program
+0:0 - 1:1     list
+0:0 - 0:1       ";"
+0:1 - 0:2       line_continuation `\\`
+1:0 - 1:1       ";"
+
+==================
 Command substitution retains standalone semicolons in its body
 ==================
 print "$(; ;)"

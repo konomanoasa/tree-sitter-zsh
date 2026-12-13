@@ -179,13 +179,13 @@ print ((($x:s)a)b) {{{$x:s}a}b}
             argument: (word
               (pattern_group_source
                 (pattern_alternatives
-                  (pattern_alternative
+                  alternative: (pattern_alternative
                     (pattern_group_source
                       (pattern_alternatives
-                        (pattern_alternative
+                        alternative: (pattern_alternative
                           (pattern_group_source
                             (pattern_alternatives
-                              (pattern_alternative
+                              alternative: (pattern_alternative
                                 (parameter_expansion
                                   parameter: (variable_name)
                                   (parameter_suffix_source
@@ -272,7 +272,7 @@ print ${x:s/(x()a)/b/}
                   pattern: (parameter_word
                     (pattern_group_source
                       (pattern_alternatives
-                        (pattern_alternative
+                        alternative: (pattern_alternative
                           (literal)
                           (pattern_group_source)
                           (literal)))))

@@ -18,11 +18,11 @@ case x in {a|b}) :;; esac
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (brace_expansion
                         (literal)))
                     (pattern_alternation)
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal)
                       (brace_closing_source))))
                 body: (list
@@ -54,12 +54,12 @@ case x { {a,b}) ;; }
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (brace_expansion
-                        (brace_alternative
+                        alternative: (brace_alternative
                           (literal))
                         (brace_separator)
-                        (brace_alternative
+                        alternative: (brace_alternative
                           (literal))))))
                 (case_break)))))))))
 
@@ -84,7 +84,7 @@ case x in x) ;;; esac
 0:10 - 0:15                 case_item
 0:10 - 0:12                   pattern_list
 0:10 - 0:11                     pattern_alternatives
-0:10 - 0:11                       pattern_alternative
+0:10 - 0:11                       alternative: pattern_alternative
 0:10 - 0:11                         literal `x`
 0:11 - 0:12                     ")"
 0:13 - 0:15                   case_break `;;`
@@ -110,19 +110,19 @@ case x { x) ;&; y) ;|; z) ;;; }
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 (case_fallthrough))
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 (case_continue))
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 (case_break)))))))))
 
@@ -146,7 +146,7 @@ case x in x) ; ;; esac
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 body: (list)
                 (case_break))
@@ -172,10 +172,10 @@ case x in a|x) print yes;; esac
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))
                     (pattern_alternation)
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 body: (list
                   (sublist
@@ -210,7 +210,7 @@ case 'a b' in (a b) ;; esac
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 (case_break))
               (esac_keyword))))))))
@@ -234,19 +234,19 @@ case x { a) ;& b) ;| c) ;; }
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 (case_fallthrough))
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 (case_continue))
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 (case_break)))))))))
 
@@ -269,22 +269,22 @@ case a { (a)) ;; !) ;; [[ ) ;; }
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (pattern_group_source
                         (pattern_alternatives
-                          (pattern_alternative
+                          alternative: (pattern_alternative
                             (literal)))))))
                 (case_break))
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 (case_break))
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 (case_break)))))))))
 
@@ -308,7 +308,7 @@ case x in <(print x)) :;; esac
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (process_substitution
                         body: (list
                           (sublist
@@ -353,7 +353,7 @@ esac
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 body: (list
                   (sublist
@@ -387,7 +387,7 @@ case x in }a) :;; esac
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 body: (list
                   (sublist
@@ -457,7 +457,7 @@ x) :;; esac
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 body: (list
                   (sublist
@@ -489,7 +489,7 @@ x) :;; }
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 body: (list
                   (sublist
@@ -520,7 +520,7 @@ case x in x) :;& y) :;| z) :;; }
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 body: (list
                   (sublist
@@ -533,7 +533,7 @@ case x in x) :;& y) :;| z) :;; }
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 body: (list
                   (sublist
@@ -546,7 +546,7 @@ case x in x) :;& y) :;| z) :;; }
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 body: (list
                   (sublist
@@ -576,7 +576,7 @@ case x { x) :;; y) :;& z) :;| esac
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 body: (list
                   (sublist
@@ -589,7 +589,7 @@ case x { x) :;; y) :;& z) :;| esac
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 body: (list
                   (sublist
@@ -602,7 +602,7 @@ case x { x) :;; y) :;& z) :;| esac
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 body: (list
                   (sublist
@@ -633,20 +633,20 @@ case x { (esac) ;; "esac") ;; esacx) ;; esac
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 (case_break))
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (double_quoted
                         (double_quote_text)))))
                 (case_break))
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 (case_break))
               (esac_keyword))))))))
@@ -671,7 +671,7 @@ case x in a()) :;; esac
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal)
                       (pattern_group_source))))
                 body: (list
@@ -681,6 +681,80 @@ case x in a()) :;; esac
                         (simple_command
                           name: (word
                             (literal)))))))
+                (case_break))
+              (esac_keyword))))))))
+
+==================
+An empty group stays inside its enclosing case pattern group
+:cst
+==================
+case x in *(()x)) :;; esac
+---
+
+0:0  - 0:26   program
+0:0  - 0:26     list
+0:0  - 0:26       sublist
+0:0  - 0:26         pipeline
+0:0  - 0:26           command
+0:0  - 0:26             complex_command
+0:0  - 0:26               case_clause
+0:0  - 0:4                  case_keyword `case`
+0:5  - 0:6                  word: word
+0:5  - 0:6                    literal `x`
+0:7  - 0:9                  in_keyword `in`
+0:10 - 0:21                 case_item
+0:10 - 0:17                   pattern_list
+0:10 - 0:16                     pattern_alternatives
+0:10 - 0:16                       alternative: pattern_alternative
+0:10 - 0:11                         pattern_star_source `*`
+0:11 - 0:16                         pattern_group_source
+0:11 - 0:12                           "("
+0:12 - 0:15                           pattern_alternatives
+0:12 - 0:15                             alternative: pattern_alternative
+0:12 - 0:14                               pattern_group_source
+0:12 - 0:13                                 "("
+0:13 - 0:14                                 ")"
+0:14 - 0:15                               literal `x`
+0:15 - 0:16                           ")"
+0:16 - 0:17                     ")"
+0:18 - 0:19                   body: list
+0:18 - 0:19                     sublist
+0:18 - 0:19                       pipeline
+0:18 - 0:19                         command
+0:18 - 0:19                           simple_command
+0:18 - 0:19                             name: word
+0:18 - 0:19                               literal `:`
+0:19 - 0:21                   case_break `;;`
+0:22 - 0:26                 esac_keyword `esac`
+
+==================
+Empty case pattern groups preserve surrounding braces and brackets
+==================
+case x in {(),[()]}) ;; esac
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (case_clause
+              (case_keyword)
+              word: (word
+                (literal))
+              (in_keyword)
+              (case_item
+                (pattern_list
+                  (pattern_alternatives
+                    alternative: (pattern_alternative
+                      (brace_expansion
+                        alternative: (brace_alternative
+                          (pattern_group_source))
+                        (brace_separator)
+                        alternative: (brace_alternative
+                          (pattern_bracket_source
+                            (pattern_group_source)))))))
                 (case_break))
               (esac_keyword))))))))
 
@@ -703,7 +777,7 @@ case x { x) print yes }
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 body: (list
                   (sublist
@@ -735,13 +809,13 @@ case a in (a|b)) print yes;; esac
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (pattern_group_source
                         (pattern_alternatives
-                          (pattern_alternative
+                          alternative: (pattern_alternative
                             (literal))
                           (pattern_alternation)
-                          (pattern_alternative
+                          alternative: (pattern_alternative
                             (literal)))))))
                 body: (list
                   (sublist
@@ -815,7 +889,7 @@ case x in x) case y { y) :;; esac;; }
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 body: (list
                   (sublist
@@ -829,7 +903,7 @@ case x in x) case y { y) :;; esac;; }
                             (case_item
                               (pattern_list
                                 (pattern_alternatives
-                                  (pattern_alternative
+                                  alternative: (pattern_alternative
                                     (literal))))
                               body: (list
                                 (sublist
@@ -862,7 +936,7 @@ case x in x) :; esac
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 body: (list
                   (sublist
@@ -872,6 +946,20 @@ case x in x) :; esac
                           name: (word
                             (literal))))))))
               (esac_keyword))))))))
+
+==================
+Adjacent item parentheses cannot supply a case pattern
+:error
+==================
+case x in () :;; esac
+---
+
+==================
+A brace case cannot omit the pattern of a bodyless item
+:error
+==================
+case x { () }
+---
 
 ==================
 Consecutive case breaks cannot supply an item without a pattern

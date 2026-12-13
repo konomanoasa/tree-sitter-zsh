@@ -186,7 +186,7 @@ print $((1\[2]))
                   (arithmetic_number)
                   (arithmetic_source_fragment)
                   (arithmetic_number
-                    prefix: (literal_prefix)))))))))))
+                    prefix: (base_prefix)))))))))))
 
 ==================
 Explicit groups in unresolved arithmetic function arguments remain candidates
@@ -728,7 +728,7 @@ Layout ends an unbraced reference inside arithmetic source
                 (parameter_expansion
                   parameter: (variable_name))
                 (arithmetic_number
-                  prefix: (literal_prefix))
+                  prefix: (base_prefix))
                 (arithmetic_operator)
                 (parameter_expansion
                   parameter: (parameter_source
@@ -1027,11 +1027,11 @@ print $((1_000 + .5_0e+2 + 16#ff + [2]101))
                           (number_digits)))
                       operator: (arithmetic_operator)
                       right: (arithmetic_number
-                        prefix: (literal_prefix)
+                        prefix: (base_prefix)
                         (number_digits)))
                     operator: (arithmetic_operator)
                     right: (arithmetic_number
-                      prefix: (literal_prefix)
+                      prefix: (base_prefix)
                       (number_digits))))))))))))
 
 ==================
@@ -1061,29 +1061,29 @@ Arithmetic numbers expose radix prefixes and decimal exponents
                               (arithmetic_binary_expression
                                 (arithmetic_binary_expression
                                   (arithmetic_number
-                                    (literal_prefix)
+                                    (base_prefix)
                                     (number_digits))
                                   (arithmetic_operator)
                                   (arithmetic_number
-                                    (literal_prefix)
+                                    (base_prefix)
                                     (number_digits)))
                                 (arithmetic_operator)
                                 (arithmetic_number))
                               (arithmetic_operator)
                               (arithmetic_number
-                                (literal_prefix)
+                                (base_prefix)
                                 (number_digits)))
                             (arithmetic_operator)
                             (arithmetic_number
-                              (literal_prefix)
+                              (base_prefix)
                               (number_digits)))
                           (arithmetic_operator)
                           (arithmetic_number
-                            (literal_prefix)
+                            (base_prefix)
                             (number_digits)))
                         (arithmetic_operator)
                         (arithmetic_number
-                          (literal_prefix)
+                          (base_prefix)
                           (number_digits)))
                       (arithmetic_operator)
                       (arithmetic_number

@@ -66,6 +66,33 @@ select 1 (a) :
                         (literal)))))))))))))
 
 ==================
+A continuation separates a numeric for name from its redirection-only body
+:cst
+==================
+for 1\
+>f
+---
+
+0:0 - 1:2   program
+0:0 - 1:2     list
+0:0 - 1:2       sublist
+0:0 - 1:2         pipeline
+0:0 - 1:2           command
+0:0 - 1:2             complex_command
+0:0 - 1:2               for_clause
+0:0 - 0:3                 for_keyword `for`
+0:4 - 0:5                 name: name `1`
+0:5 - 0:6                 line_continuation `\\`
+1:0 - 1:2                 body: sublist
+1:0 - 1:2                   pipeline
+1:0 - 1:2                     command
+1:0 - 1:2                       simple_command
+1:0 - 1:2                         io_file
+1:0 - 1:1                           redirect_operator `>`
+1:1 - 1:2                           filename: word
+1:1 - 1:2                             literal `f`
+
+==================
 A comment and newline before in remain part of the select header
 ==================
 select x # variable
@@ -3125,7 +3152,7 @@ case x in x) while false;; esac
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 body: (list
                   (sublist

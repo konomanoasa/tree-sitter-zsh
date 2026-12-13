@@ -218,7 +218,7 @@ if : | case x in x) :;; esac :
                             (case_item
                               (pattern_list
                                 (pattern_alternatives
-                                  (pattern_alternative
+                                  alternative: (pattern_alternative
                                     (literal))))
                               body: (list
                                 (sublist
@@ -614,7 +614,7 @@ A word-final brace followed by a numeric range remains one argument
                           (literal)
                           (pattern_numeric_range_source
                             start: (pattern_number)
-                            (pattern_range_operator)
+                            operator: (pattern_range_operator)
                             end: (pattern_number)))))))))))))))
 
 ==================
@@ -677,7 +677,7 @@ if time case x in x) :;; esac :
                                     (case_item
                                       (pattern_list
                                         (pattern_alternatives
-                                          (pattern_alternative
+                                          alternative: (pattern_alternative
                                             (literal))))
                                       body: (list
                                         (sublist

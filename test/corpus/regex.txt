@@ -19,7 +19,7 @@ A dynamic range endpoint does not create a static range
                   expression: (extended_reg_exp
                     (ere_branch
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (bracket_expression
                             (matching_list
                               (bracket_list
@@ -84,7 +84,7 @@ A trailing hyphen is separate from the preceding character range
                   expression: (extended_reg_exp
                     (ere_branch
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (bracket_expression
                             (matching_list
                               (bracket_list
@@ -92,9 +92,9 @@ A trailing hyphen is separate from the preceding character range
                                   (expression_term
                                     (range_expression
                                       (start_range
-                                        (end_range
+                                        start: (end_range
                                           (collating_element_single)))
-                                      (end_range
+                                      end: (end_range
                                         (collating_element_single)))))))))))))))))))))
 
 ==================
@@ -118,16 +118,16 @@ Unicode ERE characters remain individual source leaves
                   expression: (extended_reg_exp
                     (ere_branch
                       (ere_expression
-                        expression: (extended_reg_exp
+                        body: (extended_reg_exp
                           (ere_branch
                             (ere_expression
-                              (one_char_or_coll_elem_ere
+                              operand: (one_char_or_coll_elem_ere
                                 (ordinary_character))))
                           (ere_branch
                             (ere_expression
-                              (one_char_or_coll_elem_ere
+                              operand: (one_char_or_coll_elem_ere
                                 (ordinary_character)))))
-                        (ere_dupl_symbol
+                        quantifier: (ere_dupl_symbol
                           minimum: (duplication_count)
                           maximum: (duplication_count))))))))))))))
 
@@ -152,15 +152,15 @@ An explicit regex group owns repetition around a parameter expansion
                   expression: (extended_reg_exp
                     (ere_branch
                       (ere_expression
-                        expression: (extended_reg_exp
+                        body: (extended_reg_exp
                           (ere_branch
                             (ere_expression
-                              (one_char_or_coll_elem_ere
+                              operand: (one_char_or_coll_elem_ere
                                 (ordinary_character)))
                             (regex_source_expression
                               (parameter_expansion
                                 parameter: (variable_name)))))
-                        (ere_dupl_symbol)))))))))))))
+                        quantifier: (ere_dupl_symbol)))))))))))))
 
 ==================
 Interval bounds and the repetition modifier belong to the repeated group
@@ -183,16 +183,16 @@ Interval bounds and the repetition modifier belong to the repeated group
                   expression: (extended_reg_exp
                     (ere_branch
                       (ere_expression
-                        expression: (extended_reg_exp
+                        body: (extended_reg_exp
                           (ere_branch
                             (ere_expression
-                              (one_char_or_coll_elem_ere
+                              operand: (one_char_or_coll_elem_ere
                                 (ordinary_character))))
                           (ere_branch
                             (ere_expression
-                              (one_char_or_coll_elem_ere
+                              operand: (one_char_or_coll_elem_ere
                                 (ordinary_character)))))
-                        (ere_dupl_symbol
+                        quantifier: (ere_dupl_symbol
                           minimum: (duplication_count)
                           maximum: (duplication_count)
                           modifier: (repetition_modifier))))))))))))))
@@ -221,7 +221,7 @@ Empty substitutions inside a regex operand are not adjacent empty groups
                         (process_substitution)
                         (command_substitution))
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (ordinary_character)))
                       (regex_source_expression
                         (process_substitution)))))))))))))
@@ -247,7 +247,7 @@ POSIX bracket classes retain their distinct payloads
                   expression: (extended_reg_exp
                     (ere_branch
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (bracket_expression
                             (matching_list
                               (bracket_list
@@ -257,7 +257,7 @@ POSIX bracket classes retain their distinct payloads
                                       (character_class
                                         name: (class_name))))))))))
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (bracket_expression
                             (matching_list
                               (bracket_list
@@ -267,7 +267,7 @@ POSIX bracket classes retain their distinct payloads
                                       (equivalence_class
                                         element: (collating_element_single))))))))))
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (bracket_expression
                             (matching_list
                               (bracket_list
@@ -299,7 +299,7 @@ A leading closing bracket can begin a negated character range
                   expression: (extended_reg_exp
                     (ere_branch
                       (ere_expression
-                        (one_char_or_coll_elem_ere
+                        operand: (one_char_or_coll_elem_ere
                           (bracket_expression
                             (nonmatching_list
                               (bracket_list
@@ -307,7 +307,7 @@ A leading closing bracket can begin a negated character range
                                   (expression_term
                                     (range_expression
                                       (start_range
-                                        (end_range
+                                        start: (end_range
                                           (collating_element_single)))
-                                      (end_range
+                                      end: (end_range
                                         (collating_element_single)))))))))))))))))))))

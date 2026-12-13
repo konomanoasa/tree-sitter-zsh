@@ -421,7 +421,7 @@ case x in x) [[ x ]] esac
               (case_item
                 (pattern_list
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))
                 body: (list
                   (sublist

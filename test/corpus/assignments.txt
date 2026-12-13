@@ -49,10 +49,10 @@ x=${y:-a}} x={a,b}}
               (assignment_operator)
               value: (assignment_value
                 (brace_expansion
-                  (brace_alternative
+                  alternative: (brace_alternative
                     (literal))
                   (brace_separator)
-                  (brace_alternative
+                  alternative: (brace_alternative
                     (literal)))
                 (literal)))))))))
 
@@ -344,6 +344,38 @@ x=
             (assignment_word
               name: (variable_name)
               (assignment_operator))))))))
+
+==================
+A numeric word with a bracket pattern is a command name
+==================
+1[1]=v
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal)
+              (pattern_bracket_source
+                (pattern_bracket_text))
+              (literal))))))))
+
+==================
+An empty assignment subscript requires a source
+:error
+==================
+x[]=v
+---
+
+==================
+An unclosed parenthesis in an assignment subscript cannot turn the target into a word
+:error
+==================
+x[(]=v
+---
 
 ==================
 A scalar assignment brace cannot close an unfinished group

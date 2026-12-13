@@ -215,8 +215,9 @@ static void recovery_tokens_preserve_boundaries_and_survive_restoration(void) {
     {";;", TOKEN_COUNT, CASE_BREAK, 0, 2},
     {";&", TOKEN_COUNT, CASE_FALLTHROUGH, 0, 2},
     {";|", TOKEN_COUNT, CASE_CONTINUE, 0, 2},
-    {";\\\n;", TOKEN_COUNT, CASE_BREAK, 0, 4},
-    {";\\\n&", COMMAND_OPEN, CASE_FALLTHROUGH, 1, 4},
+    {";\\\n;", TOKEN_COUNT, SEMICOLON, 0, 1},
+    {";\\\n&", COMMAND_OPEN, SEMICOLON, 1, 1},
+    {";\\\n|", COMMAND_OPEN, SEMICOLON, 1, 1},
     {";\\\n|", BACKQUOTE_OPEN, CASE_CONTINUE, 1, 4},
     {";; ;& ;|", SQ_OPEN, SINGLE_QUOTE_CONTENT, 1, 8},
     {";; ;& ;|", DQ_OPEN, DOUBLE_QUOTE_TEXT, 1, 8},
@@ -229,6 +230,7 @@ static void recovery_tokens_preserve_boundaries_and_survive_restoration(void) {
     {")", SUBSCRIPT_FLAGS_OPEN, SUBSCRIPT_FLAGS_CLOSE, 0, 1},
     {"}", DQ_OPEN, DOUBLE_QUOTE_TEXT, 1, 1},
     {")", COMMAND_OPEN, COMMAND_CLOSE, 0, 1},
+    {")", CASE_PATTERN_BEGIN, CASE_PATTERN_CLOSE, 0, 1},
     {"`", BACKQUOTE_OPEN, BACKQUOTE_CLOSE, 0, 1},
     {"]", CONDITION_BEGIN, UNRECOGNIZED_SOURCE, 1, 1},
     {"]]suffix", CONDITION_BEGIN, UNRECOGNIZED_SOURCE, 1, 1},
@@ -1068,6 +1070,10 @@ static void boundary_lookahead_restores_input_after_success_and_failure(void) {
     {"a[$(print x)]word", ASSIGNMENT_TARGET, false},
     {"a[1 + 0]=x", ASSIGNMENT_TARGET, false},
     {"a[(1 + 0)]=x", ASSIGNMENT_TARGET, true},
+    {"a[(]=x", ASSIGNMENT_TARGET, true},
+    {"a[(]word", ASSIGNMENT_TARGET, false},
+    {"1[1]=x", ASSIGNMENT_TARGET, false},
+    {"1+=x", ASSIGNMENT_TARGET, true},
     {"a[$[1 + 0]]=x", ASSIGNMENT_TARGET, true},
     {"a[$((case + 1))]=x", ASSIGNMENT_TARGET, true},
     {"a[b[1 2]]=x", ASSIGNMENT_TARGET, false},
@@ -1118,7 +1124,13 @@ static void boundary_lookahead_restores_input_after_success_and_failure(void) {
       : cases[i].kind == PATTERN_BRACKET
       ? pattern_bracket_start(&logical, NULL, false)
       : cases[i].kind == DIRECTORY_PARAMETER
-      ? subscript_boundary(&logical, true, true, SOURCE_UNQUOTED, &scanner)
+      ? subscript_boundary(
+          &logical,
+          PROBE_ARRAY_KEY,
+          true,
+          SOURCE_UNQUOTED,
+          &scanner
+        )
       : assignment_start(&logical, cases[i].kind == ARRAY_ELEMENT_TARGET, NULL);
     if (found != cases[i].expected)
       fprintf(stderr, "boundary: %s\n", cases[i].source);
@@ -1193,7 +1205,6 @@ static void failed_state_restoration_refuses_tokens_until_the_next_one(void) {
   valid[RECOVERY] = true;
   assert(!tree_sitter_zsh_external_scanner_scan(&copy, &input.lexer, valid));
   assert(input.position == 0);
-  // With no documents, only their count follows word_only.
   unsigned word_only = length - 2;
   assert(encoded[word_only] == (char)state.word_only && !state.document_count);
   encoded[word_only] = 2;

@@ -560,7 +560,7 @@ print ${x:-abc<1-2>}
                   (literal)
                   (pattern_numeric_range_source
                     start: (pattern_number)
-                    (pattern_range_operator)
+                    operator: (pattern_range_operator)
                     end: (pattern_number)))))))))))
 
 ==================

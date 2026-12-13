@@ -200,9 +200,11 @@ for (const language of grammars) {
       }
     });
 
-    test("only a single leading digit is a redirection descriptor", () => {
-      const output = valid("print 12<file 2>file\n");
+    test("only a single adjacent digit is a redirection descriptor", () => {
+      const output = valid("print 12<file 2>file 3\\\n&>out {fd}\\\n<in\n");
       assert.match(output, /argument: word\n[^\n]+literal `12`/);
+      assert.match(output, /argument: word\n[^\n]+literal `3`/);
+      assert.match(output, /io_variable/);
       assert.match(output, /io_number `2`/);
       assert.equal((output.match(/io_number/g) ?? []).length, 1);
     });
@@ -302,6 +304,7 @@ for (const language of grammars) {
     }
 
     for (const source of [
+      "a=([a]=b)\n",
       "a=([a[b]=x)\n",
       'a=(["a]b"]=x)\n',
       "a=([$(print -r -- ']')]=x)\n",
@@ -333,8 +336,19 @@ for (const language of grammars) {
     }
 
     test("positional assignment preserves its target without accepting digit-prefixed variable names", () => {
-      assert.match(valid("12=twelve\n"), /name: positional_parameter/);
-      assert.doesNotMatch(valid("1abc=x\n"), /assignment_word/);
+      for (const prefix of ["", "typeset "]) {
+        for (const assignment of ["12=twelve", "1+=v", "1=(v)"]) {
+          assert.match(
+            valid(`${prefix}${assignment}\n`),
+            /name: positional_parameter/,
+          );
+        }
+        for (const word of ["1abc=x", "12[1]+=v", "1[1]=(v)", "1\\\n2[1]=v"]) {
+          const output = valid(`${prefix}${word}\n`);
+          assert.match(output, prefix ? /argument: word/ : /name: word/);
+          assert.doesNotMatch(output, /assignment_word|positional_parameter/);
+        }
+      }
       assert.doesNotMatch(valid("print $2[3,5]\n"), /parameter_suffix_source/);
       const modified = valid("print $1:h\n");
       assert.match(modified, /parameter_suffix_source/);
@@ -401,8 +415,10 @@ for (const language of grammars) {
         { source: "for 12>f\n", expected: ["name", "12"] },
         { source: "for 2 >f\n", expected: ["name", "2"] },
         { source: "select 12>f\n", expected: ["name", "12"] },
+        { source: "select 2\\\n<f\n", expected: ["name", "2"] },
         { source: "repeat 12>f :\n", expected: ["count", "12"] },
         { source: "repeat 2 >f :\n", expected: ["count", "2"] },
+        { source: "repeat 2\\\n>f :\n", expected: ["count", "2\\\n"] },
         { source: "repeat 2<(:) :\n", expected: ["count", "2<(:)"] },
       ]) {
         const output = valid(source);
@@ -579,6 +595,28 @@ for (const language of grammars) {
       }
     });
 
+    test("parenthesized numbers and sums immediately after a subscript opener or range comma form flags", () => {
+      const source = `print \${x[(2)]} \${x[(1+1)]} \${x[(2)+1]} \${x[1,(1+1)]} \${x[ (2)]}\n`;
+      assert.deepEqual(
+        sourceNodes(valid(source), source)
+          .filter(
+            ({ type, field }) =>
+              type === "subscript_flags" || field === "candidate",
+          )
+          .map(({ type, text }) => [type, text]),
+        [
+          ["subscript_flags", "(2)"],
+          ["subscript_flags", "(1+1)"],
+          ["subscript_flags", "(2)"],
+          ["arithmetic_candidate_unary_expression", "+1"],
+          ["subscript_range_candidate", "1,(1+1)"],
+          ["arithmetic_candidate_number", "1"],
+          ["subscript_flags", "(1+1)"],
+          ["parenthesized_arithmetic_candidate", "(2)"],
+        ],
+      );
+    });
+
     test("an unbraced subscript can close in another part of the same word", () => {
       for (const argument of ['"$a[1""]"', '"$a[1"]', '$a[1"]"', "$a[1']'"]) {
         const source = `print ${argument}\n`;
@@ -615,6 +653,41 @@ for (const language of grammars) {
       }
     });
 
+    test("assignment subscript requirements do not apply to command arguments", () => {
+      for (const word of ["x[]=v", "x[(]=v", "x[\\\n]+=v", "x[(a[1]]+=v"]) {
+        for (const prefix of ["", "typeset "]) {
+          const source = `${prefix}${word}\n`;
+          assert.ok(parse(source).hasError, source);
+        }
+        assert.doesNotMatch(valid(`print ${word}\n`), /assignment_word/);
+      }
+      for (const subscript of [
+        "[(a[1]=1)]",
+        "[(r)(a|b)]",
+        "[\\(]",
+        "[$(print ']=')]",
+      ]) {
+        const source = `x${subscript}=v\n`;
+        assert.equal(
+          sourceNodes(valid(source), source).find(
+            ({ field }) => field === "subscript",
+          )?.text,
+          subscript,
+        );
+      }
+    });
+
+    test("scalar assignments without a name cannot become command names or arguments", () => {
+      for (const prefix of ["", "typeset "]) {
+        for (const assignment of ["+=a", "[a]=b", "[a]+=b", "+="]) {
+          const source = `${prefix}${assignment}\n`;
+          const { hasError, output } = parse(source);
+          assert.ok(hasError, source);
+          assert.doesNotMatch(output, /\bword\b/, source);
+        }
+      }
+    });
+
     test("array assignments require a name in assignment and declaration positions", () => {
       for (const head of [
         "+=",
@@ -639,8 +712,10 @@ for (const language of grammars) {
           source,
         );
       }
-      const source = ": +=(v) [a]=(v) =(print v)\n";
-      const output = valid(source);
+    });
+
+    test("ordinary arguments allow assignment-like words without a name", () => {
+      const output = valid(": +=a [a]=b [a]+=b +=(v) [a]=(v) =(print v)\n");
       assert.doesNotMatch(output, /assignment_word/);
       assert.match(output, /process_substitution/);
     });
@@ -1691,8 +1766,17 @@ for (const language of grammars) {
       }
     });
 
+    test("case item parentheses use the current command source before continuation removal", () => {
+      const body = "case x in (\\\n) :;; esac";
+      assert.match(valid(`print $(${body})`), /line_continuation/);
+      for (const source of [`print \`${body}\``, `cat <<E\n$(${body})\nE\n`])
+        assert.equal(parse(source).hasError, true, source);
+    });
+
     test("case pattern groups keep nested substitutions and numeric ranges inside their word", () => {
       for (const [group, suffix] of [
+        ["()", ""],
+        ["()", "x"],
         ["(a)", "<(:)"],
         ["(a)", "}tail"],
         ["(a>(case x in x) :;; esac))", "tail"],
@@ -2158,11 +2242,13 @@ for (const language of grammars) {
     });
 
     test("case item parentheses in a heredoc delimiter preserve alternative boundaries", () => {
-      for (const [pattern, alternatives] of [
+      for (const [items, alternatives] of [
         ["(a | 'b|c')", ["a ", " 'b|c'"]],
         ["(a|b))", ["(a|b)"]],
+        ["y) :;; (())", ["y", "()"]],
+        ["y) ;& ((a))", ["y", "(a)"]],
       ]) {
-        const delimiter = `$(case x in ${pattern} :;; esac)`;
+        const delimiter = `$(case x in ${items} :;; esac)`;
         const source = `cat << ${delimiter}\nbody\n${delimiter}\nprint AFTER\n`;
         const nodes = sourceNodes(valid(source), source);
         assert.deepEqual(
@@ -2619,6 +2705,38 @@ for (const language of grammars) {
               { byte: incomplete.length, deleteBytes: 2, insert: "" },
             ]).hasError,
             true,
+          );
+        }
+      }
+    });
+
+    test("leading condition lines stay with the branch or loop across body forms", () => {
+      for (const [header, owner, body] of [
+        ["if", "if_branch", "then :; fi"],
+        ["if :; then :; elif", "if_branch", "then :; fi"],
+        ["while", "while_clause", "do :; done"],
+        ["until", "until_clause", "do :; done"],
+      ]) {
+        const prefix = `${header}\n# before\n\n`;
+        const head = `${prefix}: # inside\n[[ x ]]`;
+        for (const tail of [` ${body}`, " :\n", " { :; }\n", "", ";"]) {
+          const source = head + tail;
+          const nodes = sourceNodes(valid(source), source);
+          const clause = nodes.findLast(({ type }) => type === owner);
+          const condition = nodes.findLast(
+            ({ type, field }) => type === "list" && field === "condition",
+          );
+          assert.ok(clause, source);
+          assert.equal(condition?.start, prefix.length, source);
+          assert.deepEqual(
+            nodes
+              .filter(({ type }) => type === "comment")
+              .map(({ text, depth }) => [text, depth]),
+            [
+              ["# before", clause.depth + 2],
+              ["# inside", condition.depth + 2],
+            ],
+            source,
           );
         }
       }
@@ -3282,12 +3400,41 @@ for (const language of grammars) {
       }
     });
 
+    test("asynchronous separators cannot end an empty condition", () => {
+      for (const source of [
+        "if &",
+        "while &",
+        "until & :",
+        "if & { : }",
+        "if :; then :; elif &!",
+        "while # comment\n&| :",
+        "until ; &",
+      ])
+        assert.equal(parse(source).hasError, true, source);
+
+      for (const [source, expected] of [
+        ["if : & then :; fi", ": &"],
+        ["if :; then :; elif : &! then :; fi", ": &!"],
+        ["until : &| :", ": &| :"],
+        ["while &>out", "&>out"],
+        ["if [[ x ]] : & :", "[[ x ]] "],
+      ]) {
+        const condition = sourceNodes(valid(source), source).findLast(
+          ({ type, field }) => type === "list" && field === "condition",
+        );
+        assert.equal(condition?.text, expected, source);
+      }
+      assert.match(valid("while && :"), /and_if/);
+    });
+
     test("each asynchronous list separator requires a preceding command", () => {
       for (const separators of ["& &", "; &", "&! &!", "&\n&", "& ; &|"]) {
         for (const source of [
           `: ${separators} :\n`,
           `(: ${separators} :)\n`,
           `{ : ${separators} :; }\n`,
+          `if : ${separators} :\n`,
+          `while : ${separators} :\n`,
           `if :; then : ${separators} :; fi\n`,
           `print $(: ${separators} :)\n`,
         ])
@@ -3869,6 +4016,15 @@ for (const language of grammars) {
         const output = valid(source);
         assert.match(output, /subshell/, source);
         assert.doesNotMatch(output, /arithmetic_(command|expansion)/, source);
+      }
+    });
+
+    test("an escaped closing bracket selects arithmetic without closing the subscript", () => {
+      for (const source of ["(( x[a\\] ))\n", "print $(( x[a\\] ))\n"]) {
+        const { hasError, output } = parse(source);
+        assert.equal(hasError, true, source);
+        assert.match(output, /arithmetic_variable/, source);
+        assert.doesNotMatch(output, /command_substitution|subshell/, source);
       }
     });
 
@@ -5062,11 +5218,6 @@ for (const language of grammars) {
           node: "redirect_operator",
         },
         {
-          source: "cat 2>out\n",
-          byte: 5,
-          node: "io_number",
-        },
-        {
           source: "cat <1-2>\n",
           byte: 6,
           node: "pattern_numeric_range_source",
@@ -5150,6 +5301,25 @@ for (const language of grammars) {
         assert.equal(valid(before, [repair]), afterTree);
         assert.equal(valid(after, [restore]), beforeTree);
         assert.equal(valid(before, [repair, restore]), beforeTree);
+      }
+    });
+
+    test("only outer continuation removal joins descriptors and case terminators", () => {
+      const body = "case x in x) print 2\\\n>out;\\\n; esac";
+      for (const { source, joined } of [
+        { source: body, joined: false },
+        { source: `print $(${body})`, joined: false },
+        { source: `print \`${body}\``, joined: true },
+        { source: `cat <<E\n$(${body})\nE\n`, joined: true },
+      ]) {
+        const tree = valid(source);
+        assert.equal(tree.includes("io_number"), joined, source);
+        assert.equal(tree.includes("case_break"), joined, source);
+        assert.equal(
+          (tree.match(/line_continuation/g) ?? []).length,
+          2,
+          source,
+        );
       }
     });
 

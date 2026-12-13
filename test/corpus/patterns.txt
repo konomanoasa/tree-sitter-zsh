@@ -14,16 +14,16 @@ print [!a-z[:digit:]]
               (literal))
             argument: (word
               (pattern_bracket_source
-                (pattern_negation)
+                negation: (pattern_negation)
                 (pattern_character_range_source
                   start: (pattern_bracket_text)
-                  (pattern_range_operator)
+                  operator: (pattern_range_operator)
                   end: (pattern_bracket_text))
                 (pattern_character_class
-                  (pattern_class_delimiter)
-                  (pattern_class_source
+                  opening: (pattern_class_delimiter)
+                  name: (pattern_class_source
                     (pattern_class_text))
-                  (pattern_class_delimiter))))))))))
+                  closing: (pattern_class_delimiter))))))))))
 
 ==================
 A bare bracket does not protect a pipeline separator
@@ -70,10 +70,10 @@ print ${x:-[a{ ,b}c]}
                   (pattern_bracket_source
                     (pattern_bracket_text)
                     (brace_expansion
-                      (brace_alternative
+                      alternative: (brace_alternative
                         (literal))
                       (brace_separator)
-                      (brace_alternative
+                      alternative: (brace_alternative
                         (literal)))
                     (pattern_bracket_text)))))))))))
 
@@ -95,10 +95,10 @@ print [a{b,c}d]
               (pattern_bracket_source
                 (pattern_bracket_text)
                 (brace_expansion
-                  (brace_alternative
+                  alternative: (brace_alternative
                     (literal))
                   (brace_separator)
-                  (brace_alternative
+                  alternative: (brace_alternative
                     (literal)))
                 (pattern_bracket_text)))))))))
 
@@ -119,11 +119,11 @@ print [[:$class:]]
             argument: (word
               (pattern_bracket_source
                 (pattern_character_class
-                  (pattern_class_delimiter)
-                  (pattern_class_source
+                  opening: (pattern_class_delimiter)
+                  name: (pattern_class_source
                     (parameter_expansion
                       parameter: (variable_name)))
-                  (pattern_class_delimiter))))))))))
+                  closing: (pattern_class_delimiter))))))))))
 
 ==================
 A bracket source keeps the crossed brace separator and closer before the parameter closer
@@ -147,7 +147,7 @@ print ${u:-[({a)b,c}d]}
                   (pattern_bracket_source
                     (pattern_group_source
                       (pattern_alternatives
-                        (pattern_alternative
+                        alternative: (pattern_alternative
                           (brace_expansion
                             (literal)))))
                     (pattern_bracket_text)
@@ -174,7 +174,7 @@ print [(a]b)]
               (literal)
               (pattern_group_source
                 (pattern_alternatives
-                  (pattern_alternative
+                  alternative: (pattern_alternative
                     (literal))))
               (literal))))))))
 
@@ -219,11 +219,11 @@ print [ab-dx-z] [a-$x] [あ-お] [a-[:digit:]] []-z]
                 (pattern_bracket_text)
                 (pattern_character_range_source
                   start: (pattern_bracket_text)
-                  (pattern_range_operator)
+                  operator: (pattern_range_operator)
                   end: (pattern_bracket_text))
                 (pattern_character_range_source
                   start: (pattern_bracket_text)
-                  (pattern_range_operator)
+                  operator: (pattern_range_operator)
                   end: (pattern_bracket_text))))
             argument: (word
               (pattern_bracket_source
@@ -235,22 +235,22 @@ print [ab-dx-z] [a-$x] [あ-お] [a-[:digit:]] []-z]
               (pattern_bracket_source
                 (pattern_character_range_source
                   start: (pattern_bracket_text)
-                  (pattern_range_operator)
+                  operator: (pattern_range_operator)
                   end: (pattern_bracket_text))))
             argument: (word
               (pattern_bracket_source
                 (pattern_bracket_text)
                 (pattern_range_operator)
                 (pattern_character_class
-                  (pattern_class_delimiter)
-                  (pattern_class_source
+                  opening: (pattern_class_delimiter)
+                  name: (pattern_class_source
                     (pattern_class_text))
-                  (pattern_class_delimiter))))
+                  closing: (pattern_class_delimiter))))
             argument: (word
               (pattern_bracket_source
                 (pattern_character_range_source
                   start: (pattern_bracket_text)
-                  (pattern_range_operator)
+                  operator: (pattern_range_operator)
                   end: (pattern_bracket_text))))))))))
 
 ==================
@@ -270,7 +270,7 @@ print <1->
             argument: (word
               (pattern_numeric_range_source
                 start: (pattern_number)
-                (pattern_range_operator)))))))))
+                operator: (pattern_range_operator)))))))))
 
 ==================
 An unclosed word parenthesis ends at a list separator
@@ -289,7 +289,7 @@ print (a; print yes
             argument: (word
               (pattern_group_source
                 (pattern_alternatives
-                  (pattern_alternative
+                  alternative: (pattern_alternative
                     (literal)))))))))
     (sublist
       (pipeline
@@ -323,10 +323,10 @@ print a(b} c) a(b}|c) a(b}}c)
               (literal)
               (pattern_group_source
                 (pattern_alternatives
-                  (pattern_alternative
+                  alternative: (pattern_alternative
                     (literal))
                   (pattern_alternation)
-                  (pattern_alternative
+                  alternative: (pattern_alternative
                     (literal)))))
             argument: (word
               (literal)
@@ -353,7 +353,7 @@ x=a(b};c
                 (literal)
                 (pattern_group_source
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))))))))
     (sublist
       (pipeline
@@ -378,10 +378,10 @@ print {a,b c
               (literal))
             argument: (word
               (brace_expansion
-                (brace_alternative
+                alternative: (brace_alternative
                   (literal))
                 (brace_separator)
-                (brace_alternative
+                alternative: (brace_alternative
                   (literal))))
             argument: (word
               (literal))))))))
@@ -404,10 +404,10 @@ print ({ ,a}x)
               (glob_qualifier
                 (glob_qualifier_list
                   (brace_expansion
-                    (brace_alternative
+                    alternative: (brace_alternative
                       (literal))
                     (brace_separator)
-                    (brace_alternative
+                    alternative: (brace_alternative
                       (literal)))
                   (glob_flag
                     name: (glob_flag_name)))))))))))
@@ -662,10 +662,10 @@ print {(a|b)}
               (brace_expansion
                 (pattern_group_source
                   (pattern_alternatives
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))
                     (pattern_alternation)
-                    (pattern_alternative
+                    alternative: (pattern_alternative
                       (literal))))))))))))
 
 ==================
@@ -697,7 +697,7 @@ f() { print a(b}
                                 (literal)
                                 (pattern_group_source
                                   (pattern_alternatives
-                                    (pattern_alternative
+                                    alternative: (pattern_alternative
                                       (literal))))))))))))))))))))
 
 ==================
@@ -781,10 +781,10 @@ print pre(a|b)post
               (literal)
               (pattern_group_source
                 (pattern_alternatives
-                  (pattern_alternative
+                  alternative: (pattern_alternative
                     (literal))
                   (pattern_alternation)
-                  (pattern_alternative
+                  alternative: (pattern_alternative
                     (literal))))
               (literal))))))))
 
@@ -805,7 +805,7 @@ print {,a,}
             argument: (word
               (brace_expansion
                 (brace_separator)
-                (brace_alternative
+                alternative: (brace_alternative
                   (literal))
                 (brace_separator)))))))))
 

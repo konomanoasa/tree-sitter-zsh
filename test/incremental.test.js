@@ -26,6 +26,8 @@ for (const language of grammars) {
         ['print "$x:F"', "2", " 2 ", '"h" NEXT\n'],
         ['print "$x:F"2"h', "", '"', ""],
         ["print [$x:F]", "2]", "2", "h] NEXT\n"],
+        ["print *(e:$x:", "p", "h:p", ") NEXT\n"],
+        ["print *(e/$x:s/a/b/", "", "/", ") NEXT\n"],
         ["print $x:F:1", "", "+", ":h NEXT\nprint AFTER\n"],
         ["print $x:", "F", "W", ":1+:h NEXT\n"],
         ["print $x:F:1+", "", ":", "\nprint AFTER\n"],
@@ -427,9 +429,27 @@ for (const language of grammars) {
       });
     }
 
+    test("separating adjacent case item parentheses repairs the pattern", () => {
+      for (const [head, tail] of [
+        ["case x in (", ") :;; esac\n"],
+        ["case x { (", ") }\n"],
+      ]) {
+        const broken = head + tail;
+        const byte = head.length;
+        for (const insert of ["x", " ", "''", "\\\n", "()"]) {
+          const fixed = head + insert + tail;
+          const repair = { byte, deleteBytes: 0, insert };
+          const remove = { byte, deleteBytes: insert.length, insert: "" };
+          assert.equal(valid(broken, [repair]), valid(fixed), fixed);
+          assert.equal(parse(fixed, [remove]).hasError, true, fixed);
+        }
+      }
+    });
+
     test("case pattern edits preserve empty groups and alternation across brace source", () => {
       for (const { before, after, offset, insert } of [
         { before: "a(x)", after: "a()", offset: 2, insert: "" },
+        { before: "*((y)x)", after: "*(()x)", offset: 3, insert: "" },
         { before: "{a|b}x", after: "{a|b}", offset: 5, insert: "" },
         { before: "{a,b}", after: "{a|b}", offset: 2, insert: "|" },
         { before: "{a|b}", after: "{a|}", offset: 3, insert: "" },
@@ -618,6 +638,23 @@ for (const language of grammars) {
           ]),
           valid(source),
         );
+      }
+    });
+
+    test("editing a subscripted name switches between an assignment and a pattern word", () => {
+      for (const prefix of ["", "typeset "]) {
+        for (const [from, to] of [
+          ["x", "1"],
+          ["1", "x"],
+        ]) {
+          const tail = "[1]=v\nprint AFTER\n";
+          assert.equal(
+            valid(prefix + from + tail, [
+              { byte: prefix.length, deleteBytes: 1, insert: to },
+            ]),
+            valid(prefix + to + tail),
+          );
+        }
       }
     });
 
@@ -2583,8 +2620,10 @@ for (const language of grammars) {
       }
     });
 
-    test("mixed if branches retain closure ownership when their final body changes", () => {
+    test("changing branch and loop bodies preserves condition and closing keyword ownership", () => {
       for (const [prefix, bodies] of [
+        ["if\n# before\n[[ x ]] ", ["then :; fi", "{ :; }"]],
+        ["while\n# before\n[[ x ]] ", ["do :; done"]],
         [
           "if :; then :; elif [[ x ]] ",
           ["", "then :; fi", "{ :; }", "{ :; } fi", "{ :; } else { :; }"],
@@ -3243,11 +3282,28 @@ for (const language of grammars) {
       );
     });
 
-    test("inserting a command repairs adjacent asynchronous separators", () => {
-      assert.equal(
-        valid(": & & :\n", [{ byte: 4, deleteBytes: 0, insert: ": " }]),
-        valid(": & : & :\n"),
-      );
+    test("an asynchronous separator requires a command after insertion and deletion", () => {
+      for (const [prefix, suffix] of [
+        [": & ", "& :\n"],
+        ["if ", "& then :; fi\n"],
+        ["if :; then :; elif ", "&! then :; fi\n"],
+        ["while ", "&\n"],
+        ["until ", "&| :\n"],
+      ]) {
+        const byte = prefix.length;
+        const broken = prefix + suffix;
+        const repaired = `${prefix}: ${suffix}`;
+        assert.equal(
+          valid(broken, [{ byte, deleteBytes: 0, insert: ": " }]),
+          valid(repaired),
+          repaired,
+        );
+        assert.equal(
+          parse(repaired, [{ byte, deleteBytes: 2, insert: "" }]).hasError,
+          true,
+          broken,
+        );
+      }
     });
 
     test("a continuation preserves function parentheses", () => {
@@ -3257,7 +3313,7 @@ for (const language of grammars) {
       );
     });
 
-    test("continuations preserve redirection operators and numeric descriptors", () => {
+    test("continuation edits separate numeric descriptors and preserve redirection operators", () => {
       for (const [source, byte, expected] of [
         ["cat >!file\n", 5, "cat >\\\n!file\n"],
         ["cat 2>file\n", 5, "cat 2\\\n>file\n"],
@@ -3266,6 +3322,32 @@ for (const language of grammars) {
         assert.equal(
           valid(source, [{ byte, deleteBytes: 0, insert: "\\\n" }]),
           valid(expected),
+        );
+        assert.equal(
+          valid(expected, [{ byte, deleteBytes: 2, insert: "" }]),
+          valid(source),
+        );
+      }
+    });
+
+    test("inserting a continuation separates loop names and list separators", () => {
+      for (const [prefix, suffix] of [
+        ["for 1", ">f"],
+        [";", ";"],
+        ["if [[ x ]] { : };", "&>out"],
+      ]) {
+        const byte = prefix.length;
+        const joined = prefix + suffix;
+        const split = `${prefix}\\\n${suffix}`;
+        assert.equal(parse(joined).hasError, true, joined);
+        assert.equal(
+          valid(joined, [{ byte, deleteBytes: 0, insert: "\\\n" }]),
+          valid(split),
+        );
+        assert.equal(
+          parse(split, [{ byte, deleteBytes: 2, insert: "" }]).hasError,
+          true,
+          joined,
         );
       }
     });
@@ -3366,7 +3448,7 @@ for (const language of grammars) {
       );
     });
 
-    test("editing array assignment names and closing delimiters enters and leaves recovery", () => {
+    test("editing assignment names and closing delimiters enters and leaves recovery", () => {
       for (const { source, byte, remove, insert } of [
         { source: "print $a[1+0]\n", byte: 10, remove: "", insert: " " },
         {
@@ -3389,7 +3471,11 @@ for (const language of grammars) {
           insert: "",
         },
         { source: "print $$(a; :)\n", byte: 13, remove: ")", insert: "" },
+        { source: "x+=a\n", byte: 0, remove: "x", insert: "" },
+        { source: "typeset x[a]=b\n", byte: 8, remove: "x", insert: "" },
         { source: "x[a]+=(v)\n", byte: 0, remove: "x", insert: "" },
+        { source: "x[1]=v\n", byte: 2, remove: "1", insert: "" },
+        { source: "typeset x[(1)]+=v\n", byte: 12, remove: ")", insert: "" },
       ]) {
         assert.equal(source.slice(byte, byte + remove.length), remove);
         const changed =
