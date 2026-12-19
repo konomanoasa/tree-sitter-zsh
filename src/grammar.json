@@ -2128,38 +2128,26 @@
                 "members": [
                   {
                     "type": "SYMBOL",
-                    "name": "_foreach_header"
+                    "name": "_foreach_list_header"
                   },
                   {
-                    "type": "SEQ",
+                    "type": "CHOICE",
                     "members": [
                       {
-                        "type": "REPEAT",
+                        "type": "FIELD",
+                        "name": "body",
                         "content": {
-                          "type": "SYMBOL",
-                          "name": "_line"
+                          "type": "ALIAS",
+                          "content": {
+                            "type": "SYMBOL",
+                            "name": "_terminated_list"
+                          },
+                          "named": true,
+                          "value": "list"
                         }
                       },
                       {
-                        "type": "CHOICE",
-                        "members": [
-                          {
-                            "type": "FIELD",
-                            "name": "body",
-                            "content": {
-                              "type": "ALIAS",
-                              "content": {
-                                "type": "SYMBOL",
-                                "name": "_terminated_list"
-                              },
-                              "named": true,
-                              "value": "list"
-                            }
-                          },
-                          {
-                            "type": "BLANK"
-                          }
-                        ]
+                        "type": "BLANK"
                       }
                     ]
                   },
@@ -2370,6 +2358,22 @@
           }
         ]
       }
+    },
+    "_foreach_list_header": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_foreach_header"
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_line"
+          }
+        }
+      ]
     },
     "_foreach_group_header": {
       "type": "PREC_RIGHT",

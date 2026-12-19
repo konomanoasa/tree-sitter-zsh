@@ -62,11 +62,11 @@ const punctuation = ($, name, spelling, fieldName) =>
       : field(fieldName, alias($[characters[spelling]], spelling)),
   );
 
+const optionalTerminatedList = ($, name) =>
+  optional(field(name, alias($._terminated_list, $.list)));
+
 const terminated = ($, name) =>
-  seq(
-    repeat($._line),
-    optional(field(name, alias($._terminated_list, $.list))),
-  );
+  seq(repeat($._line), optionalTerminatedList($, name));
 
 const condition = ($) =>
   seq(repeat($._line), field("condition", alias($._condition_list, $.list)));
@@ -247,8 +247,8 @@ const forClause = ($) =>
     seq(choice($._for_header, $._for_names), optional(loopBody($))),
     seq($._foreach_group_header, loopBody($, $._foreach_brace_body)),
     seq(
-      $._foreach_header,
-      terminated($, "body"),
+      $._foreach_list_header,
+      optionalTerminatedList($, "body"),
       $.end_keyword,
       repeat($._redirect),
     ),
@@ -1140,10 +1140,7 @@ export default grammar({
         choice($.case_break, $.case_fallthrough, $.case_continue),
       ),
     _last_case_item: ($) =>
-      seq(
-        $._case_item_header,
-        optional(field("body", alias($._terminated_list, $.list))),
-      ),
+      seq($._case_item_header, optionalTerminatedList($, "body")),
     _last_brace_case_item: ($) =>
       seq($._case_item_header, optional(field("body", $.list))),
     _case_item_header: ($) => seq($.pattern_list, repeat($._line)),
@@ -1255,6 +1252,7 @@ export default grammar({
           ),
         ),
       ),
+    _foreach_list_header: ($) => seq($._foreach_header, repeat($._line)),
     _foreach_group_header: ($) =>
       prec.right(
         seq(

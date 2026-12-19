@@ -48,9 +48,19 @@ test("npm metadata matches the grammar and license", {
       `${pkg.license} License`,
     ),
   );
+});
+
+test("Grammar names, scopes, paths and file types match the supported languages", () => {
   assert.deepEqual(
-    configuration.grammars.map(({ name }) => name),
-    ["zsh"],
+    configuration.grammars.map(
+      ({ name, scope, path, "file-types": fileTypes }) => [
+        name,
+        scope,
+        path,
+        fileTypes,
+      ],
+    ),
+    [["zsh", "source.zsh", ".", ["zsh"]]],
   );
 });
 
@@ -217,7 +227,7 @@ function assertArchiveGrammars(source, directory) {
     [
       "--input-type=module",
       "--eval",
-      "import { generateParsers } from './scripts/tree-sitter.js'; generateParsers(process.argv[1]);",
+      "import { generateParser } from './scripts/tree-sitter.js'; generateParser(process.argv[1]);",
       generated,
     ],
     source,

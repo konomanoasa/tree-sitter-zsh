@@ -747,6 +747,15 @@ for (const language of grammars) {
         after: "echo BEFORE\nwhile :; do ; done\necho AFTER\n",
       },
       {
+        name: "nested foreach loops",
+        before:
+          "echo BEFORE\nforeach x (a)\nforeach y (b)\nforeach z (c)\n)\necho AFTER\n",
+        remove: "\n)\n",
+        insert: "\nend\nend\nend\n",
+        after:
+          "echo BEFORE\nforeach x (a)\nforeach y (b)\nforeach z (c)\nend\nend\nend\necho AFTER\n",
+      },
+      {
         name: "an always body",
         before: "echo BEFORE\n{ ) ; } always { :; }\necho AFTER\n",
         remove: ") ",

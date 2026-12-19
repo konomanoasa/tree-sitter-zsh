@@ -1,6 +1,6 @@
 # Parsing Policy
 
-`zsh` uses [zsh 5.9.2](https://zsh.sourceforge.io/Doc/Release/) native defaults.
+`zsh` uses the native defaults documented in the Zsh 5.9.3 manual.
 
 These commands are parsed without changing how subsequent source is parsed.
 

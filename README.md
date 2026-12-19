@@ -6,7 +6,7 @@
 [![PyPI](https://img.shields.io/pypi/v/konomanoasa-tree-sitter-zsh)](https://pypi.org/project/konomanoasa-tree-sitter-zsh/)
 
 [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for
-Z Shell 5.9.2.
+Z Shell 5.9.3.
 
 ## Installation
 
@@ -25,9 +25,10 @@ npm ci
 npm test
 ```
 
-## Specification
+## Specifications
 
-[zsh Manual, Version 5.9.2](https://zsh.sourceforge.io/Doc/Release/)
+- [Zsh Manual](https://zsh.sourceforge.io/Doc/Release/)
+- [POSIX.1-2024 extended regular expressions](https://pubs.opengroup.org/onlinepubs/9799919799.2024edition/basedefs/V1_chap09.html#tag_09_04)
 
 ## License
 
