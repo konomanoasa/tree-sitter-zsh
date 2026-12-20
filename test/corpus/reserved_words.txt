@@ -41,12 +41,16 @@ A misplaced fi cannot be an unquoted command name
 fi
 ---
 
+
+
 ==================
 A prefix redirect preserves the following reserved word position
 :error
 ==================
 > /dev/null fi
 ---
+
+
 
 ==================
 Nocorrect preserves reserved word recognition after its prefix
@@ -55,12 +59,16 @@ Nocorrect preserves reserved word recognition after its prefix
 nocorrect fi
 ---
 
+
+
 ==================
 A long loop condition cannot turn then into the long if delimiter
 :error
 ==================
 if for x in a; do :; done then :; fi
 ---
+
+
 
 ==================
 A second unquoted pipeline negation cannot become a command name
@@ -69,12 +77,16 @@ A second unquoted pipeline negation cannot become a command name
 ! ! :
 ---
 
+
+
 ==================
 Nocorrect cannot precede a conditional command
 :error
 ==================
 nocorrect [[ x ]]
 ---
+
+
 
 ==================
 A misplaced reserved word enters standard recovery: "then\n"
@@ -83,12 +95,16 @@ A misplaced reserved word enters standard recovery: "then\n"
 then
 ---
 
+
+
 ==================
 A misplaced reserved word enters standard recovery: "else\n"
 :error
 ==================
 else
 ---
+
+
 
 ==================
 A misplaced reserved word enters standard recovery: "elif\n"
@@ -97,12 +113,16 @@ A misplaced reserved word enters standard recovery: "elif\n"
 elif
 ---
 
+
+
 ==================
 A misplaced reserved word enters standard recovery: "done\n"
 :error
 ==================
 done
 ---
+
+
 
 ==================
 A misplaced reserved word enters standard recovery: "do\n"
@@ -111,12 +131,16 @@ A misplaced reserved word enters standard recovery: "do\n"
 do
 ---
 
+
+
 ==================
 A misplaced reserved word enters standard recovery: "fi() { :; }\n"
 :error
 ==================
 fi() { :; }
 ---
+
+
 
 ==================
 A misplaced reserved word enters standard recovery: "! fi\n"
@@ -125,12 +149,16 @@ A misplaced reserved word enters standard recovery: "! fi\n"
 ! fi
 ---
 
+
+
 ==================
 A misplaced reserved word enters standard recovery: "time fi\n"
 :error
 ==================
 time fi
 ---
+
+
 
 ==================
 A misplaced reserved word enters standard recovery: "x=1 fi\n"
@@ -139,12 +167,16 @@ A misplaced reserved word enters standard recovery: "x=1 fi\n"
 x=1 fi
 ---
 
+
+
 ==================
 A misplaced reserved word enters standard recovery: "x=$(print x) fi\n"
 :error
 ==================
 x=$(print x) fi
 ---
+
+
 
 ==================
 A misplaced reserved word enters standard recovery: "print $(fi)\n"
@@ -153,12 +185,16 @@ A misplaced reserved word enters standard recovery: "print $(fi)\n"
 print $(fi)
 ---
 
+
+
 ==================
 A misplaced reserved word enters standard recovery: "for x fi in a b; do :; done\n"
 :error
 ==================
 for x fi in a b; do :; done
 ---
+
+
 
 ==================
 A misplaced reserved word enters standard recovery: "nocorrect if ((1)) print yes\n"
@@ -167,12 +203,16 @@ A misplaced reserved word enters standard recovery: "nocorrect if ((1)) print ye
 nocorrect if ((1)) print yes
 ---
 
+
+
 ==================
 A misplaced reserved word enters standard recovery: "nocorrect ! :\n"
 :error
 ==================
 nocorrect ! :
 ---
+
+
 
 ==================
 A misplaced reserved word enters standard recovery: "nocorrect (print yes)\n"
@@ -181,12 +221,16 @@ A misplaced reserved word enters standard recovery: "nocorrect (print yes)\n"
 nocorrect (print yes)
 ---
 
+
+
 ==================
 A misplaced reserved word enters standard recovery: "if for x in a; do :; done { :; }\n"
 :error
 ==================
 if for x in a; do :; done { :; }
 ---
+
+
 
 ==================
 A misplaced reserved word enters standard recovery: "if for x in a; do :; done then print yes; fi\n"
@@ -195,6 +239,8 @@ A misplaced reserved word enters standard recovery: "if for x in a; do :; done t
 if for x in a; do :; done then print yes; fi
 ---
 
+
+
 ==================
 A misplaced reserved word enters standard recovery: "if repeat 0 { :; } then print yes; fi\n"
 :error
@@ -202,12 +248,16 @@ A misplaced reserved word enters standard recovery: "if repeat 0 { :; } then pri
 if repeat 0 { :; } then print yes; fi
 ---
 
+
+
 ==================
 A misplaced esac cannot be an unquoted command name
 :error
 ==================
 esac
 ---
+
+
 
 ==================
 A misplaced end cannot be an unquoted command name

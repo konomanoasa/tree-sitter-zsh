@@ -216,7 +216,8 @@ x=${x}} x+=a} x[1]=a} x=}
               name: (variable_name)
               subscript: (array_subscript
                 source: (subscript_source
-                  candidate: (arithmetic_candidate_number)))
+                  candidate: (arithmetic_candidate_number
+                    (number_digits))))
               (assignment_operator)
               value: (assignment_value
                 (literal)))
@@ -370,12 +371,16 @@ An empty assignment subscript requires a source
 x[]=v
 ---
 
+
+
 ==================
 An unclosed parenthesis in an assignment subscript cannot turn the target into a word
 :error
 ==================
 x[(]=v
 ---
+
+
 
 ==================
 A scalar assignment brace cannot close an unfinished group
@@ -384,12 +389,16 @@ A scalar assignment brace cannot close an unfinished group
 { x=a}
 ---
 
+
+
 ==================
 A declaration assignment brace cannot close an unfinished group
 :error
 ==================
 { typeset x=a}
 ---
+
+
 
 ==================
 An assignment spelling used as an ordinary argument retains the word boundary
@@ -398,6 +407,8 @@ An assignment spelling used as an ordinary argument retains the word boundary
 print x=a}
 ---
 
+
+
 ==================
 An ordinary array element cannot absorb a closing brace at its word boundary
 :error
@@ -405,12 +416,16 @@ An ordinary array element cannot absorb a closing brace at its word boundary
 x=(a})
 ---
 
+
+
 ==================
 An explicit array element assignment retains the array word boundary
 :error
 ==================
 x=([1]=a})
 ---
+
+
 
 ==================
 An array assignment still requires its closing parenthesis

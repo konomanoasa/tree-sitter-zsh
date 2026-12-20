@@ -236,8 +236,12 @@ print after
               (dless)
               here_end: (word
                 (dollar_single_quoted
-                  (dollar_single_quote_escape)
-                  (dollar_single_quote_escape))))))))
+                  (dollar_single_quote_escape
+                    (escape_introducer)
+                    argument: (escape_argument))
+                  (dollar_single_quote_escape
+                    (escape_introducer)
+                    argument: (escape_argument)))))))))
     (here_document_sequence
       line_end: (here_document_line_end)
       document: (here_document
@@ -277,7 +281,9 @@ print AFTER
               here_end: (word
                 (here_end_text)
                 (dollar_single_quoted
-                  (dollar_single_quote_escape))
+                  (dollar_single_quote_escape
+                    (escape_introducer)
+                    argument: (escape_argument)))
                 (here_end_text)))))))
     (here_document_sequence
       line_end: (here_document_line_end)
@@ -1138,12 +1144,16 @@ Function parentheses after a heredoc delimiter still require a body
 cat <<a()
 ---
 
+
+
 ==================
 Function parentheses inside an open heredoc delimiter group still require a body
 :error
 ==================
 cat <<a(()
 ---
+
+
 
 ==================
 Ordinary delimiter braces do not protect whitespace from shell parsing
@@ -1152,12 +1162,16 @@ Ordinary delimiter braces do not protect whitespace from shell parsing
 cat <<{a b}
 ---
 
+
+
 ==================
 An unmatched closing brace ends a grouped heredoc delimiter before a separator
 :error
 ==================
 cat <<a(b};c
 ---
+
+
 
 ==================
 An unevaluated delimiter command keeps its unquoted heredoc body literal
@@ -1519,6 +1533,8 @@ A parameter shaped delimiter still requires its closing brace
 cat <<${x
 ---
 
+
+
 ==================
 An escaped backquote remains inside the delimiter and quotes the body
 ==================
@@ -1696,6 +1712,8 @@ x=`cat <<\`E`; echo AFTER
 
 ---
 
+
+
 ==================
 An unclosed decoded backquote delimiter in a nested source remains an error
 :error
@@ -1703,6 +1721,8 @@ An unclosed decoded backquote delimiter in a nested source remains an error
 x=`echo \`cat <<\\\`E\``; echo AFTER
 
 ---
+
+
 
 ==================
 A continuation directly after the delimiter ends the declaration
@@ -1911,6 +1931,8 @@ Square arithmetic shaped delimiters require their closing bracket
 cat <<$[x
 ---
 
+
+
 ==================
 A nested bracket keeps a square arithmetic shaped delimiter open
 :error
@@ -1918,6 +1940,8 @@ A nested bracket keeps a square arithmetic shaped delimiter open
 cat <<$[x[1]
 $[x[1]
 ---
+
+
 
 ==================
 A square arithmetic shaped delimiter rejects an unmatched closing parenthesis
@@ -1927,6 +1951,8 @@ cat <<$[x)]
 $[x)]
 ---
 
+
+
 ==================
 A square arithmetic shaped delimiter rejects a closing bracket inside parentheses
 :error
@@ -1934,6 +1960,8 @@ A square arithmetic shaped delimiter rejects a closing bracket inside parenthese
 cat <<$[(x])]
 $[(x])]
 ---
+
+
 
 ==================
 A command substitution inside an arithmetic delimiter keeps its line continuation

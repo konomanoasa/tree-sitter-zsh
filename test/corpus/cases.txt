@@ -954,12 +954,16 @@ Adjacent item parentheses cannot supply a case pattern
 case x in () :;; esac
 ---
 
+
+
 ==================
 A brace case cannot omit the pattern of a bodyless item
 :error
 ==================
 case x { () }
 ---
+
+
 
 ==================
 Consecutive case breaks cannot supply an item without a pattern
@@ -968,12 +972,16 @@ Consecutive case breaks cannot supply an item without a pattern
 case x in a) ;;;; esac
 ---
 
+
+
 ==================
 A case fallthrough after a case break cannot become standalone separators
 :error
 ==================
 case x in a) ;; ;& esac
 ---
+
+
 
 ==================
 Unparenthesized case patterns do not absorb a second bare word
@@ -982,12 +990,16 @@ Unparenthesized case patterns do not absorb a second bare word
 case x in a b) :;; esac
 ---
 
+
+
 ==================
 A final case body still needs its command boundary
 :error
 ==================
 case x in x) print yes esac
 ---
+
+
 
 ==================
 A mixed } ending needs an item terminator after an empty body
@@ -996,12 +1008,16 @@ A mixed } ending needs an item terminator after an empty body
 case x in x) }
 ---
 
+
+
 ==================
 A mixed } ending needs an item terminator after a separated simple body
 :error
 ==================
 case x in x) :; }
 ---
+
+
 
 ==================
 A mixed } ending needs an item terminator after a compound body
@@ -1010,12 +1026,16 @@ A mixed } ending needs an item terminator after a compound body
 case x in x) { :; } }
 ---
 
+
+
 ==================
 A mixed esac ending needs an item terminator after an empty body
 :error
 ==================
 case x { x) esac
 ---
+
+
 
 ==================
 A mixed esac ending needs an item terminator after a separated simple body
@@ -1024,12 +1044,16 @@ A mixed esac ending needs an item terminator after a separated simple body
 case x { x) :; esac
 ---
 
+
+
 ==================
 A mixed esac ending needs an item terminator after a compound body
 :error
 ==================
 case x { x) { :; } esac
 ---
+
+
 
 ==================
 A bare esac closes a brace case rather than starting an item pattern

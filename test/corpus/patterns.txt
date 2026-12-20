@@ -21,8 +21,10 @@ print [!a-z[:digit:]]
                   end: (pattern_bracket_text))
                 (pattern_character_class
                   opening: (pattern_class_delimiter)
+                  (pattern_class_delimiter)
                   name: (pattern_class_source
                     (pattern_class_text))
+                  (pattern_class_delimiter)
                   closing: (pattern_class_delimiter))))))))))
 
 ==================
@@ -120,9 +122,11 @@ print [[:$class:]]
               (pattern_bracket_source
                 (pattern_character_class
                   opening: (pattern_class_delimiter)
+                  (pattern_class_delimiter)
                   name: (pattern_class_source
                     (parameter_expansion
                       parameter: (variable_name)))
+                  (pattern_class_delimiter)
                   closing: (pattern_class_delimiter))))))))))
 
 ==================
@@ -243,8 +247,10 @@ print [ab-dx-z] [a-$x] [あ-お] [a-[:digit:]] []-z]
                 (pattern_range_operator)
                 (pattern_character_class
                   opening: (pattern_class_delimiter)
+                  (pattern_class_delimiter)
                   name: (pattern_class_source
                     (pattern_class_text))
+                  (pattern_class_delimiter)
                   closing: (pattern_class_delimiter))))
             argument: (word
               (pattern_bracket_source
@@ -707,12 +713,16 @@ Incomplete source reports standard recovery: "print [)]\n"
 print [)]
 ---
 
+
+
 ==================
 Incomplete source reports standard recovery: "print [(a; b)]\n"
 :error
 ==================
 print [(a; b)]
 ---
+
+
 
 ==================
 Incomplete source reports standard recovery: "print {a, b}\n"
@@ -721,12 +731,16 @@ Incomplete source reports standard recovery: "print {a, b}\n"
 print {a, b}
 ---
 
+
+
 ==================
 Incomplete source reports standard recovery: "print a}\n"
 :error
 ==================
 print a}
 ---
+
+
 
 ==================
 Incomplete source reports standard recovery: "[[ \"|\" == [a|b] ]]\n"
@@ -735,12 +749,16 @@ Incomplete source reports standard recovery: "[[ \"|\" == [a|b] ]]\n"
 [[ "|" == [a|b] ]]
 ---
 
+
+
 ==================
 A surplus closing brace cannot hide inside a pattern after its brace has closed
 :error
 ==================
 print a{(b}};
 ---
+
+
 
 ==================
 An unmatched closing brace ends a grouped word before a separator
@@ -749,6 +767,8 @@ An unmatched closing brace ends a grouped word before a separator
 print a(b};c
 ---
 
+
+
 ==================
 An outstanding brace after a modifier does not close the parameter
 :error
@@ -756,12 +776,16 @@ An outstanding brace after a modifier does not close the parameter
 print ${x:s/a{/b/}
 ---
 
+
+
 ==================
 Outstanding brace delimiters of a substitution do not close the parameter
 :error
 ==================
 print ${x:s{a{b{}
 ---
+
+
 
 ==================
 Pattern alternatives remain part of one shell word

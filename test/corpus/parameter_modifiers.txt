@@ -651,12 +651,16 @@ A quoted opening parenthesis cannot protect a modifier closing parenthesis
 print $x:s/a"("/)y/
 ---
 
+
+
 ==================
 An adjacent empty parenthesis pair still ends an unbraced modifier word
 :error
 ==================
 print $x:s(a(b()))
 ---
+
+
 
 ==================
 Function parentheses cannot serve as a modifier separator
@@ -665,6 +669,8 @@ Function parentheses cannot serve as a modifier separator
 print $x:s(x()a)
 ---
 
+
+
 ==================
 Function parentheses inside an open modifier group end the unbraced operand
 :error
@@ -672,12 +678,16 @@ Function parentheses inside an open modifier group end the unbraced operand
 print $x:s/(x()a)/b/
 ---
 
+
+
 ==================
 A modifier cannot consume an extra outer closing parenthesis
 :error
 ==================
 print $x:s/a(/)y/)
 ---
+
+
 
 ==================
 An unbraced substitution requires its pattern separator

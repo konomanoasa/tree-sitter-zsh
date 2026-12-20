@@ -321,7 +321,8 @@ select x ((1))
                     (complex_command
                       (arithmetic_command
                         (arithmetic_source
-                          expression: (arithmetic_number))))))))))))))
+                          expression: (arithmetic_number
+                            (number_digits)))))))))))))))
 
 ==================
 An asynchronous separator remains outside a bodyless select by contract
@@ -444,12 +445,16 @@ A semicolon before in cannot continue a select header
 select x; in a b; do :; done
 ---
 
+
+
 ==================
 A short select with in still requires its header terminator
 :error
 ==================
 select x in a b :
 ---
+
+
 
 ==================
 Adjacent select parentheses require a function body
@@ -458,6 +463,8 @@ Adjacent select parentheses require a function body
 select x ()
 
 ---
+
+
 
 ==================
 A parenthesized for word list permits a do body
@@ -1067,7 +1074,8 @@ for x in a # end
 0:9  - 0:10                   word: word
 0:9  - 0:10                     literal `a`
 0:11 - 0:16                 comment
-0:11 - 0:16                   comment_text `# end`
+0:11 - 0:12                   "#"
+0:12 - 0:16                   comment_text ` end`
 
 ==================
 An empty parenthesized for header may end at EOF
@@ -1113,6 +1121,8 @@ A semicolon before in cannot continue a for header
 for x; in a b; do :; done
 ---
 
+
+
 ==================
 A newline before parentheses does not introduce for words
 :error
@@ -1121,12 +1131,16 @@ for x
 (a b) :
 ---
 
+
+
 ==================
 A parenthesized for with do still requires done
 :error
 ==================
 for x (a) do :
 ---
+
+
 
 ==================
 A for word header still requires its ending before EOF
@@ -1135,12 +1149,16 @@ A for word header still requires its ending before EOF
 for x in a b
 ---
 
+
+
 ==================
 A missing for name is not body omission
 :error
 ==================
 for
 ---
+
+
 
 ==================
 An unfinished parenthesized for header is not body omission
@@ -1149,12 +1167,16 @@ An unfinished parenthesized for header is not body omission
 for x (a
 ---
 
+
+
 ==================
 A started for brace body still requires its closing brace
 :error
 ==================
 for x (a) {
 ---
+
+
 
 ==================
 An attached hash does not complete a for word header
@@ -1163,12 +1185,16 @@ An attached hash does not complete a for word header
 for x in a#end
 ---
 
+
+
 ==================
 A quoted hash does not complete a for word header
 :error
 ==================
 for x in a '#end'
 ---
+
+
 
 ==================
 Adjacent for parentheses cannot stand for omitted words and body
@@ -1177,6 +1203,8 @@ Adjacent for parentheses cannot stand for omitted words and body
 for x ()
 
 ---
+
+
 
 ==================
 Short while uses a delimited condition and a sublist body
@@ -1199,7 +1227,8 @@ while ((0)) print never
                       (complex_command
                         (arithmetic_command
                           (arithmetic_source
-                            expression: (arithmetic_number))))))))
+                            expression: (arithmetic_number
+                              (number_digits)))))))))
               body: (sublist
                 (pipeline
                   (command
@@ -1436,7 +1465,8 @@ while false # tail
 0:6  - 0:11                           name: word
 0:6  - 0:11                             literal `false`
 0:12 - 0:18     comment
-0:12 - 0:18       comment_text `# tail`
+0:12 - 0:13       "#"
+0:13 - 0:18       comment_text ` tail`
 
 ==================
 An explicitly opened while do group still requires done
@@ -1445,6 +1475,8 @@ An explicitly opened while do group still requires done
 while false; do
 ---
 
+
+
 ==================
 An explicitly opened while subshell body still requires its closing parenthesis
 :error
@@ -1452,12 +1484,16 @@ An explicitly opened while subshell body still requires its closing parenthesis
 while ((0)) (
 ---
 
+
+
 ==================
 A while condition pipe still requires its next command
 :error
 ==================
 while false |
 ---
+
+
 
 ==================
 Repeat header separators precede its short body
@@ -1606,6 +1642,8 @@ A missing repeat count is not body omission
 repeat
 ---
 
+
+
 ==================
 A started repeat do group still requires done
 :error
@@ -1613,12 +1651,16 @@ A started repeat do group still requires done
 repeat 0 do
 ---
 
+
+
 ==================
 A started repeat subshell body still requires its closing parenthesis
 :error
 ==================
 repeat 2 (
 ---
+
+
 
 ==================
 Foreach uses native end syntax
@@ -2479,7 +2521,8 @@ print AFTER
                       (complex_command
                         (arithmetic_command
                           (arithmetic_source
-                            expression: (arithmetic_number))))))))
+                            expression: (arithmetic_number
+                              (number_digits)))))))))
               (end_keyword))))))
     (sublist
       (pipeline
@@ -2623,7 +2666,8 @@ while ((0)) do done
                       (complex_command
                         (arithmetic_command
                           (arithmetic_source
-                            expression: (arithmetic_number))))))))
+                            expression: (arithmetic_number
+                              (number_digits)))))))))
               body: (do_group
                 (do_keyword)
                 (done_keyword)))))))))
@@ -2799,12 +2843,16 @@ Foreach requires end after an ordinary command body
 foreach x (a) :
 ---
 
+
+
 ==================
 Foreach requires end when its body starts with a redirection
 :error
 ==================
 foreach x (a) >out { :; }
 ---
+
+
 
 ==================
 Foreach requires an explicit body after header separators
@@ -2813,12 +2861,16 @@ Foreach requires an explicit body after header separators
 foreach x (a);
 ---
 
+
+
 ==================
 A final simple command still needs a separator before do
 :error
 ==================
 while [[ x ]]; true do :; done
 ---
+
+
 
 ==================
 Positional foreach does not omit its body at the source end
@@ -2827,12 +2879,16 @@ Positional foreach does not omit its body at the source end
 foreach x
 ---
 
+
+
 ==================
 Positional foreach does not read an invalid name as a simple command body
 :error
 ==================
 foreach x :; end
 ---
+
+
 
 ==================
 Positional foreach requires end after an ordinary list body
@@ -2841,6 +2897,8 @@ Positional foreach requires end after an ordinary list body
 foreach x; :
 ---
 
+
+
 ==================
 Foreach in requires a separator before its list body
 :error
@@ -2848,12 +2906,16 @@ Foreach in requires a separator before its list body
 foreach x in a b end
 ---
 
+
+
 ==================
 Foreach in does not treat a missing end as an omitted body
 :error
 ==================
 foreach x in a; :
 ---
+
+
 
 ==================
 Foreach end cannot be the anonymous function body
@@ -2863,6 +2925,8 @@ foreach x () end
 
 ---
 
+
+
 ==================
 A foreach anonymous function does not replace the loop end
 :error
@@ -2871,6 +2935,8 @@ foreach x () { :; }
 
 ---
 
+
+
 ==================
 Do cannot follow the anonymous function parentheses in a loop
 :error
@@ -2878,6 +2944,8 @@ Do cannot follow the anonymous function parentheses in a loop
 select x () do :; done
 
 ---
+
+
 
 ==================
 An until arithmetic condition ends directly before do
@@ -2900,7 +2968,8 @@ until ((1)) do :; done
                       (complex_command
                         (arithmetic_command
                           (arithmetic_source
-                            expression: (arithmetic_number))))))))
+                            expression: (arithmetic_number
+                              (number_digits)))))))))
               body: (do_group
                 (do_keyword)
                 body: (list
@@ -3050,6 +3119,8 @@ An explicitly opened until brace body still requires its closing brace
 ==================
 until [[ x ]] {
 ---
+
+
 
 ==================
 An outer then and fi close bodyless loops in separate branches

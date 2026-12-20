@@ -271,12 +271,16 @@ Assignments do not establish an argument position for variable descriptors
 x=y {fd}>out
 ---
 
+
+
 ==================
 Nocorrect alone does not establish an argument position for variable descriptors
 :error
 ==================
 nocorrect {fd}>out
 ---
+
+
 
 ==================
 A leading brace group redirection cannot become a command prefix
@@ -285,6 +289,8 @@ A leading brace group redirection cannot become a command prefix
 {fd}>out :
 ---
 
+
+
 ==================
 A variable descriptor cannot follow a compound command before its enclosing keyword
 :error
@@ -292,12 +298,16 @@ A variable descriptor cannot follow a compound command before its enclosing keyw
 if :; then f() { :; } {fd}>out fi
 ---
 
+
+
 ==================
 A redirection cannot separate the try body from always
 :error
 ==================
 { :; } >middle always { :; }
 ---
+
+
 
 ==================
 A redirection cannot separate always from its handler

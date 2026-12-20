@@ -660,6 +660,8 @@ A redirected name list without parentheses cannot introduce a brace body
 f >out g { :; }
 ---
 
+
+
 ==================
 A named parentheses function still requires a command body
 :error
@@ -667,12 +669,16 @@ A named parentheses function still requires a command body
 f()
 ---
 
+
+
 ==================
 A redirected keyword function body does not absorb arguments as function names
 :error
 ==================
 function exec >/dev/null f { :; }
 ---
+
+
 
 ==================
 An anonymous function owns keyword spellings as invocation arguments
@@ -1097,12 +1103,16 @@ An assignment among declaration arguments prevents a function definition
 typeset f >out x[1]+=v () :
 ---
 
+
+
 ==================
 A keyword anonymous invocation cannot start arguments after a redirection
 :error
 ==================
 function { :; } >out a
 ---
+
+
 
 ==================
 Empty parentheses do not allow keyword invocation arguments to resume after a redirection
@@ -1111,12 +1121,16 @@ Empty parentheses do not allow keyword invocation arguments to resume after a re
 function () { :; } a >out b
 ---
 
+
+
 ==================
 A keyword invocation cannot bypass its argument boundary with a variable descriptor spelling
 :error
 ==================
 function () { :; } a >out {fd}>err
 ---
+
+
 
 ==================
 An anonymous simple body owns all of its command words and redirections
@@ -1842,12 +1856,16 @@ Anonymous empty parentheses require a body
 ()
 ---
 
+
+
 ==================
 A redirected parentheses header still requires a body
 :error
 ==================
 f >out g ()
 ---
+
+
 
 ==================
 A keyword function brace body cannot precede another unseparated command
@@ -1856,12 +1874,16 @@ A keyword function brace body cannot precede another unseparated command
 function f; {fd}>out :
 ---
 
+
+
 ==================
 A keyword body cannot end at an incomplete redirection
 :error
 ==================
 function f >
 ---
+
+
 
 ==================
 A keyword function with an explicit subshell body needs its closer
@@ -1870,12 +1892,16 @@ A keyword function with an explicit subshell body needs its closer
 function f () ( :
 ---
 
+
+
 ==================
 A pipe after a bodyless function still requires its right command
 :error
 ==================
 function f |
 ---
+
+
 
 ==================
 A standalone anonymous function ends before an outer and operator
@@ -2022,6 +2048,8 @@ Nocorrect cannot prefix a keyword function definition
 nocorrect function f { :; }
 ---
 
+
+
 ==================
 An anonymous invocation redirection requires its target
 :error
@@ -2029,12 +2057,16 @@ An anonymous invocation redirection requires its target
 () { :; } a >
 ---
 
+
+
 ==================
 An assignment after a redirected nocorrect prefix prevents a function definition
 :error
 ==================
 nocorrect >out x=1 f () { :; }
 ---
+
+
 
 ==================
 An assignment after repeated nocorrect prefixes prevents a function definition

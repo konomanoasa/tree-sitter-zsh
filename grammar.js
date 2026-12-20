@@ -1,8 +1,17 @@
 const lexeme = ($, name) => seq($[`_${name}`], repeat1($._piece));
+const comment = ($, start) =>
+  seq(start, alias($._comment_marker, "#"), optional($.comment_text));
+
 const arithmeticNumber = ($) =>
   choice(
-    lexeme($, "arithmetic_number"),
-    seq(field("prefix", $.base_prefix), $.number_digits),
+    seq($._arithmetic_number, $._number_parts),
+    seq(
+      $._arithmetic_character,
+      $.character_prefix,
+      repeat(alias($.escape_introducer, $.character_prefix)),
+      field("value", alias($.escape_argument, $.character_value)),
+    ),
+    seq(field("prefix", $.base_prefix), $._number_digits, $._number_parts),
     field("prefix", alias($._bare_base_prefix_source, $.base_prefix)),
     seq(
       $.significand,
@@ -10,7 +19,8 @@ const arithmeticNumber = ($) =>
         field("marker", $.exponent_marker),
         seq(
           field("marker", alias($._marker_before_digits, $.exponent_marker)),
-          alias($._exponent_digits_source, $.number_digits),
+          $._exponent_digits,
+          $._number_parts,
         ),
         seq(
           field("marker", alias($._marker_before_sign, $.exponent_marker)),
@@ -18,7 +28,8 @@ const arithmeticNumber = ($) =>
             $.exponent_sign,
             seq(
               alias($._sign_before_digits, $.exponent_sign),
-              alias($._exponent_digits_source, $.number_digits),
+              $._exponent_digits,
+              $._number_parts,
             ),
           ),
         ),
@@ -421,6 +432,11 @@ const arithmeticOperatorKinds = [
 const arithmeticOperator = ($) =>
   choice(
     lexeme($, "arithmetic_operator"),
+    seq(
+      $._arithmetic_character_operator,
+      field("prefix", $.character_prefix),
+      repeat(field("prefix", alias($.escape_introducer, $.character_prefix))),
+    ),
     ...arithmeticOperatorKinds.map((kind) => $[`_arithmetic_${kind}_source`]),
   );
 const arithmeticRules = (prefix = "arithmetic") => {
@@ -628,6 +644,10 @@ const tokens = [
   "left_brace",
   "right_brace",
   "piece",
+  "comment_marker",
+  "pattern_class_first",
+  "escape_introducer_start",
+  "escape_introducer_piece",
   "character_single_quote",
   "character_double_quote",
   "character_dollar",
@@ -772,6 +792,7 @@ const tokens = [
   "modifier_substitution_open",
   "modifier_substitution_separator",
   "modifier_substitution_close",
+  "modifier_replacement_reference",
   "modifier_end",
   "arithmetic_begin",
   "arithmetic_end",
@@ -806,6 +827,17 @@ const tokens = [
   "arithmetic_unary_operator",
   "arithmetic_update_operator",
   "arithmetic_output_base",
+  "arithmetic_character",
+  "arithmetic_character_operator",
+  "character_prefix_piece",
+  "bracket_base",
+  "bare_bracket_base",
+  "base_open",
+  "base_close",
+  "base_hash",
+  "base_separator",
+  "number_point",
+  "expansion_marker",
   "arithmetic_base_piece",
   "arithmetic_base_end",
   "arithmetic_function_name",
@@ -917,6 +949,8 @@ const tokens = [
   "brace_separator",
   "brace_comma",
   "brace_sequence_separator",
+  "brace_sign",
+  "brace_digits",
   "pattern_range_start",
   "pattern_range_end",
   "function_open",
@@ -1619,16 +1653,40 @@ export default grammar({
         $._array_key_group_close_source,
         $._arithmetic_group_close_source,
       ),
-    base_prefix: ($) => lexeme($, "base_prefix"),
-    number_digits: ($) => lexeme($, "number_digits"),
-    _bare_base_prefix_source: ($) => lexeme($, "bare_base_prefix"),
-    significand: ($) => lexeme($, "significand"),
+    base_prefix: ($) =>
+      choice(lexeme($, "base_prefix"), seq($._bracket_base, $._bracketed_base)),
+    _number_parts: ($) =>
+      repeat1(
+        choice(
+          alias($._arithmetic_base_piece, $.number_digits),
+          alias($._base_separator, "_"),
+          alias($._number_point, "."),
+        ),
+      ),
+    _bare_base_prefix_source: ($) =>
+      choice(
+        lexeme($, "bare_base_prefix"),
+        seq($._bare_bracket_base, $._bracketed_base),
+      ),
+    _bracketed_base: ($) =>
+      seq(
+        field("opening", alias($._base_open, "[")),
+        repeat1(
+          choice(
+            alias($._base_hash, "#"),
+            alias($._base_separator, "_"),
+            alias($._arithmetic_base_piece, $.number_digits),
+          ),
+        ),
+        field("closing", alias($._base_close, "]")),
+      ),
+    character_prefix: ($) => repeat1($._character_prefix_piece),
+    significand: ($) => seq($._significand, $._number_parts),
     exponent_marker: ($) => lexeme($, "exponent_marker"),
     exponent_sign: ($) => lexeme($, "exponent_sign"),
     _marker_before_digits: ($) => lexeme($, "marker_before_digits_begin"),
     _marker_before_sign: ($) => lexeme($, "marker_before_sign_begin"),
     _sign_before_digits: ($) => lexeme($, "sign_before_digits_begin"),
-    _exponent_digits_source: ($) => lexeme($, "exponent_digits"),
     arithmetic_candidate_number: arithmeticNumber,
     arithmetic_candidate_variable: ($) => lexeme($, "arithmetic_variable"),
     arithmetic_candidate_operator: arithmeticOperator,
@@ -1681,11 +1739,7 @@ export default grammar({
     arithmetic_variable: ($) => lexeme($, "arithmetic_variable"),
     arithmetic_operator: arithmeticOperator,
     arithmetic_output_base: ($) =>
-      seq(
-        $._arithmetic_output_base,
-        repeat1($._arithmetic_base_piece),
-        $._arithmetic_base_end,
-      ),
+      seq($._arithmetic_output_base, $._bracketed_base, $._arithmetic_base_end),
     arithmetic_function_name: ($) => lexeme($, "arithmetic_function_name"),
     arithmetic_source_fragment: ($) => lexeme($, "arithmetic_source_fragment"),
     conditional_command: ($) => redirected($, $._conditional_command_content),
@@ -2491,7 +2545,7 @@ export default grammar({
     pattern_star_source: ($) => lexeme($, "pattern_star"),
     tilde_expansion: ($) =>
       choice(
-        alias($._tilde_source_content, $.literal),
+        seq($._tilde_source, $._filename_expansion),
         seq(
           alias($._dynamic_tilde_source_content, $.literal),
           $.dynamic_directory_name,
@@ -2502,10 +2556,14 @@ export default grammar({
       bracketNameSource($, $.directory_name_text, $.directory_name_group),
     directory_name_group: ($) => bracketNameGroup($, $.directory_name_source),
     directory_name_text: ($) => lexeme($, "array_key_text"),
-    equals_expansion: ($) => alias($._equals_source_content, $.literal),
-    _tilde_source_content: ($) => lexeme($, "tilde_source"),
+    equals_expansion: ($) => seq($._equals_source, $._filename_expansion),
+    _filename_expansion: ($) =>
+      seq(
+        field("prefix", alias($._expansion_marker, $.literal)),
+        optional(field("name", alias($._expansion_name, $.literal))),
+      ),
+    _expansion_name: ($) => repeat1($._piece),
     _dynamic_tilde_source_content: ($) => lexeme($, "dynamic_tilde_source"),
-    _equals_source_content: ($) => lexeme($, "equals_source"),
     pattern_question_source: ($) => lexeme($, "pattern_question"),
     pattern_bracket_source: ($) =>
       seq(
@@ -2547,18 +2605,17 @@ export default grammar({
     pattern_range_operator: ($) => lexeme($, "pattern_range_operator"),
     pattern_character_class: ($) =>
       seq(
+        $._pattern_class_open,
         field(
           "opening",
-          alias($._pattern_class_open_source, $.pattern_class_delimiter),
+          alias($._pattern_class_first, $.pattern_class_delimiter),
         ),
+        alias($._piece, $.pattern_class_delimiter),
         optional(field("name", $.pattern_class_source)),
-        field(
-          "closing",
-          alias($._pattern_class_close_source, $.pattern_class_delimiter),
-        ),
+        $._pattern_class_close,
+        alias($._pattern_class_first, $.pattern_class_delimiter),
+        field("closing", alias($._piece, $.pattern_class_delimiter)),
       ),
-    _pattern_class_open_source: ($) => lexeme($, "pattern_class_open"),
-    _pattern_class_close_source: ($) => lexeme($, "pattern_class_close"),
     pattern_class_source: ($) =>
       bracketNameSource($, $.pattern_class_text, $._pattern_class_group),
     _pattern_class_group: ($) =>
@@ -2741,7 +2798,13 @@ export default grammar({
           ),
         ),
       ),
-    _brace_sequence_operand: ($) => $._pattern_exclusion,
+    _brace_sequence_operand: ($) =>
+      choice(
+        $._pattern_exclusion,
+        seq($.brace_sign, alias($._brace_digits_source, $.number_digits)),
+      ),
+    brace_sign: ($) => lexeme($, "brace_sign"),
+    _brace_digits_source: ($) => lexeme($, "brace_digits"),
     brace_separator: ($) => lexeme($, "brace_separator"),
     _brace_comma_source: ($) => lexeme($, "brace_comma"),
     _brace_sequence_separator_source: ($) =>
@@ -2752,7 +2815,12 @@ export default grammar({
     single_quoted: ($) =>
       seq(
         choice($._sq_open_source, $._modifier_resume_single),
-        optional($.single_quote_content),
+        optional(
+          sourceSequence(
+            $.single_quote_content,
+            $.modifier_replacement_reference,
+          ),
+        ),
         choice($._sq_close_source, $._modifier_source_break),
       ),
     double_quoted: ($) =>
@@ -2767,7 +2835,12 @@ export default grammar({
         seq($._double_quote_prefix, $._double_quote_part),
       ),
     _double_quote_part: ($) =>
-      choice($.double_quote_text, $.double_quote_escape, ...expansions($)),
+      choice(
+        $.double_quote_text,
+        $.double_quote_escape,
+        $.modifier_replacement_reference,
+        ...expansions($),
+      ),
     dollar_single_quoted: ($) =>
       seq(
         choice(
@@ -2775,7 +2848,11 @@ export default grammar({
           $._modifier_resume_dollar_single,
         ),
         repeat(
-          choice($.dollar_single_quote_text, $.dollar_single_quote_escape),
+          choice(
+            $.dollar_single_quote_text,
+            $.dollar_single_quote_escape,
+            $.modifier_replacement_reference,
+          ),
         ),
         choice($._dollar_sq_close_source, $._modifier_source_break),
       ),
@@ -2783,7 +2860,20 @@ export default grammar({
     double_quote_text: ($) => lexeme($, "double_quote_text"),
     double_quote_escape: ($) => lexeme($, "double_quote_escape"),
     dollar_single_quote_text: ($) => lexeme($, "dollar_single_quote_text"),
-    dollar_single_quote_escape: ($) => lexeme($, "dollar_single_quote_escape"),
+    dollar_single_quote_escape: ($) =>
+      seq(
+        $._dollar_single_quote_escape,
+        choice(
+          repeat1($._piece),
+          seq(
+            repeat1($.escape_introducer),
+            field("argument", $.escape_argument),
+          ),
+        ),
+      ),
+    escape_introducer: ($) =>
+      seq($._escape_introducer_start, repeat($._escape_introducer_piece)),
+    escape_argument: ($) => repeat1($._piece),
     parameter_expansion: ($) =>
       prec.right(
         choice(
@@ -3068,6 +3158,7 @@ export default grammar({
     parameter_modifier_source: ($) => repeat1($._parameter_modifier_part),
     _parameter_modifier_part: ($) =>
       choice(
+        $.modifier_replacement_reference,
         alias($.brace_closing_source, $.parameter_modifier_text),
         alias($.brace_separator, $.parameter_modifier_text),
         alias($.literal, $.parameter_modifier_text),
@@ -3148,7 +3239,10 @@ export default grammar({
       lexeme($, "modifier_substitution_separator"),
     _modifier_substitution_close_source: ($) =>
       lexeme($, "modifier_substitution_close"),
-    parameter_word: ($) => $._word_source,
+    modifier_replacement_reference: ($) =>
+      lexeme($, "modifier_replacement_reference"),
+    parameter_word: ($) =>
+      sourceSequence($._word_source, $.modifier_replacement_reference),
     parameter_pattern: ($) => $._word_source,
     _parameter_operand_quote: ($) =>
       seq(
@@ -3301,12 +3395,10 @@ export default grammar({
         $._here_end_finish,
       ),
     here_document_end_text: ($) => lexeme($, "here_document_end_text"),
-    comment: ($) => $.comment_text,
-    comment_text: ($) => lexeme($, "comment_text"),
+    comment: ($) => comment($, $._comment_text),
+    comment_text: ($) => repeat1($._piece),
     _trailing_comment: ($) => alias($._trailing_comment_source, $.comment),
-    _trailing_comment_source: ($) =>
-      alias($._trailing_comment_text_source, $.comment_text),
-    _trailing_comment_text_source: ($) => lexeme($, "trailing_comment_text"),
+    _trailing_comment_source: ($) => comment($, $._trailing_comment_text),
     _separator: ($) =>
       choice($._semicolon_source, $._ampersand_source, $.async_disown, $._line),
     _line: ($) =>

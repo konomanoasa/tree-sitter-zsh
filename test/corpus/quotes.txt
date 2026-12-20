@@ -17,7 +17,10 @@ print $'\c' $'\M-\C-x' $'\C-'
                 (dollar_single_quote_escape)))
             argument: (word
               (dollar_single_quoted
-                (dollar_single_quote_escape)))
+                (dollar_single_quote_escape
+                  (escape_introducer)
+                  (escape_introducer)
+                  argument: (escape_argument))))
             argument: (word
               (dollar_single_quoted
                 (dollar_single_quote_escape)))))))))
@@ -156,7 +159,9 @@ print $'\u03a3'
               (literal))
             argument: (word
               (dollar_single_quoted
-                (dollar_single_quote_escape)))))))))
+                (dollar_single_quote_escape
+                  (escape_introducer)
+                  argument: (escape_argument))))))))))
 
 ==================
 A trailing backslash does not close a double quote
@@ -165,12 +170,16 @@ A trailing backslash does not close a double quote
 print "x\
 ---
 
+
+
 ==================
 An escaped backquote does not close its substitution
 :error
 ==================
 print `print x \`
 ---
+
+
 
 ==================
 Dollar single quote spelling remains literal within double quotes
@@ -315,3 +324,33 @@ b'
                 (dollar_single_quote_text)
                 (dollar_single_quote_escape)
                 (dollar_single_quote_text)))))))))
+
+==================
+Dollar single quotes split numeric escapes while single quotes keep literal text
+:cst
+==================
+: $'\x41\n' '\x41\n'
+---
+
+0:0  - 0:20   program
+0:0  - 0:20     list
+0:0  - 0:20       sublist
+0:0  - 0:20         pipeline
+0:0  - 0:20           command
+0:0  - 0:20             simple_command
+0:0  - 0:1                name: word
+0:0  - 0:1                  literal `:`
+0:2  - 0:11               argument: word
+0:2  - 0:11                 dollar_single_quoted
+0:2  - 0:3                    "$"
+0:3  - 0:4                    "'"
+0:4  - 0:8                    dollar_single_quote_escape
+0:4  - 0:6                      escape_introducer `\\x`
+0:6  - 0:8                      argument: escape_argument `41`
+0:8  - 0:10                   dollar_single_quote_escape `\\n`
+0:10 - 0:11                   "'"
+0:12 - 0:20               argument: word
+0:12 - 0:20                 single_quoted
+0:12 - 0:13                   "'"
+0:13 - 0:19                   single_quote_content `\\x41\\n`
+0:19 - 0:20                   "'"

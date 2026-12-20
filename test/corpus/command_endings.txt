@@ -745,12 +745,16 @@ A long loop body needs a separator before the enclosing fi
 if true; then while false; do :; done fi
 ---
 
+
+
 ==================
 A long if body needs a separator before the enclosing fi
 :error
 ==================
 if true; then if true; then :; fi fi
 ---
+
+
 
 ==================
 A brace short loop body needs a separator before the enclosing fi
@@ -759,12 +763,16 @@ A brace short loop body needs a separator before the enclosing fi
 if true; then repeat 0 { :; } fi
 ---
 
+
+
 ==================
 An extra closing brace cannot become a literal argument
 :error
 ==================
 { print }}
 ---
+
+
 
 ==================
 Adjacent function parentheses end a word-final brace
@@ -773,12 +781,16 @@ Adjacent function parentheses end a word-final brace
 print a}()
 ---
 
+
+
 ==================
 A completed long if does not restore reserved brace recognition
 :error
 ==================
 if if :; then :; fi { :; }
 ---
+
+
 
 ==================
 A direct short loop brace does not restore reserved brace recognition

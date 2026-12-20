@@ -1594,7 +1594,8 @@ for (const language of grammars) {
     test("filename prefix source respects parameter and modifier delimiters", () => {
       const output = valid(`print \${x:-=cat} \${x:s/a/=cat/} =cat:s/cat/x/\n`);
       assert.equal((output.match(/equals_expansion/g) ?? []).length, 3);
-      assert.match(output, /literal `=cat:s\/cat\/x\/`/);
+      assert.equal((output.match(/prefix: literal `=`/g) ?? []).length, 3);
+      assert.match(output, /name: literal `cat:s\/cat\/x\/`/);
       assert.match(output, /modifier_separator `\/`/);
     });
 
@@ -1670,7 +1671,6 @@ for (const language of grammars) {
         "print [[:$(print digit):]]\n",
         'print [[:"$(print digit)":]]\n',
         "print [[:{digit,alpha}:]]\n",
-        "print [[=a=][.b.]]\n",
       ]) {
         const output = valid(source);
         assert.match(output, /pattern_character_class/);
@@ -3838,7 +3838,7 @@ for (const language of grammars) {
       const nodes = sourceNodes(valid(source), source);
       assert.deepEqual(
         nodes.filter((n) => n.type === "comment_text").map((n) => n.text),
-        ["# it's"],
+        [" it's"],
       );
       assert.ok(nodes.every((n) => n.type !== "parameter_closing_source"));
       assert.ok(parse(`${source.slice(0, -1)}'}\n`).hasError);

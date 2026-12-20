@@ -78,6 +78,8 @@ Positional assignment and unbraced positional word suffix have distinct roles
               (parameter_expansion
                 parameter: (positional_parameter))
               (pattern_bracket_source
+                (pattern_bracket_text)
+                (pattern_bracket_text)
                 (pattern_bracket_text)))))))))
 
 ==================
@@ -129,12 +131,15 @@ a=([1+2*3]=x)
                   (array_element_key
                     (array_key_source
                       (arithmetic_candidate_binary_expression
-                        (arithmetic_candidate_number)
+                        (arithmetic_candidate_number
+                          (number_digits))
                         (arithmetic_candidate_operator)
                         (arithmetic_candidate_binary_expression
-                          (arithmetic_candidate_number)
+                          (arithmetic_candidate_number
+                            (number_digits))
                           (arithmetic_candidate_operator)
-                          (arithmetic_candidate_number)))))
+                          (arithmetic_candidate_number
+                            (number_digits))))))
                   (assignment_operator)
                   (assignment_value
                     (literal)))))))))))
@@ -194,24 +199,29 @@ a=([1+(2*3)]=x [1+(2*$x)]=y)
                   (array_element_key
                     (array_key_source
                       (arithmetic_candidate_binary_expression
-                        (arithmetic_candidate_number)
+                        (arithmetic_candidate_number
+                          (number_digits))
                         (arithmetic_candidate_operator)
                         (parenthesized_arithmetic_candidate
                           (arithmetic_candidate_binary_expression
-                            (arithmetic_candidate_number)
+                            (arithmetic_candidate_number
+                              (number_digits))
                             (arithmetic_candidate_operator)
-                            (arithmetic_candidate_number))))))
+                            (arithmetic_candidate_number
+                              (number_digits)))))))
                   (assignment_operator)
                   (assignment_value
                     (literal)))
                 (array_element_assignment
                   (array_element_key
                     (array_key_source
-                      (arithmetic_candidate_number)
+                      (arithmetic_candidate_number
+                        (number_digits))
                       (arithmetic_candidate_operator)
                       (parenthesized_arithmetic_candidate_source
                         (arithmetic_candidate_source_expression
-                          (arithmetic_candidate_number)
+                          (arithmetic_candidate_number
+                            (number_digits))
                           (arithmetic_candidate_operator)
                           (parameter_expansion
                             (variable_name))))))
@@ -240,7 +250,8 @@ a=([word[2]=x)
                     (array_key_source
                       (arithmetic_candidate_variable)
                       (array_key_text)
-                      (arithmetic_candidate_number)))
+                      (arithmetic_candidate_number
+                        (number_digits))))
                   (assignment_operator)
                   (assignment_value
                     (literal)))))))))))
@@ -264,12 +275,14 @@ a=([1]=x [2]=)
                 (array_element_assignment
                   key: (array_element_key
                     source: (array_key_source
-                      candidate: (arithmetic_candidate_number)))
+                      candidate: (arithmetic_candidate_number
+                        (number_digits))))
                   (assignment_operator)
                   value: (assignment_value
                     (literal)))
                 (array_element_assignment
                   key: (array_element_key
                     source: (array_key_source
-                      candidate: (arithmetic_candidate_number)))
+                      candidate: (arithmetic_candidate_number
+                        (number_digits))))
                   (assignment_operator))))))))))

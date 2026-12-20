@@ -596,7 +596,8 @@ print ${(j:"x:)x[1]}"}
                 parameter: (variable_name)
                 subscript: (array_subscript
                   source: (subscript_source
-                    candidate: (arithmetic_candidate_number)))
+                    candidate: (arithmetic_candidate_number
+                      (number_digits))))
                 (parameter_closing_source)))))))))
 
 ==================
@@ -1293,12 +1294,16 @@ Expansion prefixes are not parenthesized parameter flag names
 print ${(^)x}
 ---
 
+
+
 ==================
 Modifier names are not implicitly parameter flag names
 :error
 ==================
 print ${(h)x}
 ---
+
+
 
 ==================
 The plus suffix requires a preceding q flag
@@ -1307,12 +1312,16 @@ The plus suffix requires a preceding q flag
 print ${(+)x}
 ---
 
+
+
 ==================
 Parameter flag names do not accept non-ASCII characters
 :error
 ==================
 print ${(é)x}
 ---
+
+
 
 ==================
 A joining flag rejects an additional argument pair
@@ -1321,12 +1330,16 @@ A joining flag rejects an additional argument pair
 print ${(j:,::X:)x}
 ---
 
+
+
 ==================
 An escape-processing flag rejects an additional empty argument pair
 :error
 ==================
 print ${(g::::)x}
 ---
+
+
 
 ==================
 A padding flag rejects a fourth argument pair
@@ -1335,12 +1348,16 @@ A padding flag rejects a fourth argument pair
 print ${(l:5::0::X::Y:)x}
 ---
 
+
+
 ==================
 Optional padding arguments require the first delimiter pair
 :error
 ==================
 print ${(r[5]:0:)x}
 ---
+
+
 
 ==================
 A parameter flag with an argument requires its delimiter pair
@@ -1349,12 +1366,16 @@ A parameter flag with an argument requires its delimiter pair
 print ${(j)x}
 ---
 
+
+
 ==================
 The reserved underscore flag rejects a nonempty argument
 :error
 ==================
 print ${(_:x:)x}
 ---
+
+
 
 ==================
 Escape option flags reject letters outside their documented set
@@ -1363,12 +1384,16 @@ Escape option flags reject letters outside their documented set
 print ${(g:x:)x}
 ---
 
+
+
 ==================
 Lexical option flags reject letters outside their documented set
 :error
 ==================
 print ${(Z:x:)x}
 ---
+
+
 
 ==================
 A preceding p flag does not evaluate the reserved flag argument
@@ -1377,12 +1402,16 @@ A preceding p flag does not evaluate the reserved flag argument
 print ${(p_:$empty:)x}
 ---
 
+
+
 ==================
 A preceding p flag does not decode escape option letters
 :error
 ==================
 print ${(pg:\x6f:)x}
 ---
+
+
 
 ==================
 A preceding p flag does not expand lexical option letters
@@ -1391,12 +1420,16 @@ A preceding p flag does not expand lexical option letters
 print ${(pZ:$opt:)x}
 ---
 
+
+
 ==================
 A quote does not protect a parameter flag argument delimiter
 :error
 ==================
 print ${(j:":":)x}
 ---
+
+
 
 ==================
 A backslash does not protect a parameter flag argument delimiter
@@ -1405,12 +1438,16 @@ A backslash does not protect a parameter flag argument delimiter
 print ${(j:\::)x}
 ---
 
+
+
 ==================
 An unmatched quote cannot finish inside the flag list
 :error
 ==================
 print ${(j:":)x}
 ---
+
+
 
 ==================
 An unmatched arithmetic bracket cannot finish inside the flag list
@@ -1419,12 +1456,16 @@ An unmatched arithmetic bracket cannot finish inside the flag list
 print ${(j:$[x:)x}
 ---
 
+
+
 ==================
 A quote following the same parameter in an assignment requires a mate
 :error
 ==================
 v=${(j:":)y:-"}"}
 ---
+
+
 
 ==================
 Closing a carried quote still requires the parameter closing brace
@@ -1433,12 +1474,16 @@ Closing a carried quote still requires the parameter closing brace
 print ${(j:"x:)x}"
 ---
 
+
+
 ==================
 A carried nested parameter still requires the outer closing brace
 :error
 ==================
 print ${(j:${x:)x}
 ---
+
+
 
 ==================
 Closing a quote cannot replace the value closing boundary
@@ -1447,12 +1492,16 @@ Closing a quote cannot replace the value closing boundary
 print ${(j:"x:)x"}
 ---
 
+
+
 ==================
 A command source opened by a dollar delimiter still needs its matching parenthesis
 :error
 ==================
 print ${(j$(X$)x}
 ---
+
+
 
 ==================
 Arithmetic source in a flag requires balanced parentheses
@@ -1461,12 +1510,16 @@ Arithmetic source in a flag requires balanced parentheses
 print ${(j:$[X)Y]:)x}
 ---
 
+
+
 ==================
 Quoted outer parameters do not protect ordinary star delimiters
 :error
 ==================
 print "${(j*'X*Y'*)x}"
 ---
+
+
 
 ==================
 A raw command case still requires a closing case boundary

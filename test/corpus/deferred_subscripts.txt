@@ -18,12 +18,15 @@ print ${a[1+2&3]}
                 (array_subscript
                   (subscript_source
                     (arithmetic_candidate_binary_expression
-                      (arithmetic_candidate_number)
+                      (arithmetic_candidate_number
+                        (number_digits))
                       (arithmetic_candidate_operator)
                       (arithmetic_candidate_binary_expression
-                        (arithmetic_candidate_number)
+                        (arithmetic_candidate_number
+                          (number_digits))
                         (arithmetic_candidate_operator)
-                        (arithmetic_candidate_number)))))))))))))
+                        (arithmetic_candidate_number
+                          (number_digits))))))))))))))
 
 ==================
 A range owns one comma and retains an arithmetic sequence inside its end group
@@ -46,17 +49,21 @@ print ${a[1,0+(2,3)]}
                   (subscript_source
                     (subscript_range_candidate
                       (subscript_source
-                        (arithmetic_candidate_number))
+                        (arithmetic_candidate_number
+                          (number_digits)))
                       (subscript_comma)
                       (subscript_source
                         (arithmetic_candidate_binary_expression
-                          (arithmetic_candidate_number)
+                          (arithmetic_candidate_number
+                            (number_digits))
                           (arithmetic_candidate_operator)
                           (parenthesized_arithmetic_candidate
                             (arithmetic_candidate_sequence_expression
-                              (arithmetic_candidate_number)
+                              (arithmetic_candidate_number
+                                (number_digits))
                               (arithmetic_candidate_operator)
-                              (arithmetic_candidate_number))))))))))))))))
+                              (arithmetic_candidate_number
+                                (number_digits)))))))))))))))))
 
 ==================
 All element candidates remain distinct from literal flagged operators
@@ -113,7 +120,8 @@ print ${a[1+$x]} ${a[1+(2*$x)]}
                 (variable_name)
                 (array_subscript
                   (subscript_source
-                    (arithmetic_candidate_number)
+                    (arithmetic_candidate_number
+                      (number_digits))
                     (arithmetic_candidate_operator)
                     (parameter_expansion
                       (variable_name))))))
@@ -122,11 +130,13 @@ print ${a[1+$x]} ${a[1+(2*$x)]}
                 (variable_name)
                 (array_subscript
                   (subscript_source
-                    (arithmetic_candidate_number)
+                    (arithmetic_candidate_number
+                      (number_digits))
                     (arithmetic_candidate_operator)
                     (parenthesized_arithmetic_candidate_source
                       (arithmetic_candidate_source_expression
-                        (arithmetic_candidate_number)
+                        (arithmetic_candidate_number
+                          (number_digits))
                         (arithmetic_candidate_operator)
                         (parameter_expansion
                           (variable_name))))))))))))))
@@ -277,17 +287,20 @@ print ${a[1+]} ${a[1,,3]}
                 (variable_name)
                 (array_subscript
                   (subscript_source
-                    (arithmetic_candidate_number)
+                    (arithmetic_candidate_number
+                      (number_digits))
                     (arithmetic_candidate_operator)))))
             (word
               (parameter_expansion
                 (variable_name)
                 (array_subscript
                   (subscript_source
-                    (arithmetic_candidate_number)
+                    (arithmetic_candidate_number
+                      (number_digits))
                     (subscript_comma)
                     (subscript_comma)
-                    (arithmetic_candidate_number)))))))))))
+                    (arithmetic_candidate_number
+                      (number_digits))))))))))))
 
 ==================
 Whitespace prevents an all element spelling without rejecting the subscript
@@ -548,7 +561,8 @@ A flag letter before the closing parenthesis keeps an arithmetic candidate
                     source: (subscript_source
                       (parenthesized_arithmetic_candidate
                         expression: (arithmetic_candidate_variable))
-                      (arithmetic_candidate_number))))))))))))
+                      (arithmetic_candidate_number
+                        (number_digits)))))))))))))
 
 ==================
 Escaped parentheses stay inside subscript flags
@@ -704,12 +718,14 @@ print ${a[x[2]+f(3)]}
                         (arithmetic_candidate_variable)
                         (array_subscript
                           (subscript_source
-                            (arithmetic_candidate_number))))
+                            (arithmetic_candidate_number
+                              (number_digits)))))
                       (arithmetic_candidate_operator)
                       (arithmetic_candidate_function_source
                         (arithmetic_candidate_function_name)
                         (arithmetic_argument_source
-                          (arithmetic_candidate_number))))))))))))))
+                          (arithmetic_candidate_number
+                            (number_digits)))))))))))))))
 
 ==================
 A nested parameter with a stray parenthesis remains text in an unbraced subscript
@@ -820,12 +836,16 @@ An arithmetic expansion cannot borrow the closing bracket of its unbraced subscr
 print $[$x[a<b]
 ---
 
+
+
 ==================
 An unbalanced bracket inside an arithmetic subscript cannot close the expansion
 :error
 ==================
 print $[$x[a([)]]
 ---
+
+
 
 ==================
 An empty group cannot hide an unclosed arithmetic subscript parenthesis
@@ -834,12 +854,16 @@ An empty group cannot hide an unclosed arithmetic subscript parenthesis
 print $[$x[a(()]]
 ---
 
+
+
 ==================
 A separator inside an unbraced subscript group ends the word
 :error
 ==================
 print $x[(a;b)]
 ---
+
+
 
 ==================
 A braced subscript rejects a malformed nested parameter
@@ -848,12 +872,16 @@ A braced subscript rejects a malformed nested parameter
 print ${x[(a${b)}c)]}
 ---
 
+
+
 ==================
 A backquote in a subscript still parses its own closing parenthesis
 :error
 ==================
 print $x[(a`b)`c)]
 ---
+
+
 
 ==================
 An unmatched parenthesis in a subscript parameter does not hide an invalid command substitution

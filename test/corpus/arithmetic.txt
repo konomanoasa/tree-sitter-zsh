@@ -16,9 +16,11 @@ Arithmetic multiplication binds before addition
                   left: (arithmetic_variable)
                   operator: (arithmetic_operator)
                   right: (arithmetic_binary_expression
-                    left: (arithmetic_number)
+                    left: (arithmetic_number
+                      (number_digits))
                     operator: (arithmetic_operator)
-                    right: (arithmetic_number)))))))))))
+                    right: (arithmetic_number
+                      (number_digits))))))))))))
 
 ==================
 Native bitwise conjunction binds before addition
@@ -38,12 +40,15 @@ print $((1 + 2 & 3))
               (arithmetic_expansion
                 (arithmetic_source
                   expression: (arithmetic_binary_expression
-                    left: (arithmetic_number)
+                    left: (arithmetic_number
+                      (number_digits))
                     operator: (arithmetic_operator)
                     right: (arithmetic_binary_expression
-                      left: (arithmetic_number)
+                      left: (arithmetic_number
+                        (number_digits))
                       operator: (arithmetic_operator)
-                      right: (arithmetic_number))))))))))))
+                      right: (arithmetic_number
+                        (number_digits)))))))))))))
 
 ==================
 Arithmetic grouping and function arguments keep their source
@@ -67,13 +72,16 @@ print $((f(1,2) + (3)))
                       name: (arithmetic_function_name)
                       arguments: (arithmetic_argument_source
                         candidate: (arithmetic_candidate_sequence_expression
-                          left: (arithmetic_candidate_number)
+                          left: (arithmetic_candidate_number
+                            (number_digits))
                           operator: (arithmetic_candidate_operator)
-                          right: (arithmetic_candidate_number))))
+                          right: (arithmetic_candidate_number
+                            (number_digits)))))
                     operator: (arithmetic_operator)
                     right: (parenthesized_arithmetic
                       (arithmetic_source
-                        expression: (arithmetic_number)))))))))))))
+                        expression: (arithmetic_number
+                          (number_digits))))))))))))))
 
 ==================
 Square arithmetic counts fragment brackets across parenthesized groups
@@ -98,7 +106,8 @@ print $[(1[)]]x
 0:8  - 0:12                     parenthesized_arithmetic
 0:8  - 0:9                        "("
 0:9  - 0:11                       arithmetic_source
-0:9  - 0:10                         arithmetic_number `1`
+0:9  - 0:10                         arithmetic_number
+0:9  - 0:10                           number_digits `1`
 0:10 - 0:11                         arithmetic_source_fragment `[`
 0:11 - 0:12                       ")"
 0:12 - 0:13                     arithmetic_source_fragment `]`
@@ -129,7 +138,8 @@ print $[[(1])]
 0:9  - 0:13                     parenthesized_arithmetic
 0:9  - 0:10                       "("
 0:10 - 0:12                       arithmetic_source
-0:10 - 0:11                         arithmetic_number `1`
+0:10 - 0:11                         arithmetic_number
+0:10 - 0:11                           number_digits `1`
 0:11 - 0:12                         arithmetic_source_fragment `]`
 0:12 - 0:13                       ")"
 0:13 - 0:14                   "]"
@@ -153,18 +163,22 @@ print $[(1\(2)] $[f(1\[2)]
                 (arithmetic_source
                   expression: (parenthesized_arithmetic
                     (arithmetic_source
-                      (arithmetic_number)
+                      (arithmetic_number
+                        (number_digits))
                       (escaped_character)
-                      (arithmetic_number))))))
+                      (arithmetic_number
+                        (number_digits)))))))
             argument: (word
               (arithmetic_expansion
                 (arithmetic_source
                   expression: (arithmetic_function_source
                     name: (arithmetic_function_name)
                     arguments: (arithmetic_argument_source
-                      (arithmetic_candidate_number)
+                      (arithmetic_candidate_number
+                        (number_digits))
                       (escaped_character)
-                      (arithmetic_candidate_number))))))))))))
+                      (arithmetic_candidate_number
+                        (number_digits)))))))))))))
 
 ==================
 Parenthesized arithmetic still counts opening brackets after a backslash
@@ -183,10 +197,12 @@ print $((1\[2]))
             argument: (word
               (arithmetic_expansion
                 (arithmetic_source
-                  (arithmetic_number)
+                  (arithmetic_number
+                    (number_digits))
                   (arithmetic_source_fragment)
                   (arithmetic_number
-                    prefix: (base_prefix)))))))))))
+                    prefix: (base_prefix
+                      (number_digits))))))))))))
 
 ==================
 Explicit groups in unresolved arithmetic function arguments remain candidates
@@ -206,7 +222,8 @@ Explicit groups in unresolved arithmetic function arguments remain candidates
                   name: (arithmetic_function_name)
                   arguments: (arithmetic_argument_source
                     candidate: (parenthesized_arithmetic_candidate
-                      expression: (arithmetic_candidate_number))))))))))))
+                      expression: (arithmetic_candidate_number
+                        (number_digits)))))))))))))
 
 ==================
 A static inner group retains its expression beside dynamic source
@@ -225,14 +242,17 @@ print $((1 + (2 * 3) + $x))
             argument: (word
               (arithmetic_expansion
                 (arithmetic_source
-                  (arithmetic_number)
+                  (arithmetic_number
+                    (number_digits))
                   (arithmetic_operator)
                   (parenthesized_arithmetic
                     (arithmetic_source
                       expression: (arithmetic_binary_expression
-                        left: (arithmetic_number)
+                        left: (arithmetic_number
+                          (number_digits))
                         operator: (arithmetic_operator)
-                        right: (arithmetic_number))))
+                        right: (arithmetic_number
+                          (number_digits)))))
                   (arithmetic_operator)
                   (parameter_expansion
                     parameter: (variable_name)))))))))))
@@ -284,6 +304,8 @@ A square expansion closing bracket cannot be a fragment inside an unclosed paren
 print $[(1])]
 ---
 
+
+
 ==================
 An arithmetic for owns the separator between its header and short body
 :cst
@@ -304,7 +326,8 @@ for ((;0;)); :
 0:5  - 0:6                    "("
 0:6  - 0:7                    ";"
 0:7  - 0:8                    condition: arithmetic_source
-0:7  - 0:8                      expression: arithmetic_number `0`
+0:7  - 0:8                      expression: arithmetic_number
+0:7  - 0:8                        number_digits `0`
 0:8  - 0:9                    ";"
 0:9  - 0:10                   ")"
 0:10 - 0:11                   ")"
@@ -335,7 +358,8 @@ print AFTER
               (for_keyword)
               header: (arithmetic_for_header
                 condition: (arithmetic_source
-                  expression: (arithmetic_number)))
+                  expression: (arithmetic_number
+                    (number_digits))))
               separator: (term
                 (comment
                   (comment_text)))
@@ -377,7 +401,8 @@ for ((;0;))
               (for_keyword)
               header: (arithmetic_for_header
                 condition: (arithmetic_source
-                  expression: (arithmetic_number)))
+                  expression: (arithmetic_number
+                    (number_digits))))
               separator: (term)
               body: (sublist
                 (pipeline
@@ -410,7 +435,8 @@ for ((##;0;)) do :; done
                 initializer: (arithmetic_source
                   (arithmetic_operator))
                 condition: (arithmetic_source
-                  expression: (arithmetic_number)))
+                  expression: (arithmetic_number
+                    (number_digits))))
               body: (do_group
                 (do_keyword)
                 body: (list
@@ -439,9 +465,16 @@ print $((##\M-\C-x + ##\u0041 + ##$a))
             argument: (word
               (arithmetic_expansion
                 (arithmetic_source
-                  (arithmetic_number)
+                  (arithmetic_number
+                    (character_prefix)
+                    (character_prefix)
+                    (character_prefix)
+                    value: (character_value))
                   (arithmetic_operator)
-                  (arithmetic_number)
+                  (arithmetic_number
+                    (character_prefix)
+                    (character_prefix)
+                    value: (character_value))
                   (arithmetic_operator)
                   (arithmetic_operator)
                   (parameter_expansion
@@ -464,11 +497,15 @@ print $((##")) $[##']
             argument: (word
               (arithmetic_expansion
                 (arithmetic_source
-                  expression: (arithmetic_number))))
+                  expression: (arithmetic_number
+                    (character_prefix)
+                    value: (character_value)))))
             argument: (word
               (arithmetic_expansion
                 (arithmetic_source
-                  expression: (arithmetic_number))))))))))
+                  expression: (arithmetic_number
+                    (character_prefix)
+                    value: (character_value)))))))))))
 
 ==================
 An unmatched arithmetic quote remains a source fragment
@@ -485,7 +522,8 @@ An unmatched arithmetic quote remains a source fragment
             (arithmetic_command
               (arithmetic_source
                 (arithmetic_source_fragment)
-                (arithmetic_number)))))))))
+                (arithmetic_number
+                  (number_digits))))))))))
 
 ==================
 An unmatched square bracket selects a subshell instead of arithmetic
@@ -558,7 +596,8 @@ for ((@;0;)) do :; done
                 initializer: (arithmetic_source
                   (arithmetic_source_fragment))
                 condition: (arithmetic_source
-                  expression: (arithmetic_number)))
+                  expression: (arithmetic_number
+                    (number_digits))))
               body: (do_group
                 (do_keyword)
                 body: (list
@@ -590,13 +629,15 @@ print $[1"["2]]x
 0:6  - 0:7                    "$"
 0:7  - 0:8                    "["
 0:8  - 0:14                   arithmetic_source
-0:8  - 0:9                      arithmetic_number `1`
+0:8  - 0:9                      arithmetic_number
+0:8  - 0:9                        number_digits `1`
 0:9  - 0:10                     arithmetic_source_fragment `\"`
 0:10 - 0:14                     array_subscript
 0:10 - 0:11                       "["
 0:11 - 0:13                       source: subscript_source
 0:11 - 0:12                         subscript_text `\"`
-0:12 - 0:13                         arithmetic_candidate_number `2`
+0:12 - 0:13                         arithmetic_candidate_number
+0:12 - 0:13                           number_digits `2`
 0:13 - 0:14                       "]"
 0:14 - 0:15                   "]"
 0:15 - 0:16                 literal `x`
@@ -621,9 +662,11 @@ print $[1\[2]]
 0:6  - 0:7                    "$"
 0:7  - 0:8                    "["
 0:8  - 0:12                   arithmetic_source
-0:8  - 0:9                      arithmetic_number `1`
+0:8  - 0:9                      arithmetic_number
+0:8  - 0:9                        number_digits `1`
 0:9  - 0:11                     escaped_character `\\[`
-0:11 - 0:12                     arithmetic_number `2`
+0:11 - 0:12                     arithmetic_number
+0:11 - 0:12                       number_digits `2`
 0:12 - 0:13                   "]"
 0:13 - 0:14                 literal `]`
 
@@ -646,11 +689,14 @@ print $((1 || 0 ^^ 1))
                 (arithmetic_source
                   expression: (arithmetic_binary_expression
                     left: (arithmetic_binary_expression
-                      left: (arithmetic_number)
+                      left: (arithmetic_number
+                        (number_digits))
                       operator: (arithmetic_operator)
-                      right: (arithmetic_number))
+                      right: (arithmetic_number
+                        (number_digits)))
                     operator: (arithmetic_operator)
-                    right: (arithmetic_number)))))))))))
+                    right: (arithmetic_number
+                      (number_digits))))))))))))
 
 ==================
 An expanded operand leaves the arithmetic association unresolved
@@ -669,12 +715,14 @@ print $((1 + $x * 3))
             argument: (word
               (arithmetic_expansion
                 (arithmetic_source
-                  (arithmetic_number)
+                  (arithmetic_number
+                    (number_digits))
                   (arithmetic_operator)
                   (parameter_expansion
                     parameter: (variable_name))
                   (arithmetic_operator)
-                  (arithmetic_number))))))))))
+                  (arithmetic_number
+                    (number_digits)))))))))))
 
 ==================
 An incomplete expression retains each source component
@@ -693,9 +741,11 @@ print $((1+2+))
             argument: (word
               (arithmetic_expansion
                 (arithmetic_source
-                  (arithmetic_number)
+                  (arithmetic_number
+                    (number_digits))
                   (arithmetic_operator)
-                  (arithmetic_number)
+                  (arithmetic_number
+                    (number_digits))
                   (arithmetic_operator))))))))))
 
 ==================
@@ -728,7 +778,8 @@ Layout ends an unbraced reference inside arithmetic source
                 (parameter_expansion
                   parameter: (variable_name))
                 (arithmetic_number
-                  prefix: (base_prefix))
+                  prefix: (base_prefix
+                    (number_digits)))
                 (arithmetic_operator)
                 (parameter_expansion
                   parameter: (parameter_source
@@ -751,7 +802,8 @@ for ((;0;));
               (for_keyword)
               header: (arithmetic_for_header
                 condition: (arithmetic_source
-                  expression: (arithmetic_number)))
+                  expression: (arithmetic_number
+                    (number_digits))))
               separator: (term))))))))
 
 ==================
@@ -770,7 +822,8 @@ for ((;1;)) do break; done
               (for_keyword)
               header: (arithmetic_for_header
                 condition: (arithmetic_source
-                  expression: (arithmetic_number)))
+                  expression: (arithmetic_number
+                    (number_digits))))
               body: (do_group
                 (do_keyword)
                 body: (list
@@ -802,7 +855,8 @@ print $((([1)]))
                   (parenthesized_arithmetic
                     (arithmetic_source
                       (arithmetic_source_fragment)
-                      (arithmetic_number)))
+                      (arithmetic_number
+                        (number_digits))))
                   (arithmetic_source_fragment))))))))))
 
 ==================
@@ -812,12 +866,16 @@ A case terminator cannot be split into arithmetic for header separators
 for ((;0;));; :
 ---
 
+
+
 ==================
 Unterminated arithmetic keeps standard recovery
 :error
 ==================
 print $((1+
 ---
+
+
 
 ==================
 An inner bracket after an arithmetic quote cannot supply the expansion closing bracket
@@ -826,6 +884,8 @@ An inner bracket after an arithmetic quote cannot supply the expansion closing b
 print $[1"["2]
 ---
 
+
+
 ==================
 A crossed fragment bracket still requires a separate expansion closing bracket
 :error
@@ -833,12 +893,16 @@ A crossed fragment bracket still requires a separate expansion closing bracket
 print $[(1[)]
 ---
 
+
+
 ==================
 A nested square expansion cannot close an outer fragment bracket
 :error
 ==================
 print $[(1[) + $[2]]
 ---
+
+
 
 ==================
 Character prefixes preserve explicit substitutions and groups
@@ -857,7 +921,9 @@ print $((##\M-$(print A) + ##^${a} + ##(1)))
             argument: (word
               (arithmetic_expansion
                 (arithmetic_source
-                  (arithmetic_operator)
+                  (arithmetic_operator
+                    prefix: (character_prefix)
+                    prefix: (character_prefix))
                   (command_substitution
                     body: (list
                       (sublist
@@ -869,14 +935,17 @@ print $((##\M-$(print A) + ##^${a} + ##(1)))
                               argument: (word
                                 (literal))))))))
                   (arithmetic_operator)
-                  (arithmetic_operator)
+                  (arithmetic_operator
+                    prefix: (character_prefix)
+                    prefix: (character_prefix))
                   (parameter_expansion
                     parameter: (variable_name))
                   (arithmetic_operator)
                   (arithmetic_operator)
                   (parenthesized_arithmetic
                     (arithmetic_source
-                      expression: (arithmetic_number))))))))))))
+                      expression: (arithmetic_number
+                        (number_digits)))))))))))))
 
 ==================
 Prefixed unbraced references keep their names and suffixes inside arithmetic source
@@ -939,15 +1008,19 @@ print $((2 ** 3 | 1 << 2))
               (arithmetic_expansion
                 (arithmetic_source
                   expression: (arithmetic_binary_expression
-                    left: (arithmetic_number)
+                    left: (arithmetic_number
+                      (number_digits))
                     operator: (arithmetic_operator)
                     right: (arithmetic_binary_expression
-                      left: (arithmetic_number)
+                      left: (arithmetic_number
+                        (number_digits))
                       operator: (arithmetic_operator)
                       right: (arithmetic_binary_expression
-                        left: (arithmetic_number)
+                        left: (arithmetic_number
+                          (number_digits))
                         operator: (arithmetic_operator)
-                        right: (arithmetic_number)))))))))))))
+                        right: (arithmetic_number
+                          (number_digits))))))))))))))
 
 ==================
 Exponentiation associates to the right
@@ -967,12 +1040,15 @@ print $((2 ** 3 ** 2))
               (arithmetic_expansion
                 (arithmetic_source
                   expression: (arithmetic_binary_expression
-                    left: (arithmetic_number)
+                    left: (arithmetic_number
+                      (number_digits))
                     operator: (arithmetic_operator)
                     right: (arithmetic_binary_expression
-                      left: (arithmetic_number)
+                      left: (arithmetic_number
+                        (number_digits))
                       operator: (arithmetic_operator)
-                      right: (arithmetic_number))))))))))))
+                      right: (arithmetic_number
+                        (number_digits)))))))))))))
 
 ==================
 Unary negation binds before exponentiation
@@ -994,12 +1070,14 @@ print $((-3 ** 2))
                   expression: (arithmetic_binary_expression
                     left: (arithmetic_unary_expression
                       operator: (arithmetic_operator)
-                      operand: (arithmetic_number))
+                      operand: (arithmetic_number
+                        (number_digits)))
                     operator: (arithmetic_operator)
-                    right: (arithmetic_number)))))))))))
+                    right: (arithmetic_number
+                      (number_digits))))))))))))
 
 ==================
-Float exponent underscores and input bases stay within number leaves
+Float exponents and input bases expose their components
 ==================
 print $((1_000 + .5_0e+2 + 16#ff + [2]101))
 ---
@@ -1018,10 +1096,14 @@ print $((1_000 + .5_0e+2 + 16#ff + [2]101))
                   expression: (arithmetic_binary_expression
                     left: (arithmetic_binary_expression
                       left: (arithmetic_binary_expression
-                        left: (arithmetic_number)
+                        left: (arithmetic_number
+                          (number_digits)
+                          (number_digits))
                         operator: (arithmetic_operator)
                         right: (arithmetic_number
-                          (significand)
+                          (significand
+                            (number_digits)
+                            (number_digits))
                           marker: (exponent_marker)
                           (exponent_sign)
                           (number_digits)))
@@ -1031,7 +1113,8 @@ print $((1_000 + .5_0e+2 + 16#ff + [2]101))
                         (number_digits)))
                     operator: (arithmetic_operator)
                     right: (arithmetic_number
-                      prefix: (base_prefix)
+                      prefix: (base_prefix
+                        (number_digits))
                       (number_digits))))))))))))
 
 ==================
@@ -1068,14 +1151,16 @@ Arithmetic numbers expose radix prefixes and decimal exponents
                                     (base_prefix)
                                     (number_digits)))
                                 (arithmetic_operator)
-                                (arithmetic_number))
+                                (arithmetic_number
+                                  (number_digits)))
                               (arithmetic_operator)
                               (arithmetic_number
                                 (base_prefix)
                                 (number_digits)))
                             (arithmetic_operator)
                             (arithmetic_number
-                              (base_prefix)
+                              (base_prefix
+                                (number_digits))
                               (number_digits)))
                           (arithmetic_operator)
                           (arithmetic_number
@@ -1087,13 +1172,16 @@ Arithmetic numbers expose radix prefixes and decimal exponents
                           (number_digits)))
                       (arithmetic_operator)
                       (arithmetic_number
-                        (significand)
+                        (significand
+                          (number_digits)
+                          (number_digits))
                         (exponent_marker)
                         (exponent_sign)
                         (number_digits)))
                     (arithmetic_operator)
                     (arithmetic_number
-                      (significand)
+                      (significand
+                        (number_digits))
                       (exponent_marker)
                       (number_digits))))))))))))
 
@@ -1178,9 +1266,11 @@ print $((a[1]+2))
                       name: (arithmetic_variable)
                       subscript: (array_subscript
                         source: (subscript_source
-                          candidate: (arithmetic_candidate_number))))
+                          candidate: (arithmetic_candidate_number
+                            (number_digits)))))
                     operator: (arithmetic_operator)
-                    right: (arithmetic_number)))))))))))
+                    right: (arithmetic_number
+                      (number_digits))))))))))))
 
 ==================
 Subscript sources keep the names of prefixed unbraced references
@@ -1232,9 +1322,12 @@ print $(([#16]1+2))
               (literal))
             argument: (word
               (arithmetic_expansion
-                (arithmetic_output_base)
+                (arithmetic_output_base
+                  (number_digits))
                 (arithmetic_source
                   expression: (arithmetic_binary_expression
-                    left: (arithmetic_number)
+                    left: (arithmetic_number
+                      (number_digits))
                     operator: (arithmetic_operator)
-                    right: (arithmetic_number)))))))))))
+                    right: (arithmetic_number
+                      (number_digits))))))))))))

@@ -137,12 +137,16 @@ A brace followed by whitespace cannot supply the missing parameter closer
 print ${x:-{ }
 ---
 
+
+
 ==================
 An unfinished brace followed by whitespace still requires an outer parameter closer
 :error
 ==================
 print ${x:-{ x}
 ---
+
+
 
 ==================
 The x modifier is unavailable in a braced parameter
@@ -151,12 +155,16 @@ The x modifier is unavailable in a braced parameter
 print ${x:x}
 ---
 
+
+
 ==================
 The p modifier is reserved for history expansion
 :error
 ==================
 print ${x:p}
 ---
+
+
 
 ==================
 Quoted braces keep their literal role inside and around a parameter operand
@@ -374,6 +382,8 @@ A global modifier requires a preceding substitution
 print ${x:G}
 ---
 
+
+
 ==================
 A global substitution suffix cannot repeat
 :error
@@ -381,12 +391,16 @@ A global substitution suffix cannot repeat
 print ${x:s/a/A/:G:G}
 ---
 
+
+
 ==================
 A global substitution suffix does not take modifier controls
 :error
 ==================
 print ${x:s/a/A/:fG}
 ---
+
+
 
 ==================
 Substring owns the two source operands
@@ -531,12 +545,16 @@ An undefined alphabetic modifier cannot become a substring offset
 print ${x:z}
 ---
 
+
+
 ==================
 A modifier forbidden for parameters also fails after a substring
 :error
 ==================
 print ${x:1:2:x}
 ---
+
+
 
 ==================
 A literal operand prefix does not swallow a numeric pattern range
@@ -570,12 +588,16 @@ An unrelated modifier does not introduce a global suffix
 print ${x:h:G}
 ---
 
+
+
 ==================
 An intervening modifier ends the global suffix position
 :error
 ==================
 print ${x:s/a/A/:h:G}
 ---
+
+
 
 ==================
 A substring length cannot absorb a following modifier or substitution
@@ -663,6 +685,8 @@ A numeric suffix after length is not a third substring operand
 ==================
 print ${x:1:2:3}
 ---
+
+
 
 ==================
 A modifier colon after length requires a modifier

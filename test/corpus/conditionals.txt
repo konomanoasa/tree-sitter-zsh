@@ -1448,6 +1448,8 @@ An empty conditional command requires an expression
 [[ ]]
 ---
 
+
+
 ==================
 Newlines cannot replace a conditional expression
 :error
@@ -1455,6 +1457,8 @@ Newlines cannot replace a conditional expression
 [[
 ]]
 ---
+
+
 
 ==================
 A comment cannot replace a conditional expression
@@ -1464,12 +1468,16 @@ A comment cannot replace a conditional expression
 ]]
 ---
 
+
+
 ==================
 Conditional negation still requires its expression
 :error
 ==================
 [[ ! ]]
 ---
+
+
 
 ==================
 An attached control keyword cannot follow a conditional close
@@ -1478,12 +1486,16 @@ An attached control keyword cannot follow a conditional close
 if [[ x ]]then :; fi
 ---
 
+
+
 ==================
 An attached hash remains conditional word text instead of starting a comment
 :error
 ==================
 [[ x ]]#comment
 ---
+
+
 
 ==================
 A removed continuation cannot separate a conditional close from a keyword
@@ -1493,12 +1505,16 @@ if [[ x ]]\
 then :; fi
 ---
 
+
+
 ==================
 A word-initial hash cannot be a bare regex operand
 :error
 ==================
 [[ x =~ # ]]
 ---
+
+
 
 ==================
 Closing brackets inside a comment cannot complete the condition
@@ -1507,12 +1523,16 @@ Closing brackets inside a comment cannot complete the condition
 [[ x # ]]
 ---
 
+
+
 ==================
 A body requires a separator before fi
 :error
 ==================
 if true; then print yes fi
 ---
+
+
 
 ==================
 Unmatched shell parentheses in a regex operand require recovery
@@ -1521,12 +1541,16 @@ Unmatched shell parentheses in a regex operand require recovery
 [[ $x =~ ( ]]
 ---
 
+
+
 ==================
 A regex parenthesis cannot protect a shell semicolon
 :error
 ==================
 [[ aaa =~ (a;b) ]]
 ---
+
+
 
 ==================
 A pattern comparison operator cannot split a longer word
@@ -1535,12 +1559,16 @@ A pattern comparison operator cannot split a longer word
 [[ x ==y ]]
 ---
 
+
+
 ==================
 A regex comparison operator cannot split a longer word
 :error
 ==================
 [[ x =~a ]]
 ---
+
+
 
 ==================
 A single-letter unary condition cannot serve as a binary operator
@@ -1549,12 +1577,16 @@ A single-letter unary condition cannot serve as a binary operator
 [[ -n -x x ]]
 ---
 
+
+
 ==================
 An unmatched closing brace after a regex interval is a shell boundary
 :error
 ==================
 [[ x =~ a{3}} ]]
 ---
+
+
 
 ==================
 An unmatched closing brace ends a grouped regex operand before a conditional operator
@@ -1563,12 +1595,16 @@ An unmatched closing brace ends a grouped regex operand before a conditional ope
 [[ x =~ a(b}&&c ]]
 ---
 
+
+
 ==================
 A bare closing brace cannot supply a string condition despite native acceptance
 :error
 ==================
 [[ } ]]
 ---
+
+
 
 ==================
 A bare closing brace cannot begin a regex operand
@@ -1577,12 +1613,16 @@ A bare closing brace cannot begin a regex operand
 [[ x =~ } ]]
 ---
 
+
+
 ==================
 A quoted opening brace cannot protect an outer regex closing brace
 :error
 ==================
 [[ x =~ a"{"} ]]
 ---
+
+
 
 ==================
 An ordinary less-than cannot continue a regex operand
@@ -1591,12 +1631,16 @@ An ordinary less-than cannot continue a regex operand
 [[ x =~ a<b ]]
 ---
 
+
+
 ==================
 A nonnumeric angle-bracket pair cannot begin a regex operand
 :error
 ==================
 [[ x =~ <a> ]]
 ---
+
+
 
 ==================
 A condition pipe still requires its next command
@@ -1605,12 +1649,16 @@ A condition pipe still requires its next command
 { if : | }
 ---
 
+
+
 ==================
 A bare hyphen cannot be a condition
 :error
 ==================
 [[ - ]]
 ---
+
+
 
 ==================
 A bare hyphen cannot precede a logical condition operator
@@ -1619,12 +1667,16 @@ A bare hyphen cannot precede a logical condition operator
 [[ - && x ]]
 ---
 
+
+
 ==================
 Adjacent empty regex parentheses require shell recovery
 :error
 ==================
 [[ x =~ () ]]
 ---
+
+
 
 ==================
 Nested empty regex parentheses require shell recovery
@@ -1633,12 +1685,16 @@ Nested empty regex parentheses require shell recovery
 [[ x =~ (()) ]]
 ---
 
+
+
 ==================
 A regex prefix does not admit adjacent empty parentheses
 :error
 ==================
 [[ x =~ a() ]]
 ---
+
+
 
 ==================
 Regex bracket members do not admit adjacent empty parentheses
@@ -1647,12 +1703,16 @@ Regex bracket members do not admit adjacent empty parentheses
 [[ x =~ [()] ]]
 ---
 
+
+
 ==================
 Regex collating payloads do not admit adjacent empty parentheses
 :error
 ==================
 [[ x =~ [[=a()=]] ]]
 ---
+
+
 
 ==================
 A mixed brace branch does not terminate at a pipe
@@ -1661,12 +1721,16 @@ A mixed brace branch does not terminate at a pipe
 if :; then :; elif [[ x ]] { :; } | :
 ---
 
+
+
 ==================
 A brace branch does not use the omitted-body EOF exception
 :error
 ==================
 if [[ x ]] { :; }
 ---
+
+
 
 ==================
 An enclosing brace ends a bodyless if without supplying body nodes
@@ -1980,7 +2044,8 @@ if ((1)) { :; }; :
                         (complex_command
                           (arithmetic_command
                             (arithmetic_source
-                              expression: (arithmetic_number))))))))
+                              expression: (arithmetic_number
+                                (number_digits)))))))))
                 body: (brace_group
                   body: (list
                     (sublist
@@ -2433,7 +2498,8 @@ if ((1)) { :; } # comment\
                         (complex_command
                           (arithmetic_command
                             (arithmetic_source
-                              expression: (arithmetic_number))))))))
+                              expression: (arithmetic_number
+                                (number_digits)))))))))
                 body: (brace_group
                   body: (list
                     (sublist
@@ -2452,12 +2518,16 @@ A simple command condition requires a separator before then
 if true then print yes; fi
 ---
 
+
+
 ==================
 An outer else cannot follow an uncompleted inner short if
 :error
 ==================
 if :; then if false; else :; fi
 ---
+
+
 
 ==================
 An explicit then still requires its closing fi
@@ -2466,12 +2536,16 @@ An explicit then still requires its closing fi
 { if :; then :; }
 ---
 
+
+
 ==================
 A missing elif body cannot manufacture a matching fi
 :error
 ==================
 if :; then :; elif :; fi
 ---
+
+
 
 ==================
 A short brace else after mixed branches rejects an extra fi
@@ -2480,12 +2554,16 @@ A short brace else after mixed branches rejects an extra fi
 if :; then :; elif [[ x ]] { :; } else { :; } fi
 ---
 
+
+
 ==================
 A while condition requires a separator before do
 :error
 ==================
 while true do print yes; done
 ---
+
+
 
 ==================
 A case item separator cannot terminate a brace branch

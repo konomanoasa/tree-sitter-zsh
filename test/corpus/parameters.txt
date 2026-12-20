@@ -36,9 +36,11 @@ print ${"${x}"} ${"$(print x)"} ${"$((1+2))"}
                   (arithmetic_expansion
                     (arithmetic_source
                       expression: (arithmetic_binary_expression
-                        left: (arithmetic_number)
+                        left: (arithmetic_number
+                          (number_digits))
                         operator: (arithmetic_operator)
-                        right: (arithmetic_number)))))))))))))
+                        right: (arithmetic_number
+                          (number_digits))))))))))))))
 
 ==================
 Empty single reference quotes retain source before names and after nested references
@@ -127,12 +129,16 @@ A quoted nested reference cannot concatenate trailing text
 print ${"${x}text"}
 ---
 
+
+
 ==================
 A quoted reference cannot concatenate two nested values
 :error
 ==================
 print ${"${x}${x}"}
 ---
+
+
 
 ==================
 A nested reference cannot concatenate another nonempty quote segment
@@ -141,12 +147,16 @@ A nested reference cannot concatenate another nonempty quote segment
 print ${"${x}""${x}"}
 ---
 
+
+
 ==================
 A nested closing brace cannot close the braced source after a process ID
 :error
 ==================
 : $${{a,b}
 ---
+
+
 
 ==================
 A quote after a process ID escapes apostrophes and backslashes and preserves a physical newline
@@ -277,7 +287,8 @@ print ${""$[1]}
                 parameter: (special_parameter)
                 subscript: (array_subscript
                   source: (subscript_source
-                    candidate: (arithmetic_candidate_number)))))))))))
+                    candidate: (arithmetic_candidate_number
+                      (number_digits))))))))))))
 
 ==================
 A parameter operand keeps ordinary quoted text and adjacent expansions
@@ -311,12 +322,16 @@ Empty single reference quotes are not quote delimiters inside outer double quote
 : "${''}"
 ---
 
+
+
 ==================
 A quoted reference cannot contain an unbraced parameter
 :error
 ==================
 print ${"$x"}
 ---
+
+
 
 ==================
 A quoted reference cannot use literal text as a parameter name
@@ -325,12 +340,16 @@ A quoted reference cannot use literal text as a parameter name
 print ${"x"}
 ---
 
+
+
 ==================
 A quoted reference cannot use an escaped character as a parameter name
 :error
 ==================
 print ${"\x"}
 ---
+
+
 
 ==================
 A quoted reference cannot contain square bracket arithmetic
@@ -339,12 +358,16 @@ A quoted reference cannot contain square bracket arithmetic
 print ${"$[1+2]"}
 ---
 
+
+
 ==================
 A scalar parameter name cannot take trailing empty reference quotes
 :error
 ==================
 print ${x""}
 ---
+
+
 
 ==================
 An opening parenthesis after an unquoted process ID requires a closer
@@ -353,12 +376,16 @@ An opening parenthesis after an unquoted process ID requires a closer
 print $$(
 ---
 
+
+
 ==================
 An escaped apostrophe cannot terminate the quote after a process ID
 :error
 ==================
 : $$'a\'
 ---
+
+
 
 ==================
 Unbraced length references own positional and special parameters
@@ -499,7 +526,8 @@ print ${(U)^''x} ${''#x} ${'':-fallback} ${${x}''[1]:l}
                 (single_quoted)
                 subscript: (array_subscript
                   source: (subscript_source
-                    candidate: (arithmetic_candidate_number)))
+                    candidate: (arithmetic_candidate_number
+                      (number_digits))))
                 (parameter_modifier
                   (modifier_prefix)
                   name: (modifier_name))))))))))
@@ -773,6 +801,8 @@ A single quoted reference prefix cannot contain literal text
 : ${'x'}
 ---
 
+
+
 ==================
 Subscripts modifiers and default operands follow complete reference quote sequences
 ==================
@@ -795,7 +825,8 @@ print ${"${x}"""[1]:h} ${""[1]} ${"":-fallback}
                 (double_quoted)
                 subscript: (array_subscript
                   source: (subscript_source
-                    candidate: (arithmetic_candidate_number)))
+                    candidate: (arithmetic_candidate_number
+                      (number_digits))))
                 (parameter_modifier
                   (modifier_prefix)
                   name: (modifier_name))))
@@ -804,7 +835,8 @@ print ${"${x}"""[1]:h} ${""[1]} ${"":-fallback}
                 (double_quoted)
                 subscript: (array_subscript
                   source: (subscript_source
-                    candidate: (arithmetic_candidate_number)))))
+                    candidate: (arithmetic_candidate_number
+                      (number_digits))))))
             argument: (word
               (parameter_expansion
                 (double_quoted)
@@ -834,7 +866,8 @@ print "$~[1]" "$=:u"
                   (parameter_suffix_source
                     (array_subscript
                       source: (subscript_source
-                        candidate: (arithmetic_candidate_number)))))))
+                        candidate: (arithmetic_candidate_number
+                          (number_digits))))))))
             argument: (word
               (double_quoted
                 (parameter_expansion
@@ -927,7 +960,8 @@ print $a[1]
                 (parameter_suffix_source
                   (array_subscript
                     source: (subscript_source
-                      candidate: (arithmetic_candidate_number))))))))))))
+                      candidate: (arithmetic_candidate_number
+                        (number_digits)))))))))))))
 
 ==================
 Closing braces inside subscripts remain subscript text
@@ -987,9 +1021,11 @@ print ${a[1+2,foo*]}
                     candidate: (subscript_range_candidate
                       start: (subscript_source
                         candidate: (arithmetic_candidate_binary_expression
-                          left: (arithmetic_candidate_number)
+                          left: (arithmetic_candidate_number
+                            (number_digits))
                           operator: (arithmetic_candidate_operator)
-                          right: (arithmetic_candidate_number)))
+                          right: (arithmetic_candidate_number
+                            (number_digits))))
                       separator: (subscript_comma)
                       end: (subscript_source
                         (arithmetic_candidate_variable)
@@ -1065,12 +1101,14 @@ print ${$-abc} ${$[1]} ${$((1))} ${$(print x)} ${${x}}
                 parameter: (special_parameter)
                 subscript: (array_subscript
                   source: (subscript_source
-                    candidate: (arithmetic_candidate_number)))))
+                    candidate: (arithmetic_candidate_number
+                      (number_digits))))))
             argument: (word
               (parameter_expansion
                 parameter: (arithmetic_expansion
                   (arithmetic_source
-                    expression: (arithmetic_number)))))
+                    expression: (arithmetic_number
+                      (number_digits))))))
             argument: (word
               (parameter_expansion
                 parameter: (command_substitution
@@ -1107,10 +1145,12 @@ print ${x[1][2]:h} ${${x}[1][2]}
                 parameter: (variable_name)
                 subscript: (array_subscript
                   source: (subscript_source
-                    candidate: (arithmetic_candidate_number)))
+                    candidate: (arithmetic_candidate_number
+                      (number_digits))))
                 subscript: (array_subscript
                   source: (subscript_source
-                    candidate: (arithmetic_candidate_number)))
+                    candidate: (arithmetic_candidate_number
+                      (number_digits))))
                 (parameter_modifier
                   (modifier_prefix)
                   name: (modifier_name))))
@@ -1120,10 +1160,12 @@ print ${x[1][2]:h} ${${x}[1][2]}
                   parameter: (variable_name))
                 subscript: (array_subscript
                   source: (subscript_source
-                    candidate: (arithmetic_candidate_number)))
+                    candidate: (arithmetic_candidate_number
+                      (number_digits))))
                 subscript: (array_subscript
                   source: (subscript_source
-                    candidate: (arithmetic_candidate_number)))))))))))
+                    candidate: (arithmetic_candidate_number
+                      (number_digits))))))))))))
 
 ==================
 Nested parentheses after a subscript bracket are groups rather than flags
@@ -1147,7 +1189,8 @@ print $x[((1))]
                     source: (subscript_source
                       candidate: (parenthesized_arithmetic_candidate
                         expression: (parenthesized_arithmetic_candidate
-                          expression: (arithmetic_candidate_number))))))))))))))
+                          expression: (arithmetic_candidate_number
+                            (number_digits)))))))))))))))
 
 ==================
 Function parentheses inside a nested command substitution keep the outer subscript
@@ -1197,12 +1240,16 @@ Reference quotes cannot follow a parameter subscript
 print ${"${x}"[1]""}
 ---
 
+
+
 ==================
 A matched brace pair cannot close an unfinished unbraced subscript
 :error
 ==================
 print $x[a{b}&c]
 ---
+
+
 
 ==================
 An unfinished unbraced subscript is rejected before a pipeline
@@ -1211,12 +1258,16 @@ An unfinished unbraced subscript is rejected before a pipeline
 print $a[1|print next]
 ---
 
+
+
 ==================
 Function parentheses cannot close an unbraced subscript
 :error
 ==================
 print $x[a()1]
 ---
+
+
 
 ==================
 An unbraced subscript cannot borrow a closer beyond function parentheses
@@ -1225,12 +1276,16 @@ An unbraced subscript cannot borrow a closer beyond function parentheses
 print $(print $x[(()1] )]
 ---
 
+
+
 ==================
 An unbraced subscript requires its closing bracket
 :error
 ==================
 print $x[
 ---
+
+
 
 ==================
 An unbraced subscript with an operand requires its closing bracket
@@ -1239,12 +1294,16 @@ An unbraced subscript with an operand requires its closing bracket
 print $x[1
 ---
 
+
+
 ==================
 A braced opening subscript requires its closing bracket
 :error
 ==================
 print ${x[}
 ---
+
+
 
 ==================
 A braced subscript with an operand requires its closing bracket
@@ -1253,12 +1312,16 @@ A braced subscript with an operand requires its closing bracket
 print ${x[1}
 ---
 
+
+
 ==================
 Double quotation cannot supply a missing braced parameter subscript closer
 :error
 ==================
 print -r -- "${x[{}"
 ---
+
+
 
 ==================
 Arithmetic context cannot supply a missing braced parameter subscript closer
@@ -1267,12 +1330,16 @@ Arithmetic context cannot supply a missing braced parameter subscript closer
 (( ${x[} ))
 ---
 
+
+
 ==================
 A quoted braced parameter rejects an unmatched unescaped subscript brace
 :error
 ==================
 print -r -- "${x[{]}"
 ---
+
+
 
 ==================
 An arithmetic braced parameter rejects an unmatched unescaped subscript brace
@@ -1281,12 +1348,16 @@ An arithmetic braced parameter rejects an unmatched unescaped subscript brace
 (( ${x[{]} ))
 ---
 
+
+
 ==================
 An enclosing parameter cannot close an unfinished nested subscript
 :error
 ==================
 print ${x:-$a[1}after]
 ---
+
+
 
 ==================
 An unfinished subscript cannot cross the enclosing quote and word boundary
@@ -1295,6 +1366,8 @@ An unfinished subscript cannot cross the enclosing quote and word boundary
 print "$a[1" "]"
 ---
 
+
+
 ==================
 An unclosed group cannot complete an unfinished quoted subscript
 :error
@@ -1302,12 +1375,16 @@ An unclosed group cannot complete an unfinished quoted subscript
 print "$x[a(b" "$x[(r"
 ---
 
+
+
 ==================
 A quoted reference cannot contain a backquote substitution
 :error
 ==================
 print ${"`print x`"}
 ---
+
+
 
 ==================
 Valid existence targets and control targets stay inside the unbraced source
@@ -1420,6 +1497,8 @@ print ${x
 }
 ---
 
+
+
 ==================
 Incomplete source reports standard recovery: "print ${x:s}\n"
 :error
@@ -1427,12 +1506,16 @@ Incomplete source reports standard recovery: "print ${x:s}\n"
 print ${x:s}
 ---
 
+
+
 ==================
 Incomplete source reports standard recovery: "print ${x:s/abc}\n"
 :error
 ==================
 print ${x:s/abc}
 ---
+
+
 
 ==================
 Incomplete source reports standard recovery: "print ${x:F}\n"

@@ -38,7 +38,8 @@ if :; then [[ x ]] else ((1)) fi
                         (complex_command
                           (arithmetic_command
                             (arithmetic_source
-                              expression: (arithmetic_number)))))))))
+                              expression: (arithmetic_number
+                                (number_digits))))))))))
               (fi_keyword))))))))
 
 ==================
@@ -572,12 +573,16 @@ A simple command word does not create a keyword boundary
 if :; then : fi
 ---
 
+
+
 ==================
 An anonymous direct brace body keeps following keywords as arguments
 :error
 ==================
 if :; then () { :; } fi
 ---
+
+
 
 ==================
 An anonymous direct subshell body keeps following keywords as arguments
@@ -586,12 +591,16 @@ An anonymous direct subshell body keeps following keywords as arguments
 if :; then () ( : ) fi
 ---
 
+
+
 ==================
 An invocation argument ends inherited keyword recognition in parentheses form
 :error
 ==================
 if :; then () [[ x ]] a fi
 ---
+
+
 
 ==================
 An ordinary short if cannot pass an immediate else to the outer if
@@ -600,12 +609,16 @@ An ordinary short if cannot pass an immediate else to the outer if
 if :; then if [[ x ]] [[ x ]] else :; fi
 ---
 
+
+
 ==================
 A redirection target cannot supply the outer closing keyword
 :error
 ==================
 if :; then [[ x ]] >fi
 ---
+
+
 
 ==================
 A named direct brace body cannot grow into an always clause
@@ -614,12 +627,16 @@ A named direct brace body cannot grow into an always clause
 if :; then f() { :; } always { :; } fi
 ---
 
+
+
 ==================
 A compound boundary does not separate a following ordinary command
 :error
 ==================
 { :; } print NEXT
 ---
+
+
 
 ==================
 A keyword after an anonymous ordinary body needs its enclosing owner

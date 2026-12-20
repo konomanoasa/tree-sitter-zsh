@@ -793,12 +793,16 @@ Standalone negation cannot supply a command before a pipe
 ! | :
 ---
 
+
+
 ==================
 Standalone negation cannot supply a command after a pipe
 :error
 ==================
 : | !
 ---
+
+
 
 ==================
 Standalone negation cannot supply a command before a stderr pipe
@@ -807,12 +811,16 @@ Standalone negation cannot supply a command before a stderr pipe
 ! |& :
 ---
 
+
+
 ==================
 Standalone negation cannot supply a command after a stderr pipe
 :error
 ==================
 : |& !
 ---
+
+
 
 ==================
 Coproc cannot precede pipeline negation
@@ -821,12 +829,16 @@ Coproc cannot precede pipeline negation
 coproc !
 ---
 
+
+
 ==================
 Pipeline negation cannot precede coproc
 :error
 ==================
 ! coproc
 ---
+
+
 
 ==================
 Standalone coproc cannot supply a command before a pipe
@@ -835,12 +847,16 @@ Standalone coproc cannot supply a command before a pipe
 coproc | :
 ---
 
+
+
 ==================
 Standalone coproc cannot supply a command after a pipe
 :error
 ==================
 : | coproc
 ---
+
+
 
 ==================
 Standalone coproc cannot supply a command before a stderr pipe
@@ -849,12 +865,16 @@ Standalone coproc cannot supply a command before a stderr pipe
 coproc |& :
 ---
 
+
+
 ==================
 Standalone coproc cannot supply a command after a stderr pipe
 :error
 ==================
 : |& coproc
 ---
+
+
 
 ==================
 Coproc cannot repeat before a command
@@ -863,12 +883,16 @@ Coproc cannot repeat before a command
 coproc coproc :
 ---
 
+
+
 ==================
 A final pipe cannot omit its right command
 :error
 ==================
 : |
 ---
+
+
 
 ==================
 Semicolon layout cannot supply the missing command after a final stderr pipe
@@ -877,12 +901,16 @@ Semicolon layout cannot supply the missing command after a final stderr pipe
 : |& ;
 ---
 
+
+
 ==================
 A group closer cannot supply the missing command after a pipe
 :error
 ==================
 (: | ; )
 ---
+
+
 
 ==================
 A logical operator cannot start a sublist without its left pipeline
@@ -891,12 +919,16 @@ A logical operator cannot start a sublist without its left pipeline
 && :
 ---
 
+
+
 ==================
 Consecutive logical operators cannot omit an intermediate pipeline
 :error
 ==================
 : && || :
 ---
+
+
 
 ==================
 Semicolon layout cannot supply a pipeline between logical operators
@@ -905,12 +937,16 @@ Semicolon layout cannot supply a pipeline between logical operators
 : || ; && :
 ---
 
+
+
 ==================
 A pipe cannot start the missing right pipeline after a logical operator
 :error
 ==================
 : && | :
 ---
+
+
 
 ==================
 Separators and comments do not require a command after nocorrect
@@ -1020,6 +1056,8 @@ Standalone semicolons cannot supply a command for a background separator
 ==================
 ; & :
 ---
+
+
 
 ==================
 Groups retain standalone nocorrect with or without an explicit separator
@@ -1203,12 +1241,16 @@ A case terminator outside case cannot become two semicolons
 : ;; :
 ---
 
+
+
 ==================
 A case terminator outside case cannot split into operator layout
 :error
 ==================
 : && ;; :
 ---
+
+
 
 ==================
 Builtin makes a declaration spelling an ordinary command name

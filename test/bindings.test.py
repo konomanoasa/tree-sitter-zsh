@@ -21,7 +21,11 @@ class BindingsTest(unittest.TestCase):
         query = Query(language, grammar.HIGHLIGHTS_QUERY)
         captures = QueryCursor(query).captures(tree.root_node)
         self.assertEqual(
-            [node.text for node in captures["comment"]], [b"# sample"]
+            [
+                n.text
+                for n in sorted(captures["comment"], key=lambda n: n.start_byte)
+            ],
+            [b"#", b" sample"],
         )
 
     def test_package_contains_python_type_files(self):

@@ -14,7 +14,8 @@ Arithmetic source fallback preserves assignment followed by a parameter expansio
               (arithmetic_source
                 (arithmetic_variable)
                 (arithmetic_operator)
-                (arithmetic_number)
+                (arithmetic_number
+                  (number_digits))
                 (arithmetic_operator)
                 (parameter_expansion
                   parameter: (variable_name))))))))))
@@ -38,7 +39,8 @@ print $((a=0+$x)) $[a=0+$x]
                 (arithmetic_source
                   (arithmetic_variable)
                   (arithmetic_operator)
-                  (arithmetic_number)
+                  (arithmetic_number
+                    (number_digits))
                   (arithmetic_operator)
                   (parameter_expansion
                     parameter: (variable_name)))))
@@ -47,7 +49,8 @@ print $((a=0+$x)) $[a=0+$x]
                 (arithmetic_source
                   (arithmetic_variable)
                   (arithmetic_operator)
-                  (arithmetic_number)
+                  (arithmetic_number
+                    (number_digits))
                   (arithmetic_operator)
                   (parameter_expansion
                     parameter: (variable_name)))))))))))
@@ -74,7 +77,8 @@ print $items[a=0+$x]
                     source: (subscript_source
                       (arithmetic_candidate_variable)
                       (arithmetic_candidate_operator)
-                      (arithmetic_candidate_number)
+                      (arithmetic_candidate_number
+                        (number_digits))
                       (arithmetic_candidate_operator)
                       (parameter_expansion
                         parameter: (variable_name)))))))))))))
@@ -100,7 +104,8 @@ items=([a=0+$x]=value)
                     source: (array_key_source
                       (arithmetic_candidate_variable)
                       (arithmetic_candidate_operator)
-                      (arithmetic_candidate_number)
+                      (arithmetic_candidate_number
+                        (number_digits))
                       (arithmetic_candidate_operator)
                       (parameter_expansion
                         parameter: (variable_name))))
@@ -127,7 +132,8 @@ Arithmetic source fallback preserves a function argument candidate
                   arguments: (arithmetic_argument_source
                     (arithmetic_candidate_variable)
                     (arithmetic_candidate_operator)
-                    (arithmetic_candidate_number)
+                    (arithmetic_candidate_number
+                      (number_digits))
                     (arithmetic_candidate_operator)
                     (parameter_expansion
                       parameter: (variable_name))))))))))))
@@ -148,9 +154,11 @@ Arithmetic source fallback preserves an assignment followed by an unclassified f
               (arithmetic_source
                 (arithmetic_variable)
                 (arithmetic_operator)
-                (arithmetic_number)
+                (arithmetic_number
+                  (number_digits))
                 (arithmetic_source_fragment)
-                (arithmetic_number)))))))))
+                (arithmetic_number
+                  (number_digits))))))))))
 
 ==================
 Arithmetic source fallback preserves a postfix update followed by an unclassified fragment
@@ -169,7 +177,8 @@ Arithmetic source fallback preserves a postfix update followed by an unclassifie
                 (arithmetic_variable)
                 (arithmetic_operator)
                 (arithmetic_source_fragment)
-                (arithmetic_number)))))))))
+                (arithmetic_number
+                  (number_digits))))))))))
 
 ==================
 Arithmetic source fallback preserves unary and prefix update operators before expansions
@@ -186,7 +195,8 @@ Arithmetic source fallback preserves unary and prefix update operators before ex
             (arithmetic_command
               (arithmetic_source
                 (arithmetic_operator)
-                (arithmetic_number)
+                (arithmetic_number
+                  (number_digits))
                 (arithmetic_operator)
                 (parameter_expansion
                   parameter: (variable_name))))))))
@@ -220,9 +230,11 @@ Arithmetic source fallback preserves assignment and comma precedence in both exp
                   left: (arithmetic_assignment_expression
                     left: (arithmetic_variable)
                     operator: (arithmetic_operator)
-                    right: (arithmetic_number))
+                    right: (arithmetic_number
+                      (number_digits)))
                   operator: (arithmetic_operator)
-                  right: (arithmetic_number))))))))
+                  right: (arithmetic_number
+                    (number_digits)))))))))
     (sublist
       (pipeline
         (command
@@ -236,9 +248,11 @@ Arithmetic source fallback preserves assignment and comma precedence in both exp
                       left: (arithmetic_candidate_assignment_expression
                         left: (arithmetic_candidate_variable)
                         operator: (arithmetic_candidate_operator)
-                        right: (arithmetic_candidate_number))
+                        right: (arithmetic_candidate_number
+                          (number_digits)))
                       operator: (arithmetic_candidate_operator)
-                      right: (arithmetic_candidate_number))))))))))))
+                      right: (arithmetic_candidate_number
+                        (number_digits)))))))))))))
 
 ==================
 Arithmetic source fallback preserves an initializer before arithmetic for separators
@@ -258,12 +272,14 @@ for ((a=0+$x;0;)) do :; done
                 initializer: (arithmetic_source
                   (arithmetic_variable)
                   (arithmetic_operator)
-                  (arithmetic_number)
+                  (arithmetic_number
+                    (number_digits))
                   (arithmetic_operator)
                   (parameter_expansion
                     parameter: (variable_name)))
                 condition: (arithmetic_source
-                  expression: (arithmetic_number)))
+                  expression: (arithmetic_number
+                    (number_digits))))
               body: (do_group
                 (do_keyword)
                 body: (list

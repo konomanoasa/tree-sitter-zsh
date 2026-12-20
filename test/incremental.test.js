@@ -9,6 +9,10 @@ for (const language of grammars) {
     const { parse, valid } = createParser(language);
     test("edits to condition and parameter operators, modifier boundaries and here-document terminators match fresh parsing", () => {
       for (const [prefix, before, after, suffix] of [
+        ["print $'\\M-", "\\C-x", "\\x41", "' next\n"],
+        ["print $'\\M-", "\\x41", "\\C-x", "' next\n"],
+        ["print $'\\x", "41", "", "\\n' next\n"],
+        ["print $'\\x", "", "41", "\\n' next\n"],
         ["[[ ", "a ", "", "2<f ]]\nprint AFTER\n"],
         ["[[ 2", "\\\n", "", "<f ]]"],
         ["[[ -n 2", "<", "<<", "1-3> ]]"],
@@ -17,6 +21,8 @@ for (const language of grammars) {
         ["print ${x:^^ys", "", "[1]", "} NEXT\n"],
         ["print ${x:*a", "\\\n", "\n", "b} NEXT\n"],
         ["print ${x:^y z", "", "}", ""],
+        ['print "$x:s/oak/a', "", "\\", '&b/" NEXT\n'],
+        ['print "${x', ":s", "", '/oak/a&b/}" NEXT\n'],
         [`print \${x:|$(print '}'`, "", ")", "} NEXT\nprint AFTER\n"],
         ["cat <<E\n$x:s/a/r\nNEXT", "", "/", "TAIL\nE\nprint AFTER\n"],
         ["cat <<E\n$x:s/p\nq", "", "/", "r\nE\nprint /AFTER/\n"],
@@ -271,6 +277,9 @@ for (const language of grammars) {
       ["print {1..3}\n", "print {1..3..2}\n", 11, 0, "..2"],
       ["print {1..3}\n", "print {1..3,b}\n", 11, 0, ",b"],
       ["print [abc-z]\n", "print [abc]\n", 10, 2, ""],
+      ["print [a[:alpha:]]\n", "print [a[:alnum:]]\n", 12, 3, "num"],
+      ["#x\n", "#\n", 1, 1, ""],
+      ["#\n", "#x\n", 1, 0, "x"],
       ["print *(W,X:t)\n", "print *(WX:t)\n", 9, 1, ""],
       ["print *(#qW,X:t)\n", "print *(#iW,X:t)\n", 9, 1, "i"],
       ["print 2<file\n", "print 12<file\n", 6, 0, "1"],

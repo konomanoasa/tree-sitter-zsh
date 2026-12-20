@@ -274,12 +274,16 @@ A direct input process substitution rejects a trailing literal
 : < <(:)x
 ---
 
+
+
 ==================
 A direct output process substitution rejects even an empty quoted suffix
 :error
 ==================
 : > >(:)""
 ---
+
+
 
 ==================
 A direct process substitution rejects a suffix whose expansion could be empty
@@ -288,6 +292,8 @@ A direct process substitution rejects a suffix whose expansion could be empty
 : < <(:)${x}
 ---
 
+
+
 ==================
 Adjacent process substitutions cannot split into separate redirect arguments
 :error
@@ -295,12 +301,16 @@ Adjacent process substitutions cannot split into separate redirect arguments
 : < <(:)<(:)
 ---
 
+
+
 ==================
 A glob qualifier cannot follow a direct process substitution filename
 :error
 ==================
 : < <(:)(N)
 ---
+
+
 
 ==================
 A continuation cannot separate a process substitution filename from a suffix
@@ -310,6 +320,8 @@ A continuation cannot separate a process substitution filename from a suffix
 x
 ---
 
+
+
 ==================
 Append redirections require a complete process substitution filename
 :error
@@ -317,12 +329,16 @@ Append redirections require a complete process substitution filename
 : >> <(:)x
 ---
 
+
+
 ==================
 Temporary file substitutions require a complete redirection filename
 :error
 ==================
 : > =(:)x
 ---
+
+
 
 ==================
 A redirect inside a function definition rejects a process substitution suffix

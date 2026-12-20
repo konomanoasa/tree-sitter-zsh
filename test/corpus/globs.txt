@@ -219,6 +219,8 @@ A qualifier argument delimiter cannot hide an incomplete unbraced substitution
 print *(e:$x:s)
 ---
 
+
+
 ==================
 A glob modifier retains a source count
 ==================

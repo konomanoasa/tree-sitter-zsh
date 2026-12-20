@@ -1254,7 +1254,90 @@ timing_scope_survives_restoration_and_independent_command_sources(void) {
   }
 }
 
+struct SourceStep {
+  enum Token symbol;
+  size_t length;
+};
+
+static void check_source_steps(
+  enum Token opener,
+  const int32_t *source,
+  size_t size,
+  const struct SourceStep *expected,
+  size_t count
+) {
+  struct Scanner state = {0};
+  assert(init_source(&state));
+  if (opener != TOKEN_COUNT) assert(push(&state, opener));
+  size_t offset = 0;
+  for (size_t i = 0; i < count; i++) {
+    char saved[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
+    unsigned length = tree_sitter_zsh_external_scanner_serialize(&state, saved);
+    tree_sitter_zsh_external_scanner_deserialize(&state, saved, length);
+    bool valid[TOKEN_COUNT] = {false};
+    valid[expected[i].symbol] = true;
+    struct RecoveryInput input = {
+      .lexer =
+        {.lookahead = source[offset],
+          .advance = mock_advance,
+          .mark_end = mock_mark_end,
+          .eof = mock_eof},
+      .source = source + offset,
+      .length = size - offset,
+    };
+    assert(tree_sitter_zsh_external_scanner_scan(&state, &input.lexer, valid));
+    assert(input.lexer.result_symbol == expected[i].symbol);
+    assert(input.marked == expected[i].length);
+    offset += expected[i].length;
+  }
+  assert(offset == size - 1);
+  clear(&state);
+}
+
+static void source_parts_survive_restoration(void) {
+  const int32_t source[] = {'\\', 'M', '-', '\\', 'x', '4', '1', '2'};
+  const struct SourceStep expected[] = {
+    {DOLLAR_SINGLE_QUOTE_ESCAPE, 0},
+    {ESCAPE_INTRODUCER_START, 1},
+    {ESCAPE_INTRODUCER_PIECE, 2},
+    {ESCAPE_INTRODUCER_START, 1},
+    {ESCAPE_INTRODUCER_PIECE, 1},
+    {PIECE, 2},
+  };
+  check_source_steps(
+    DOLLAR_SQ_OPEN,
+    source,
+    sizeof(source) / sizeof(*source),
+    expected,
+    sizeof(expected) / sizeof(*expected)
+  );
+  const int32_t comment[] = {'#', '#', 'x', '\n'};
+  const struct SourceStep parts[] = {
+    {COMMENT_TEXT, 0},
+    {COMMENT_MARKER, 1},
+    {PIECE, 2},
+  };
+  check_source_steps(
+    TOKEN_COUNT,
+    comment,
+    sizeof(comment) / sizeof(*comment),
+    parts,
+    sizeof(parts) / sizeof(*parts)
+  );
+  const int32_t bracket[] = {'[', ':', 'a'};
+  const struct SourceStep delimiters[] =
+    {{PATTERN_CLASS_OPEN, 0}, {PATTERN_CLASS_FIRST, 1}, {PIECE, 1}};
+  check_source_steps(
+    PATTERN_BRACKET_OPEN,
+    bracket,
+    sizeof(bracket) / sizeof(*bracket),
+    delimiters,
+    sizeof(delimiters) / sizeof(*delimiters)
+  );
+}
+
 int main(void) {
+  source_parts_survive_restoration();
   identifier_characters_do_not_depend_on_the_process_locale();
   timing_scope_survives_restoration_and_independent_command_sources();
   unrecognized_recovery_source_preserves_context_and_restoration();

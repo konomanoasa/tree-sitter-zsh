@@ -287,6 +287,8 @@ A pending heredoc does not supply a missing command substitution close
 print "$(cat <<E
 ---
 
+
+
 ==================
 Closing a substitution in a document preserves the active outer body
 ==================
@@ -441,6 +443,8 @@ body)"
 print AFTER
 ---
 
+
+
 ==================
 Heredoc quotes outside a parameter remain text while operand quotes protect braces
 ==================
@@ -486,6 +490,8 @@ OUT
 print AFTER
 ---
 
+
+
 ==================
 An unclosed named parameter in an unquoted heredoc is rejected
 :error
@@ -495,6 +501,8 @@ ${x
 OUT
 print AFTER
 ---
+
+
 
 ==================
 An unclosed parameter subscript in an unquoted heredoc is rejected
@@ -506,6 +514,8 @@ OUT
 print AFTER
 ---
 
+
+
 ==================
 A quoted operand brace cannot close the surrounding heredoc parameter
 :error
@@ -515,6 +525,8 @@ cat <<OUT
 OUT
 print AFTER
 ---
+
+
 
 ==================
 A backslash line at the start of a body belongs to its document
@@ -642,16 +654,20 @@ print after
           (arithmetic_expansion
             (arithmetic_source
               expression: (arithmetic_binary_expression
-                left: (arithmetic_number)
+                left: (arithmetic_number
+                  (number_digits))
                 operator: (arithmetic_operator)
-                right: (arithmetic_number))))
+                right: (arithmetic_number
+                  (number_digits)))))
           (here_document_text)
           (arithmetic_expansion
             (arithmetic_source
               expression: (arithmetic_binary_expression
-                left: (arithmetic_number)
+                left: (arithmetic_number
+                  (number_digits))
                 operator: (arithmetic_operator)
-                right: (arithmetic_number))))
+                right: (arithmetic_number
+                  (number_digits)))))
           (here_document_text))
         (here_document_end
           (here_document_end_text))))
@@ -693,14 +709,17 @@ print after
           (arithmetic_expansion
             (arithmetic_source
               expression: (arithmetic_binary_expression
-                left: (arithmetic_number)
+                left: (arithmetic_number
+                  (number_digits))
                 operator: (arithmetic_operator)
                 right: (arithmetic_expansion
                   (arithmetic_source
                     expression: (arithmetic_binary_expression
-                      left: (arithmetic_number)
+                      left: (arithmetic_number
+                        (number_digits))
                       operator: (arithmetic_operator)
-                      right: (arithmetic_number)))))))
+                      right: (arithmetic_number
+                        (number_digits))))))))
           (here_document_text))
         (here_document_end
           (here_document_end_text))))

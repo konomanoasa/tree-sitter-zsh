@@ -11,9 +11,15 @@
 [
   (escaped_character)
   (double_quote_escape)
-  (dollar_single_quote_escape)
+  (escape_introducer)
+  (escape_argument)
+  (dollar_single_quote_escape
+    !argument)
   (here_document_escape)
 ] @string.escape
+
+(comment
+  "#" @comment)
 
 (comment_text) @comment
 
@@ -318,21 +324,69 @@
   ")" @punctuation.bracket)
 
 (arithmetic_number
-  !prefix
-  !marker) @number
+  [
+    "_"
+    "."
+  ] @number)
+
+(significand
+  [
+    (number_digits)
+    "_"
+    "."
+  ] @number)
+
+[
+  (character_prefix)
+  (character_value)
+  (arithmetic_output_base
+    (number_digits))
+  (brace_sequence_source
+    (word
+      (number_digits)))
+] @number
+
+(brace_sign) @operator
+
+(arithmetic_output_base
+  [
+    "["
+    "]"
+  ] @punctuation.bracket)
+
+(arithmetic_output_base
+  [
+    "#"
+    "_"
+  ] @punctuation.special)
 
 (arithmetic_number
   [
-    (base_prefix)
+    (base_prefix
+      !opening)
     (number_digits)
-    (significand)
     (exponent_marker)
     (exponent_sign)
   ] @number)
 
+(arithmetic_number
+  (base_prefix
+    [
+      "["
+      "]"
+    ] @punctuation.bracket))
+
+(arithmetic_number
+  (base_prefix
+    (number_digits) @number))
+
 (arithmetic_variable) @variable
 
-(arithmetic_operator) @operator
+(arithmetic_operator
+  !prefix) @operator
+
+(arithmetic_operator
+  prefix: (character_prefix) @operator)
 
 (parenthesized_arithmetic
   [
@@ -409,6 +463,8 @@
 (parameter_modifier
   (modifier_name) @character.special)
 
+(modifier_replacement_reference) @string.special.symbol
+
 (parameter_modifier
   (modifier_control
     name: (modifier_name) @character.special))
@@ -435,9 +491,9 @@
 
 (parameter_expansion
   [
-    "$" @variable
-    "{" @punctuation.bracket
-    "}" @punctuation.bracket
+    "$" @punctuation.special
+    "{" @punctuation.special
+    "}" @punctuation.special
     (variable_name) @variable
     (positional_parameter) @variable.parameter
     (special_parameter) @variable.builtin
@@ -765,7 +821,15 @@
 
 (pattern_bracket_source
   (pattern_character_class
+    opening: (pattern_class_delimiter) @punctuation.bracket
+    .
     (pattern_class_delimiter) @punctuation.delimiter))
+
+(pattern_bracket_source
+  (pattern_character_class
+    (pattern_class_delimiter) @punctuation.delimiter
+    .
+    closing: (pattern_class_delimiter) @punctuation.bracket))
 
 (pattern_bracket_source
   (pattern_character_class

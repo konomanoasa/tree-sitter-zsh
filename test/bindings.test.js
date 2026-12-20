@@ -21,6 +21,9 @@ test("Node.js parses here-documents with the scanner and exposes node metadata a
       .captures(root)
       .filter(({ name }) => name === "comment")
       .map(({ name, node }) => [name, node.text]),
-    [["comment", "# sample"]],
+    [
+      ["comment", "#"],
+      ["comment", " sample"],
+    ],
   );
 });

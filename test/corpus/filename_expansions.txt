@@ -14,11 +14,13 @@ print ~user/file =cat
               (literal))
             argument: (word
               (tilde_expansion
-                (literal))
+                prefix: (literal)
+                name: (literal))
               (literal))
             argument: (word
               (equals_expansion
-                (literal)))))))))
+                prefix: (literal)
+                name: (literal)))))))))
 
 ==================
 Assignment colons start further filename expansions
@@ -37,10 +39,11 @@ p=~/bin:=cat
               (assignment_operator)
               value: (assignment_value
                 (tilde_expansion
-                  (literal))
+                  prefix: (literal))
                 (literal)
                 (equals_expansion
-                  (literal))))))))))
+                  prefix: (literal)
+                  name: (literal))))))))))
 
 ==================
 A dynamic directory name owns explicit parameter expansion and leaves the suffix outside
@@ -117,7 +120,7 @@ print ${x:s/a/~/} ${x:s/a/pre~post/}
                   (modifier_separator)
                   replacement: (parameter_word
                     (tilde_expansion
-                      (literal)))
+                      prefix: (literal)))
                   (modifier_separator))))
             argument: (word
               (parameter_expansion
