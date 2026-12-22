@@ -405,8 +405,12 @@
 (assignment_word
   name: (variable_name) @variable)
 
-(assignment_word
-  name: (positional_parameter) @variable.parameter)
+(positional_parameter) @variable.parameter
+
+(special_parameter) @variable.builtin
+
+(parameter_source
+  (variable_name) @variable)
 
 (array_element_key
   [
@@ -438,6 +442,8 @@
   name: (name) @variable)
 
 [
+  (parameter_length_operator)
+  (parameter_prefix_operator)
   (parameter_value_operator)
   (parameter_pattern_operator)
   (parameter_replacement_operator)
@@ -495,10 +501,6 @@
     "{" @punctuation.special
     "}" @punctuation.special
     (variable_name) @variable
-    (positional_parameter) @variable.parameter
-    (special_parameter) @variable.builtin
-    (parameter_length_operator) @operator
-    (parameter_prefix_operator) @operator
     (array_subscript
       [
         "[" @punctuation.bracket

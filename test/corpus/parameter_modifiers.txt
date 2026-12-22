@@ -57,6 +57,173 @@ Quoted and braced source spans modifier operands and the end of the modifier
               (literal))))))))
 
 ==================
+A separator in a quoted parameter splits both the quote and the braced source
+:cst
+==================
+print ${x:s/"${x/a}"}
+---
+
+0:0  - 0:21   program
+0:0  - 0:21     list
+0:0  - 0:21       sublist
+0:0  - 0:21         pipeline
+0:0  - 0:21           command
+0:0  - 0:21             simple_command
+0:0  - 0:5                name: word
+0:0  - 0:5                  literal `print`
+0:6  - 0:21               argument: word
+0:6  - 0:21                 parameter_expansion
+0:6  - 0:7                    "$"
+0:7  - 0:8                    "{"
+0:8  - 0:9                    parameter: variable_name `x`
+0:9  - 0:20                   parameter_modifier
+0:9  - 0:10                     modifier_prefix `:`
+0:10 - 0:11                     name: modifier_name `s`
+0:11 - 0:12                     modifier_separator `/`
+0:12 - 0:16                     pattern: parameter_word
+0:12 - 0:16                       double_quoted
+0:12 - 0:13                         "\""
+0:13 - 0:14                         "$"
+0:14 - 0:16                         braced_word_source
+0:14 - 0:15                           "{"
+0:15 - 0:16                           literal `x`
+0:16 - 0:17                     modifier_separator `/`
+0:17 - 0:20                     replacement: parameter_word
+0:17 - 0:20                       double_quoted
+0:17 - 0:19                         braced_word_source
+0:17 - 0:18                           literal `a`
+0:18 - 0:19                           "}"
+0:19 - 0:20                         "\""
+0:20 - 0:21                   "}"
+
+==================
+Two separators inside a quoted parameter leave invalid source after the braced modifier
+:error
+==================
+print ${x:s/"${x/a/b}"/y/}
+---
+
+
+
+==================
+A braced modifier counts a separator inside a command without splitting its argument
+:cst
+==================
+print ${x:s/"$(print a/b)"}
+---
+
+0:0  - 0:27   program
+0:0  - 0:27     list
+0:0  - 0:27       sublist
+0:0  - 0:27         pipeline
+0:0  - 0:27           command
+0:0  - 0:27             simple_command
+0:0  - 0:5                name: word
+0:0  - 0:5                  literal `print`
+0:6  - 0:27               argument: word
+0:6  - 0:27                 parameter_expansion
+0:6  - 0:7                    "$"
+0:7  - 0:8                    "{"
+0:8  - 0:9                    parameter: variable_name `x`
+0:9  - 0:26                   parameter_modifier
+0:9  - 0:10                     modifier_prefix `:`
+0:10 - 0:11                     name: modifier_name `s`
+0:11 - 0:12                     modifier_separator `/`
+0:12 - 0:25                     pattern: parameter_word
+0:12 - 0:25                       double_quoted
+0:12 - 0:13                         "\""
+0:13 - 0:25                         command_substitution
+0:13 - 0:14                           "$"
+0:14 - 0:15                           "("
+0:15 - 0:24                           body: list
+0:15 - 0:24                             sublist
+0:15 - 0:24                               pipeline
+0:15 - 0:24                                 command
+0:15 - 0:24                                   simple_command
+0:15 - 0:20                                     name: word
+0:15 - 0:20                                       literal `print`
+0:21 - 0:24                                     argument: word
+0:21 - 0:24                                       literal `a/b`
+0:24 - 0:25                           ")"
+0:25 - 0:26                     replacement: parameter_word
+0:25 - 0:26                       double_quoted
+0:25 - 0:26                         "\""
+0:26 - 0:27                   "}"
+
+==================
+The slash after a quoted command closes a braced modifier whose pattern ended inside the command
+:error
+==================
+print ${x:s/"$(print a/b)"/y/}
+---
+
+
+
+==================
+Division in a quoted parenthesized expansion leaves extra source after the braced modifier
+:error
+==================
+print ${x:s/"$((1/2))"/y/}
+---
+
+
+
+==================
+Division in a quoted bracketed expansion leaves extra source after the braced modifier
+:error
+==================
+print ${x:s/"$[1/2]"/y/}
+---
+
+
+
+==================
+An unbraced modifier ends before the word suffix when a quoted command contains its separator
+:cst
+==================
+print $x:s/"$(print a/b)"/y/
+---
+
+0:0  - 0:28   program
+0:0  - 0:28     list
+0:0  - 0:28       sublist
+0:0  - 0:28         pipeline
+0:0  - 0:28           command
+0:0  - 0:28             simple_command
+0:0  - 0:5                name: word
+0:0  - 0:5                  literal `print`
+0:6  - 0:28               argument: word
+0:6  - 0:26                 parameter_expansion
+0:6  - 0:7                    "$"
+0:7  - 0:8                    parameter: variable_name `x`
+0:8  - 0:26                   parameter_suffix_source
+0:8  - 0:26                     parameter_modifier
+0:8  - 0:9                        modifier_prefix `:`
+0:9  - 0:10                       name: modifier_name `s`
+0:10 - 0:11                       modifier_separator `/`
+0:11 - 0:24                       pattern: parameter_modifier_source
+0:11 - 0:24                         double_quoted
+0:11 - 0:12                           "\""
+0:12 - 0:24                           command_substitution
+0:12 - 0:13                             "$"
+0:13 - 0:14                             "("
+0:14 - 0:23                             body: list
+0:14 - 0:23                               sublist
+0:14 - 0:23                                 pipeline
+0:14 - 0:23                                   command
+0:14 - 0:23                                     simple_command
+0:14 - 0:19                                       name: word
+0:14 - 0:19                                         literal `print`
+0:20 - 0:23                                       argument: word
+0:20 - 0:23                                         literal `a/b`
+0:23 - 0:24                             ")"
+0:24 - 0:25                       replacement: parameter_modifier_source
+0:24 - 0:25                         double_quoted
+0:24 - 0:25                           "\""
+0:25 - 0:26                       modifier_separator `/`
+0:26 - 0:28                 literal `y/`
+
+==================
 Modifier controls own delimited source arguments before the controlled modifier
 ==================
 print ${x:W[,]u}

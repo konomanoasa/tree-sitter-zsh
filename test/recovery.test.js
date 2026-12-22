@@ -189,8 +189,38 @@ for (const language of grammars) {
         owner: "parameter_expansion",
       },
       {
+        name: "a command spanning both separators of a braced modifier",
+        body: `echo \${x:s/$(print a/b/c)}\n`,
+        owner: "parameter_modifier",
+      },
+      {
+        name: "a command spanning the end of a braced modifier replacement",
+        body: `echo \${x:s/a/$(print b/c)}\n`,
+        owner: "parameter_modifier",
+      },
+      {
+        name: "two divisions spanning both separators of a braced modifier",
+        body: `echo \${x:s/$((1/2/3))}\n`,
+        owner: "parameter_modifier",
+      },
+      {
+        name: "division inside a bracketed expansion in a braced modifier replacement",
+        body: `echo \${x:s/a/$[1/2]}\n`,
+        owner: "parameter_modifier",
+      },
+      {
+        name: "an incomplete pipeline across a braced modifier separator",
+        body: `echo \${x:s/"$(print a/b |)"}\n`,
+        owner: "command_substitution",
+      },
+      {
         name: "an unknown parameter flag",
         body: `echo \${(?)name}\n`,
+        owner: "parameter_expansion",
+      },
+      {
+        name: "an extra parenthesis after a backslash-delimited subscript flag",
+        body: `echo \${x[(s\\)x\\))1]}\n`,
         owner: "parameter_expansion",
       },
       {
@@ -477,6 +507,70 @@ for (const language of grammars) {
             ({ text }) => text.startsWith("()") && text.includes("echo BODY"),
           ),
           parsed.output,
+        );
+      }
+    });
+
+    test("a missing case pattern parenthesis preserves item bodies and following commands", () => {
+      for (const [header, tail, items] of [
+        ["case x in x", "\necho BODY\n;; esac", ["x\necho BODY\n;;"]],
+        [
+          "case x { x|y",
+          " \t\n# )\necho BODY\n;| z) echo OTHER;; }",
+          ["x|y \t\n# )\necho BODY\n;|", "z) echo OTHER;;"],
+        ],
+        ['echo "$(case x in x', '\necho BODY\n;& esac)"', ["x\necho BODY\n;&"]],
+      ]) {
+        const prefix = `echo BEFORE\n${header}`;
+        const source = `${prefix}${tail}\necho AFTER\necho FINAL\n`;
+        const parsed = parse(source);
+        assert.equal(parsed.hasError, true, parsed.output);
+        const nodes = sourceNodes(parsed.output, source);
+        assertOutsideErrors(nodes, ["BEFORE", "BODY", "AFTER", "FINAL"]);
+        if (items.length > 1) assertOutsideErrors(nodes, ["OTHER"]);
+        assert.deepEqual(
+          nodes
+            .filter(({ type }) => type === "case_item")
+            .map(({ text }) => text),
+          items,
+          parsed.output,
+        );
+        const clause = nodes.find(({ type }) => type === "case_clause");
+        assert.ok(
+          clause && clause.end <= source.indexOf("echo AFTER"),
+          parsed.output,
+        );
+        const byte = prefix.length;
+        const repair = { byte, deleteBytes: 0, insert: ")" };
+        const damage = { byte, deleteBytes: 1, insert: "" };
+        const repaired = `${prefix})${source.slice(byte)}`;
+        const fresh = valid(repaired);
+        assert.equal(valid(source, [repair]), fresh);
+        assert.equal(valid(repaired, [damage, repair]), fresh);
+      }
+    });
+
+    test("a stray newline before a case delimiter leaves the real closing parenthesis in the pattern", () => {
+      for (const pattern of ["x\n)", "x\n# )\n \t)", "x\n  |y)"]) {
+        const source = `case x in ${pattern} echo BODY;; esac\necho AFTER\n`;
+        const parsed = parse(source);
+        assert.equal(parsed.hasError, true, parsed.output);
+        const nodes = sourceNodes(parsed.output, source);
+        assertOutsideErrors(nodes, ["BODY", "AFTER"]);
+        assert.equal(
+          nodes.find(({ type }) => type === "pattern_list")?.text,
+          pattern,
+        );
+      }
+    });
+
+    test("grouped, quoted and continued case patterns retain their newlines", () => {
+      for (const pattern of ["(x\n)", "x(a\nb))", '"x\ny")', "x\\\n)"]) {
+        const source = `case x in ${pattern} echo BODY;; esac\n`;
+        const nodes = sourceNodes(valid(source), source);
+        assert.equal(
+          nodes.find(({ type }) => type === "pattern_list")?.text,
+          pattern,
         );
       }
     });

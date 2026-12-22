@@ -230,7 +230,9 @@ static void recovery_tokens_preserve_boundaries_and_survive_restoration(void) {
     {")", SUBSCRIPT_FLAGS_OPEN, SUBSCRIPT_FLAGS_CLOSE, 0, 1},
     {"}", DQ_OPEN, DOUBLE_QUOTE_TEXT, 1, 1},
     {")", COMMAND_OPEN, COMMAND_CLOSE, 0, 1},
-    {")", CASE_PATTERN_BEGIN, CASE_PATTERN_CLOSE, 0, 1},
+    {")", CASE_PATTERN_BEGIN, CASE_PATTERN_END, 0, 1},
+    {"\necho BODY", CASE_PATTERN_BEGIN, CASE_PATTERN_END, 0, 0},
+    {"\n# )\n  )", CASE_PATTERN_BEGIN, UNRECOGNIZED_SOURCE, 1, 7},
     {"`", BACKQUOTE_OPEN, BACKQUOTE_CLOSE, 0, 1},
     {"]", CONDITION_BEGIN, UNRECOGNIZED_SOURCE, 1, 1},
     {"]]suffix", CONDITION_BEGIN, UNRECOGNIZED_SOURCE, 1, 1},
@@ -262,7 +264,7 @@ static void recovery_tokens_preserve_boundaries_and_survive_restoration(void) {
     if (accepted) {
       assert(input.lexer.result_symbol == cases[i].token);
       assert(input.marked == 0 && state.remaining == cases[i].consumed);
-      do {
+      while (state.remaining) {
         char saved[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
         unsigned bytes =
           tree_sitter_zsh_external_scanner_serialize(&state, saved);
@@ -274,7 +276,7 @@ static void recovery_tokens_preserve_boundaries_and_survive_restoration(void) {
         assert(
           tree_sitter_zsh_external_scanner_scan(&state, &input.lexer, valid)
         );
-      } while (state.remaining);
+      }
       assert(input.marked == cases[i].consumed);
       assert(state.count == cases[i].contexts_after);
     }
@@ -1129,7 +1131,8 @@ static void boundary_lookahead_restores_input_after_success_and_failure(void) {
           PROBE_ARRAY_KEY,
           true,
           SOURCE_UNQUOTED,
-          &scanner
+          &scanner,
+          NULL
         )
       : assignment_start(&logical, cases[i].kind == ARRAY_ELEMENT_TARGET, NULL);
     if (found != cases[i].expected)

@@ -669,6 +669,46 @@ print ${(j:"x:)x:-Z}"}
                 (parameter_closing_source)))))))))
 
 ==================
+A carried double quote decodes escaped quotes in a backquote substitution
+==================
+print ${(j:":)x:-`echo \")\"`}"}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                (parameter_flags
+                  (parameter_flag
+                    (parameter_flag_name)
+                    argument: (flag_argument
+                      (flag_argument_delimiter)
+                      (flag_argument_source
+                        (flag_argument_text))
+                      (flag_argument_delimiter))))
+                parameter: (variable_name)
+                (parameter_value_operator)
+                (parameter_word
+                  (backquote_substitution
+                    body: (list
+                      (sublist
+                        (pipeline
+                          (command
+                            (simple_command
+                              name: (word
+                                (literal))
+                              argument: (word
+                                (double_quoted
+                                  (double_quote_text))))))))))
+                (parameter_closing_source)))))))))
+
+==================
 A carried single quote preserves physical continuations
 ==================
 print ${(j:'x:)x}Q\
@@ -1463,6 +1503,15 @@ A quote following the same parameter in an assignment requires a mate
 :error
 ==================
 v=${(j:":)y:-"}"}
+---
+
+
+
+==================
+Closing a carried double quote leaves a stray parenthesis in the backquote command
+:error
+==================
+print ${(j:":)x:-"`echo \")\"`"}"}
 ---
 
 

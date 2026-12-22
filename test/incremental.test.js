@@ -21,6 +21,13 @@ for (const language of grammars) {
         ["print ${x:^^ys", "", "[1]", "} NEXT\n"],
         ["print ${x:*a", "\\\n", "\n", "b} NEXT\n"],
         ["print ${x:^y z", "", "}", ""],
+        ["print $x[a(b)", "$", "<", "(c)] NEXT\nprint AFTER\n"],
+        [
+          "print $x[$(case ",
+          "x",
+          "in",
+          " in a) :;; esac)] NEXT\nprint AFTER\n",
+        ],
         ['print "$x:s/oak/a', "", "\\", '&b/" NEXT\n'],
         ['print "${x', ":s", "", '/oak/a&b/}" NEXT\n'],
         [`print \${x:|$(print '}'`, "", ")", "} NEXT\nprint AFTER\n"],
@@ -73,11 +80,30 @@ for (const language of grammars) {
       }
     });
 
-    test("editing a modifier delimiter or its matching opener restores the fresh tree", () => {
+    test("repairing a subscript, parameter or modifier delimiter restores the fresh tree", () => {
       for (const [prefix, broken, repaired, suffix] of [
+        [`v=\${(j:":)x[\\}`, "", "]", '}"}\nprint AFTER\n'],
+        [`v=\${(j:':)x:-$(print \${(j:":)y}"})}'`, "", "}", "\nprint AFTER\n"],
+        ['print "$x[c', "", "\\", ')d]" NEXT\n'],
+        ["print $x[(a", "", ")", ">(b)] NEXT\nprint AFTER\n"],
+        ["print $x[$(case in ", "", "in ", "a) :;; esac)] NEXT\nprint AFTER\n"],
+        [`print \${x[$(print ")"`, "", ")", "]} NEXT\nprint AFTER\n"],
+        ['print $x[(a"b', "", ")", 'c"] NEXT) LAST;\n'],
+        ['print "$x[a"', "", "(", '"b)c]";\n'],
         ['print $x:s"a"b', '"', "", "\n"],
         ['print $x:s"a"b"', "", ' $v"', " NEXT\n"],
         ['print "$x:s"a', " b", "", '"r" NEXT\n'],
+        [`print \${x:s/"a/b/:u`, "", ":s/B/c", '"} NEXT\nprint AFTER\n'],
+        [`print \${x:s/"a/b/:s/b/c`, "/", "", '"} NEXT\nprint AFTER\n'],
+        [`print \${x:s/"\${x/a`, "/b", "", '}"} NEXT\nprint AFTER\n'],
+        [`print \${x:s/"$(print a`, "/", "\\/", 'b)"/y/} NEXT\nprint AFTER\n'],
+        [`print \${x:s/$(print a/b`, "/c", "", ")} NEXT\nprint AFTER\n"],
+        [`print \${x:s/a/$(print a`, "/", "\\/", "b)} NEXT\nprint AFTER\n"],
+        [`print \${x:s/"$((1`, "/", "\\/", '2))"/y/} NEXT\nprint AFTER\n'],
+        [`print \${x:s/"$[1/2]"`, "/y/", "", "} NEXT\nprint AFTER\n"],
+        ['print $x:s/"$(print a', "\\/", "/", 'b)" NEXT\nprint AFTER\n'],
+        ['print $x:gs/"$((1', "+", "/", '2))" NEXT\nprint AFTER\n'],
+        ['print "$x:s/"$[1/2]"', "", '"', " NEXT\nprint AFTER\n"],
         ["print $x:s`a`b`:s`b`c", "", "`", " NEXT\nprint AFTER\n"],
         ["print $x:s\\a\\b\\", "\n", "", ""],
         ["print $x:s\\a\\b\\\n", "", "\\", ""],
@@ -109,8 +135,16 @@ for (const language of grammars) {
     });
     test("editing a modifier separator moves quoted and braced fragments between operands and the surrounding word", () => {
       for (const [prefix, before, after, suffix] of [
+        ['print $x:s/"a/b/', "", ":u", 'c" NEXT\n'],
+        [`print \${x:s/a/'b/`, "", ":u", ":s#B#c'} NEXT\n"],
         ["print $x:s/$$'a", "\\/", "/", "b'/Z/ tail\n"],
         ["print $x:s/$${a/", "b", "b/", " c}/Z/ tail\n"],
+        [`print $x:s/"\${x:-a`, "\\/", "/", 'b}"/Z/ tail\n'],
+        [`print \${x:s/$(print a`, "\\/", "/", "b)tail/} NEXT\n"],
+        [`print \${x:gs/$[1`, "\\/", "/", "2]tail/} NEXT\n"],
+        ['print $x:s/"$[1', "\\/", "/", '2]"/y/ NEXT\n'],
+        ["print $x:s/z/$(print a", "\\/", "/", "b):u NEXT\n"],
+        ["print $x:s/$((1/2", "", "/3", ")):u NEXT\n"],
         ["print $x:s/", "'a/b'", '"a/$b"', "/Z/ tail\n"],
         ["print $x:s/$${", "'a/b'", "'a// b'", "}/Z/ tail\n"],
         ["print $x:s/", '"a/$(pwd)"', '"a\\/$(pwd)"', "/Z/ tail\n"],

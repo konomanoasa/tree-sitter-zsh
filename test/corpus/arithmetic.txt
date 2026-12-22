@@ -948,6 +948,40 @@ print $((##\M-$(print A) + ##^${a} + ##(1)))
                         (number_digits)))))))))))))
 
 ==================
+Caret control prefixes continue through escapes and end as literal values
+==================
+print $((##^\M-a + ##\C-^ + ##^))
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (arithmetic_expansion
+                (arithmetic_source
+                  expression: (arithmetic_binary_expression
+                    left: (arithmetic_binary_expression
+                      left: (arithmetic_number
+                        (character_prefix)
+                        (character_prefix)
+                        (character_prefix)
+                        value: (character_value))
+                      operator: (arithmetic_operator)
+                      right: (arithmetic_number
+                        (character_prefix)
+                        (character_prefix)
+                        value: (character_value)))
+                    operator: (arithmetic_operator)
+                    right: (arithmetic_number
+                      (character_prefix)
+                      value: (character_value))))))))))))
+
+==================
 Prefixed unbraced references keep their names and suffixes inside arithmetic source
 ==================
 (( $+commands[git] + $=x:h + $~#y + $^1 ))

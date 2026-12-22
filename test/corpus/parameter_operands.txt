@@ -85,25 +85,47 @@ name} ${x:^0} ${x:^^}
                 (parameter_value_operator)))))))))
 
 ==================
-Conditional assignment to a special parameter retains its value word
+Conditional and unconditional assignments to special parameters preserve each operator and value word
+:cst
 ==================
-print ${*:=w}
+print ${*:=w} ${@:=W} ${#::=W}
 ---
 
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word
-              (literal))
-            argument: (word
-              (parameter_expansion
-                parameter: (special_parameter)
-                (parameter_value_operator)
-                (parameter_word
-                  (literal))))))))))
+0:0  - 0:30   program
+0:0  - 0:30     list
+0:0  - 0:30       sublist
+0:0  - 0:30         pipeline
+0:0  - 0:30           command
+0:0  - 0:30             simple_command
+0:0  - 0:5                name: word
+0:0  - 0:5                  literal `print`
+0:6  - 0:13               argument: word
+0:6  - 0:13                 parameter_expansion
+0:6  - 0:7                    "$"
+0:7  - 0:8                    "{"
+0:8  - 0:9                    parameter: special_parameter `*`
+0:9  - 0:11                   parameter_value_operator `:=`
+0:11 - 0:12                   parameter_word
+0:11 - 0:12                     literal `w`
+0:12 - 0:13                   "}"
+0:14 - 0:21               argument: word
+0:14 - 0:21                 parameter_expansion
+0:14 - 0:15                   "$"
+0:15 - 0:16                   "{"
+0:16 - 0:17                   parameter: special_parameter `@`
+0:17 - 0:19                   parameter_value_operator `:=`
+0:19 - 0:20                   parameter_word
+0:19 - 0:20                     literal `W`
+0:20 - 0:21                   "}"
+0:22 - 0:30               argument: word
+0:22 - 0:30                 parameter_expansion
+0:22 - 0:23                   "$"
+0:23 - 0:24                   "{"
+0:24 - 0:25                   parameter: special_parameter `#`
+0:25 - 0:28                   parameter_value_operator `::=`
+0:28 - 0:29                   parameter_word
+0:28 - 0:29                     literal `W`
+0:29 - 0:30                   "}"
 
 ==================
 Unconditional assignment requires the equals sign after both colons

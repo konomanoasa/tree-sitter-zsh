@@ -83,6 +83,7 @@ const condition = ($) =>
   seq(repeat($._line), field("condition", alias($._condition_list, $.list)));
 
 const headerSeparator = ($) => field("separator", $.term);
+const namesSeparator = ($) => field("separator", alias($._names_term, $.term));
 const loopWordItems = ($) => repeat(choice(field("word", $.word), $._term));
 
 const separated = (item, separator) =>
@@ -144,13 +145,13 @@ const quotedParts = ($) => [
 
 const expansions = ($) => [
   $.parameter_expansion,
+  seq($._dollar_source, $.braced_word_source),
   $._process_id_with_source,
   $.arithmetic_expansion,
   $.command_substitution,
   $.backquote_substitution,
 ];
 
-// Mixing aliased and plain uses slows query analysis.
 const bracedParameter = ($) =>
   seq(
     $._braced_parameter_head,
@@ -350,9 +351,13 @@ const bracketNameGroup = ($, source) =>
     $._array_key_group_close_source,
   );
 
-const modifierSubstitution = ($, operand, candidate = false) => {
+const modifierSubstitution = ($, operand, { candidate = false } = {}) => {
+  const separator = alias(
+    $._modifier_substitution_separator_source,
+    $.modifier_separator,
+  );
   const replacement = seq(
-    alias($._modifier_substitution_separator_source, $.modifier_separator),
+    candidate ? separator : choice(separator, $._modifier_expansion_separator),
     optional(field("replacement", operand)),
   );
   const pattern = seq(
@@ -365,6 +370,12 @@ const modifierSubstitution = ($, operand, candidate = false) => {
     candidate ? optional(pattern) : pattern,
   );
 };
+
+const parameterSubstitutionClose = ($) =>
+  choice(
+    alias($._modifier_substitution_close_source, $.modifier_separator),
+    $._modifier_expansion_separator,
+  );
 
 const regexSourceParts = ($) => [
   alias($._ere_source_group_expression, $.ere_expression),
@@ -963,7 +974,7 @@ const tokens = [
   "esac_keyword",
   "case_pattern_begin",
   "case_pattern_open",
-  "case_pattern_close",
+  "case_pattern_end",
   "case_break",
   "case_fallthrough",
   "case_continue",
@@ -1005,6 +1016,7 @@ const tokens = [
   "process_id_brace_open",
   "process_id_quote_open",
   "modifier_source_break",
+  "modifier_expansion_separator",
   "modifier_resume_single",
   "modifier_resume_double",
   "modifier_resume_dollar_single",
@@ -1058,10 +1070,10 @@ export default grammar({
     [$.simple_command, $._parenthesized_function_names],
     [$.declaration_command, $._declaration_function_word],
     [$.precommand_modifier, $._precommand_function_first_word],
-    [$._loop_in_words, $._term],
     [$._parenthesized_loop_words, $._foreach_group_header_end],
     [$._foreach_header, $._foreach_group_header],
     [$._foreach_header, $._foreach_group_header_separator],
+    [$._foreach_header, $._foreach_group_names_separator],
     [$.else_clause, $._term],
     [$._terminated_sublist, $._term],
     [$._conditional_primary, $.conditional_binary_expression],
@@ -1265,7 +1277,7 @@ export default grammar({
               $._loop_in_words,
               choice(headerSeparator($), $._trailing_comment),
             ),
-            headerSeparator($),
+            namesSeparator($),
             seq(
               field("words", alias($._parenthesized_loop_words, $.loop_words)),
               optional(headerSeparator($)),
@@ -1282,7 +1294,7 @@ export default grammar({
           choice(
             field("words", alias($._parenthesized_loop_words, $.loop_words)),
             seq($._loop_in_words, headerSeparator($)),
-            optional(headerSeparator($)),
+            optional(namesSeparator($)),
           ),
         ),
       ),
@@ -1297,12 +1309,13 @@ export default grammar({
               optional(headerSeparator($)),
             ),
             seq($._loop_in_words, $._foreach_group_header_separator),
-            optional($._foreach_group_header_separator),
+            optional($._foreach_group_names_separator),
           ),
         ),
       ),
     _foreach_group_header_end: ($) => $._right_paren_source,
     _foreach_group_header_separator: ($) => headerSeparator($),
+    _foreach_group_names_separator: ($) => namesSeparator($),
     _loop_in_words: ($) => seq(repeat($._line), field("words", $.loop_words)),
     loop_words: ($) => seq($.in_keyword, repeat(field("word", $.word))),
     _parenthesized_loop_words: ($) =>
@@ -1343,7 +1356,7 @@ export default grammar({
               field("words", alias($._parenthesized_loop_words, $.loop_words)),
               optional(headerSeparator($)),
             ),
-            optional(headerSeparator($)),
+            optional(namesSeparator($)),
           ),
         ),
       ),
@@ -2128,6 +2141,15 @@ export default grammar({
     _negation_source: ($) => punctuation($, "negation", "!"),
     _term: ($) => choice($._semicolon_source, $._line),
     term: ($) => prec.right(seq(repeat1($._term), $._header_separator_end)),
+    _names_term: ($) =>
+      seq(
+        choice(
+          seq(repeat1($._line), optional($._semicolon_term)),
+          $._semicolon_term,
+        ),
+        $._header_separator_end,
+      ),
+    _semicolon_term: ($) => seq($._semicolon_source, repeat($._term)),
     simple_command: ($) =>
       prec.right(
         choice(
@@ -3138,10 +3160,7 @@ export default grammar({
     _closed_parameter_substitution: ($) =>
       parameterModifier(
         $,
-        seq(
-          $._modifier_substitution,
-          alias($._modifier_substitution_close_source, $.modifier_separator),
-        ),
+        seq($._modifier_substitution, parameterSubstitutionClose($)),
       ),
     _global_parameter_modifier: ($) =>
       seq(
@@ -3213,13 +3232,11 @@ export default grammar({
     _unbraced_modifier_substitution: ($) =>
       seq(
         modifierSubstitution($, $.parameter_modifier_source),
-        optional(
-          alias($._modifier_substitution_close_source, $.modifier_separator),
-        ),
+        optional(parameterSubstitutionClose($)),
       ),
     _bounded_modifier_substitution: ($) =>
       seq(
-        modifierSubstitution($, $.glob_argument_source, true),
+        modifierSubstitution($, $.glob_argument_source, { candidate: true }),
         optional(
           alias($._modifier_substitution_close_source, $.modifier_separator),
         ),
@@ -3473,9 +3490,12 @@ export default grammar({
         ($) => punctuation($, name, spelling),
       ]),
     ),
+    _case_pattern_open_source: ($) =>
+      punctuation($, "case_pattern_open", "(", "opening"),
+    _case_pattern_close_source: ($) =>
+      punctuation($, "case_pattern_end", ")", "closing"),
     ...Object.fromEntries(
       Object.entries({
-        case_pattern: "()",
         pattern_bracket: "[]",
         pattern_group: "()",
         pattern_flags: "()",

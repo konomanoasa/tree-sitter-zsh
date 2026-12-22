@@ -1000,6 +1000,38 @@ print $x[}]
                       (subscript_text))))))))))))
 
 ==================
+Single quotes in braced subscripts preserve backslash and newline while double quotes allow line continuation
+==================
+print ${x['a\
+b']} ${x["a\
+b"]}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                subscript: (array_subscript
+                  source: (subscript_source
+                    (single_quoted
+                      (single_quote_content))))))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                subscript: (array_subscript
+                  source: (subscript_source
+                    (double_quoted
+                      (double_quote_text
+                        (line_continuation)))))))))))))
+
+==================
 Subscript range candidates preserve arithmetic endpoints and unresolved source
 ==================
 print ${a[1+2,foo*]}
@@ -1052,29 +1084,13 @@ x[a()1]=2
                     (literal)))))))))))
 
 ==================
-A stray closing parenthesis inside a quoted subscript stays text
+A quoted unbraced subscript rejects a stray closing parenthesis
+:error
 ==================
 print "$x[c)d]"
 ---
 
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word
-              (literal))
-            argument: (word
-              (double_quoted
-                (parameter_expansion
-                  parameter: (variable_name)
-                  (parameter_suffix_source
-                    (array_subscript
-                      source: (subscript_source
-                        (arithmetic_candidate_variable)
-                        (subscript_text)
-                        (arithmetic_candidate_variable)))))))))))))
+
 
 ==================
 Dollar special parameters retain operations and subscripts before nested expansions
