@@ -1,5 +1,5 @@
 NAME := tree-sitter-zsh
-VERSION := 0.11.1
+VERSION := 0.12.0
 DESCRIPTION := Tree-sitter grammar for zsh.
 HOMEPAGE_URL := https://github.com/konomanoasa/tree-sitter-zsh
 
