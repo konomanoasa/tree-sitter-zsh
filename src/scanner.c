@@ -2360,7 +2360,10 @@ static bool emit(struct Scanner *s, TSLexer *lexer, const bool *valid) {
       )
         break;
       int32_t c = take_scalar(lexer);
-      source_feed(&cursor, c);
+      if (!source_feed(&cursor, c)) {
+        source_cursor_clear(&cursor);
+        return false;
+      }
       consumed++;
       lexer->mark_end(lexer);
       if (s->physical && consumed - 1 == s->character) {

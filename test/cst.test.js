@@ -13,7 +13,27 @@ import {
 
 for (const language of grammars) {
   describe(language.name, () => {
-    const { parseSummary, valid } = createParser(language);
+    const { parse, parseSummary, valid } = createParser(language);
+    test("invalid UTF-8 triggers recovery at token boundaries and inside tokens", () => {
+      for (const [prefix, suffix] of [
+        ["", ""],
+        [": a", "b\n"],
+        [": 'a", "b'\n"],
+        [': "a', 'b"\n'],
+        [": \\", "\n"],
+        ["# a", "b\n"],
+        ["cat <<E\na", "b\nE\n"],
+      ]) {
+        const bytes = Buffer.concat([
+          Buffer.from(prefix),
+          Buffer.from([0xff]),
+          Buffer.from(suffix),
+        ]);
+        const result = parse(bytes);
+        assert.equal(result.status, 1, result.output);
+      }
+    });
+
     test("bracket members and character class symbols have the same boundaries in case and ERE", () => {
       const bracket = "[ab[:alpha:]]";
       for (const source of [
@@ -259,6 +279,23 @@ for (const language of grammars) {
     }
   });
 }
+
+test("isolated UTF-16 surrogates trigger recovery while U+FFFD is ordinary text", () => {
+  const parser = new Parser();
+  parser.setLanguage(language);
+  for (const [value, hasError] of [
+    ["\ud800", true],
+    ["\udfff", true],
+    ["\ufffd", false],
+  ]) {
+    const source = `echo "a${value}b"\n`;
+    assert.equal(
+      parser.parse(source).rootNode.hasError,
+      hasError,
+      JSON.stringify(source),
+    );
+  }
+});
 
 test("UTF-16 buffer boundaries preserve the source text of each leaf", () => {
   const parser = new Parser();
