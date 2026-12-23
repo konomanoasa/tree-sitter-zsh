@@ -169,7 +169,7 @@ for (const language of grammars) {
       );
     });
 
-    test("unquoted NUL is retained inside words and lookahead boundaries", () => {
+    test("unquoted NUL is retained inside words, lookahead boundaries and delimiters", () => {
       for (const { source, expected } of [
         { source: "print a\0b", expected: /0:6 +- +0:9 +literal `a\\0b`/ },
         { source: "print \0", expected: /0:6 +- +0:7 +literal `\\0`/ },
@@ -190,6 +190,22 @@ for (const language of grammars) {
         {
           source: "cat <<E\0F\nbody\nE\0F",
           expected: /2:0 +- +2:3 +here_document_end_text `E\\0F`/,
+        },
+        {
+          source: "print $x[$(case \0x in a) :;; esac)]\n",
+          expected: /0:16 +- +0:18 +literal `\\0x`/,
+        },
+        {
+          source: "print *(e\0true\0)\n",
+          expected: /0:14 +- +0:15 +glob_argument_delimiter `\\0`/,
+        },
+        {
+          source: "print *(:s\0a\0b\0)\n",
+          expected: /0:14 +- +0:15 +modifier_separator `\\0`/,
+        },
+        {
+          source: "print *(:W:\0a:u)\n",
+          expected: /0:11 +- +0:13 +flag_argument_text `\\0a`/,
         },
       ]) {
         assert.match(valid(source), expected);

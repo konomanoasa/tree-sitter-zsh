@@ -356,6 +356,10 @@ const modifierSubstitution = ($, operand, { candidate = false } = {}) => {
     $._modifier_substitution_separator_source,
     $.modifier_separator,
   );
+  const close = alias(
+    $._modifier_substitution_close_source,
+    $.modifier_separator,
+  );
   const replacement = seq(
     candidate ? separator : choice(separator, $._modifier_expansion_separator),
     optional(field("replacement", operand)),
@@ -368,14 +372,11 @@ const modifierSubstitution = ($, operand, { candidate = false } = {}) => {
   return seq(
     field("name", alias($._modifier_substitution_name_source, $.modifier_name)),
     candidate ? optional(pattern) : pattern,
+    optional(
+      candidate ? close : choice(close, $._modifier_expansion_separator),
+    ),
   );
 };
-
-const parameterSubstitutionClose = ($) =>
-  choice(
-    alias($._modifier_substitution_close_source, $.modifier_separator),
-    $._modifier_expansion_separator,
-  );
 
 const regexSourceParts = ($) => [
   alias($._ere_source_group_expression, $.ere_expression),
@@ -434,6 +435,7 @@ const arithmeticBinaryLevels = [
 const arithmeticOperatorKinds = [
   "comma",
   "assignment",
+  "xor_assignment",
   "question",
   "colon",
   ...arithmeticBinaryLevels,
@@ -502,6 +504,14 @@ const arithmeticRules = (prefix = "arithmetic") => {
       ),
     [`${prefix}_binary_expression`]: ($) =>
       choice(
+        prec.right(
+          "arithmetic_assignment",
+          seq(
+            field("left", expression($)),
+            field("operator", operator($, "xor_assignment")),
+            field("right", expression($)),
+          ),
+        ),
         ...arithmeticBinaryLevels.map((kind) =>
           (kind === "power" ? prec.right : prec.left)(
             `arithmetic_${kind}`,
@@ -686,6 +696,7 @@ const tokens = [
   "dless",
   "dlessdash",
   "redirect_operator",
+  "process_redirect_operator",
   "here_string_operator",
   "io_number",
   "delimiter_begin",
@@ -796,8 +807,6 @@ const tokens = [
   "modifier_begin",
   "unbraced_modifier_begin",
   "modifier_name",
-  "modifier_global_begin",
-  "modifier_global_name",
   "modifier_substitution_name",
   "modifier_count",
   "modifier_substitution_open",
@@ -822,6 +831,7 @@ const tokens = [
   "arithmetic_operator",
   "arithmetic_comma_operator",
   "arithmetic_assignment_operator",
+  "arithmetic_xor_assignment_operator",
   "arithmetic_question_operator",
   "arithmetic_colon_operator",
   "arithmetic_logical_or_operator",
@@ -864,6 +874,7 @@ const tokens = [
   "condition_pattern_operator",
   "condition_regex_operator",
   "condition_not",
+  "condition_brace",
   "regex_begin",
   "regex_end",
   "ere_bar",
@@ -1776,10 +1787,13 @@ export default grammar({
     _conditional_primary: ($) =>
       choice(
         $.word,
+        alias($._condition_brace_word, $.word),
         $.conditional_unary_expression,
         $.conditional_binary_expression,
         $.conditional_group,
       ),
+    _condition_brace_word: ($) => alias($._condition_brace_source, $.literal),
+    _condition_brace_source: ($) => lexeme($, "condition_brace"),
     conditional_unary_expression: ($) =>
       prec.right(
         seq(
@@ -2385,18 +2399,10 @@ export default grammar({
       seq($._function_argument_begin, $._word_source, $._word_end),
     _redirect_word: ($) =>
       seq($._redirect_word_begin, $._word_source, $._word_end),
-    _file_redirect_word: ($) =>
+    _process_redirect_word: ($) =>
       seq(
         $._redirect_word_begin,
-        choice(
-          $._unexpanded_word_source,
-          $.process_substitution,
-          seq(
-            $._ordinary_word_part,
-            repeat($._pattern_part),
-            repeat(seq($.brace_separator, optional($._pattern_exclusion))),
-          ),
-        ),
+        choice($._unexpanded_word_source, $.process_substitution),
         $._word_end,
       ),
     _count_word: ($) => seq($._count_word_begin, $._word_source, $._word_end),
@@ -2502,7 +2508,6 @@ export default grammar({
           ),
         ),
       ),
-    _pattern_part: ($) => choice($._ordinary_word_part, $.process_substitution),
     _pattern_negated: ($) =>
       prec.right(
         2,
@@ -2543,7 +2548,7 @@ export default grammar({
     _pattern_exclusion_operator_source: ($) =>
       lexeme($, "pattern_exclusion_operator"),
     _pattern_repetition_source: ($) => lexeme($, "pattern_repetition"),
-    _ordinary_word_part: ($) =>
+    _pattern_part: ($) =>
       choice(
         $.here_document_delimiter_quoted,
         $.literal,
@@ -2563,6 +2568,7 @@ export default grammar({
         $._parameter_operand_quote,
         ...quotedParts($),
         ...expansions($),
+        $.process_substitution,
       ),
     pattern_star_source: ($) => lexeme($, "pattern_star"),
     tilde_expansion: ($) =>
@@ -3145,29 +3151,9 @@ export default grammar({
       lexeme($, "parameter_substring_operator"),
     parameter_substring_separator: ($) =>
       lexeme($, "parameter_substring_separator"),
-    _parameter_modifiers: ($) =>
-      repeat1(
-        choice(
-          $.parameter_modifier,
-          seq(
-            alias($._closed_parameter_substitution, $.parameter_modifier),
-            optional(alias($._global_parameter_modifier, $.parameter_modifier)),
-          ),
-        ),
-      ),
+    _parameter_modifiers: ($) => repeat1($.parameter_modifier),
     parameter_modifier: ($) =>
       parameterModifier($, modifierOperation($, $._modifier_substitution)),
-    _closed_parameter_substitution: ($) =>
-      parameterModifier(
-        $,
-        seq($._modifier_substitution, parameterSubstitutionClose($)),
-      ),
-    _global_parameter_modifier: ($) =>
-      seq(
-        alias($._modifier_global_prefix, $.modifier_prefix),
-        field("name", alias($._modifier_global_name_source, $.modifier_name)),
-        $._modifier_end,
-      ),
     _unbraced_parameter_modifier: ($) =>
       parameterModifier(
         $,
@@ -3230,23 +3216,13 @@ export default grammar({
     _modifier_control_name_source: ($) => lexeme($, "modifier_control_name"),
     _modifier_substitution: ($) => modifierSubstitution($, $.parameter_word),
     _unbraced_modifier_substitution: ($) =>
-      seq(
-        modifierSubstitution($, $.parameter_modifier_source),
-        optional(parameterSubstitutionClose($)),
-      ),
+      modifierSubstitution($, $.parameter_modifier_source),
     _bounded_modifier_substitution: ($) =>
-      seq(
-        modifierSubstitution($, $.glob_argument_source, { candidate: true }),
-        optional(
-          alias($._modifier_substitution_close_source, $.modifier_separator),
-        ),
-      ),
+      modifierSubstitution($, $.glob_argument_source, { candidate: true }),
     modifier_prefix: ($) => lexeme($, "modifier_begin"),
-    _modifier_global_prefix: ($) => lexeme($, "modifier_global_begin"),
     _unbraced_modifier_prefix: ($) => lexeme($, "unbraced_modifier_begin"),
     _glob_modifier_prefix: ($) => lexeme($, "glob_modifier_begin"),
     modifier_name: ($) => lexeme($, "modifier_name"),
-    _modifier_global_name_source: ($) => lexeme($, "modifier_global_name"),
     modifier_count: ($) => lexeme($, "modifier_count"),
     _modifier_substitution_name_source: ($) =>
       lexeme($, "modifier_substitution_name"),
@@ -3340,10 +3316,18 @@ export default grammar({
     _variable_here_string: ($) => seq($.io_variable, $._here_string_content),
     io_file: ($) => redirection($, $._io_file_content),
     _io_file_content: ($) =>
-      seq(
-        $.redirect_operator,
-        field("filename", alias($._file_redirect_word, $.word)),
+      choice(
+        seq(
+          $.redirect_operator,
+          field("filename", alias($._redirect_word, $.word)),
+        ),
+        seq(
+          alias($._process_redirect_operator_source, $.redirect_operator),
+          field("filename", alias($._process_redirect_word, $.word)),
+        ),
       ),
+    _process_redirect_operator_source: ($) =>
+      lexeme($, "process_redirect_operator"),
     io_here: ($) => redirection($, $._io_here_content),
     _io_here_content: ($) =>
       seq(

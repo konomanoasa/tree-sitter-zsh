@@ -31,18 +31,13 @@
 
 [
   (class_name)
+  (collating_element_single)
   (collating_element_multi)
   (meta_character)
 ] @character.special
 
 (end_range
   (collating_element_single) @string.regexp)
-
-(collating_symbol
-  (collating_element_single) @character.special)
-
-(equivalence_class
-  (collating_element_single) @character.special)
 
 (extended_reg_exp
   "|" @operator)
@@ -61,6 +56,9 @@
     "("
     ")"
   ] @punctuation.bracket)
+
+(regex_source_expression
+  "(" @punctuation.bracket)
 
 (ere_dupl_symbol
   [
@@ -329,22 +327,20 @@
     "."
   ] @number)
 
-(significand
-  [
-    (number_digits)
-    "_"
-    "."
-  ] @number)
+(arithmetic_number
+  (significand
+    [
+      (number_digits)
+      "_"
+      "."
+    ] @number))
 
-[
-  (character_prefix)
-  (character_value)
-  (arithmetic_output_base
-    (number_digits))
-  (brace_sequence_source
-    (word
-      (number_digits)))
-] @number
+(arithmetic_output_base
+  (number_digits) @number)
+
+(brace_sequence_source
+  (word
+    (number_digits) @number))
 
 (brace_sign) @operator
 
@@ -367,6 +363,8 @@
     (number_digits)
     (exponent_marker)
     (exponent_sign)
+    (character_prefix)
+    (character_value)
   ] @number)
 
 (arithmetic_number

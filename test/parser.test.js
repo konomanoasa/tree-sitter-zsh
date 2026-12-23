@@ -281,6 +281,7 @@ for (const language of grammars) {
       "a[$((case + 1))]=x\n",
       'a[$(case x in x) print -r -- "]";; esac)]=x\n',
       'a[$(case x in (x)) print -r -- "]";; esac)]=x\n',
+      'a[$(case x in (x)() print "]";; esac)]=x\n',
       'a[$(case x { x) print "]" })]=x\n',
       'a[$(case x in x) case y in y) print "]";; esac;; esac)]=x\n',
       'a[$(f() { case x in x) print "]";; esac; }; f)]=x\n',
@@ -349,7 +350,21 @@ for (const language of grammars) {
           assert.doesNotMatch(output, /assignment_word|positional_parameter/);
         }
       }
-      assert.doesNotMatch(valid("print $2[3,5]\n"), /parameter_suffix_source/);
+      for (const source of [
+        "print $2[3,5]\n",
+        "print $~2[3,5]\n",
+        'print "$=2[3,5]"\n',
+        "print $^2[\n",
+        "print $~#2[\n",
+        "print $+2\\\n[3,5]\n",
+        "print $~02[\n",
+        "[[ a =~ ($~2[) ]]\n",
+        "x[$(print $~2[)]=1\n",
+      ]) {
+        assert.doesNotMatch(valid(source), /parameter_suffix_source/, source);
+      }
+      assert.match(valid("print $~0[1]\n"), /array_subscript/);
+      assert.equal(parse("print $~0[\n").hasError, true);
       const modified = valid("print $1:h\n");
       assert.match(modified, /parameter_suffix_source/);
       assert.match(modified, /modifier_name `h`/);
@@ -595,7 +610,7 @@ for (const language of grammars) {
       }
     });
 
-    test("parenthesized numbers and sums immediately after a subscript opener or range comma form flags", () => {
+    test("parenthesized numbers and sums at either subscript endpoint form arithmetic candidates", () => {
       const source = `print \${x[(2)]} \${x[(1+1)]} \${x[(2)+1]} \${x[1,(1+1)]} \${x[ (2)]}\n`;
       assert.deepEqual(
         sourceNodes(valid(source), source)
@@ -605,16 +620,28 @@ for (const language of grammars) {
           )
           .map(({ type, text }) => [type, text]),
         [
-          ["subscript_flags", "(2)"],
-          ["subscript_flags", "(1+1)"],
-          ["subscript_flags", "(2)"],
-          ["arithmetic_candidate_unary_expression", "+1"],
+          ["parenthesized_arithmetic_candidate", "(2)"],
+          ["parenthesized_arithmetic_candidate", "(1+1)"],
+          ["arithmetic_candidate_binary_expression", "(2)+1"],
           ["subscript_range_candidate", "1,(1+1)"],
           ["arithmetic_candidate_number", "1"],
-          ["subscript_flags", "(1+1)"],
+          ["parenthesized_arithmetic_candidate", "(1+1)"],
           ["parenthesized_arithmetic_candidate", "(2)"],
         ],
       );
+    });
+
+    test("an unknown subscript flag discards the whole flag list and its match mode", () => {
+      for (const value of ["(rZ)foo", "(n+1)", "(s:,:Z)1", "(r1)"]) {
+        const source = `print \${x[${value}]} NEXT\n`;
+        const output = valid(source);
+        assert.doesNotMatch(
+          output,
+          /subscript_flag|subscript_pattern_candidate/,
+          source,
+        );
+        assert.match(output, /parenthesized_arithmetic_candidate/, source);
+      }
     });
 
     test("backslash delimiters separate subscript flag arguments from the next flag", () => {
@@ -694,6 +721,57 @@ for (const language of grammars) {
         `\${x[(s\\)x\\w)1]}`,
       ]) {
         assert.doesNotMatch(valid(`print ${word}\n`), /subscript_flags/, word);
+      }
+    });
+
+    test("an unescaped bracket in a subscript flag argument counts toward the brackets of the subscript", () => {
+      for (const word of [
+        `\${x[(s:(:)1]}`,
+        `\${x[(s:(:)1)]}`,
+        `\${x[(s:(:)(1)]}`,
+        `\${x[(s:[:)1]}`,
+        `\${x[(s:]:)1]}`,
+        `\${x[(s]a]r)1]}`,
+        `\${x[(s}a}r)1]}`,
+        `\${x[2,(s:(:)1]}`,
+        `"\${x[(s:(:)1]}"`,
+        "$x[(s:(:)1]",
+      ]) {
+        assert.ok(parse(`print ${word}\n`).hasError, word);
+      }
+      for (const word of [
+        `\${x[(s:[]:)1]}`,
+        `\${x[(s:[:s:]:)1]}`,
+        `\${x[(s:\\(:)1]}`,
+        "$x[(s}a}r)1]",
+      ]) {
+        assert.match(valid(`print ${word}\n`), /subscript_flags/, word);
+      }
+      assert.doesNotMatch(valid("print $x[(s:(:)1)]\n"), /subscript_flags/);
+    });
+
+    test("a subscript flag list that leaves a parenthesis unpaired is an error only in a braced parameter", () => {
+      for (const source of [
+        "(( x[(s:(:)1)] ))\n",
+        "print $(( x[(s:(:)1)] ))\n",
+        "print $[ x[(s:(:)1)] ]\n",
+        "(( x[(s\\)x\\))1] ))\n",
+        "x[(s:(:)1)]=1\n",
+        "typeset x[(s:(:)1)]=1\n",
+        "x[(s\\)x\\))1]=1\n",
+        `print \${x[x[(s:(:)1)]]}\n`,
+      ]) {
+        assert.doesNotMatch(valid(source), /subscript_flags/, source);
+      }
+      for (const source of [
+        `(( \${x[(s:(:)1)]} ))\n`,
+        "(( x[(s:(:)1] ))\n",
+        "x[(s:(:)1]=1\n",
+      ]) {
+        assert.ok(parse(source).hasError, source);
+      }
+      for (const source of ["(( x[(s:a:)1] ))\n", "x[(s:\\(:)1]=1\n"]) {
+        assert.match(valid(source), /subscript_flags/, source);
       }
     });
 
@@ -1272,6 +1350,11 @@ for (const language of grammars) {
         ["$x:s/(aa'foo/bar'ba)/Z/", "(aa'foo", "bar'ba)", "Z/"],
         ['$x:s/$a["/"]/x/', '$a["', '"]', "x/"],
         ['$x:s/"a/$(pwd)"/Z/', '"a', '$(pwd)"', "Z/"],
+        [`$x:s/a\${y[1/2]}d/`, "a${y[1", "2]}d", ""],
+        ['$x:s/a["b/c"]d/', 'a["b', 'c"]d', ""],
+        ['$x:s/a[\0"b/c"]d/', 'a[\0"b', 'c"]d', ""],
+        ["$x:s/a[$(b/c)]d/", "a[$(b/c)", "]d", ""],
+        [`\${x:s/a[\${b/c}]d/}`, "a[${b", "c}]d", ""],
       ]) {
         const source = `print ${word} NEXT\n`;
         const nodes = sourceNodes(valid(source), source);
@@ -1470,6 +1553,8 @@ for (const language of grammars) {
         ["$x:W' $n 'utail", "' $n '", ":W' $n 'u", "tail"],
         ['"$x:W:zz"a"zz:u"tail', ':zz"a"zz:', ':W:zz"a"zz:u', "tail"],
         ['"$x:W:zz"a:utail', ':zz"a:', ':W:zz"a:u', "tail"],
+        [`\${u:-$x:F)2)h)}`, ")2)", ":F)2)h", ")"],
+        [`\${x/$x:W)b)u/tail}`, ")b)", ":W)b)u", "tail"],
       ]) {
         const source = `print ${word} NEXT\n`;
         const nodes = sourceNodes(valid(source), source);
@@ -1494,22 +1579,63 @@ for (const language of grammars) {
       }
     });
 
+    test("parameter controls keep their own names and only explicit repeat counts have arguments", () => {
+      for (const [modifier, names, expectedArguments] of [
+        ["ga", ["g", "a"], []],
+        ["gs/a/A/", ["g", "s"], []],
+        ["gFh", ["g", "F", "h"], []],
+        ["Fh", ["F", "h"], []],
+        ["F&", ["F", "&"], []],
+        ["Fa", ["F", "a"], []],
+        ["Fh2ht", ["F", "t"], ["h2h"]],
+        ["Fg2gh", ["F", "h"], ["g2g"]],
+        ["Ff2fh", ["F", "h"], ["f2f"]],
+        ["gF:2:h", ["g", "F", "h"], [":2:"]],
+      ]) {
+        for (const word of [`\${x:${modifier}}`, `"$x:${modifier}"`]) {
+          const source = `print ${word} NEXT\n`;
+          const nodes = sourceNodes(valid(source), source);
+          const values = (type) =>
+            nodes.filter((n) => n.type === type).map((n) => n.text);
+          assert.deepEqual(values("modifier_name"), names, source);
+          assert.deepEqual(values("flag_argument"), expectedArguments, source);
+          assert.deepEqual(
+            values("parameter_modifier"),
+            [`:${modifier}`],
+            source,
+          );
+        }
+      }
+      for (const modifier of ["g", "F", "gZ", "FZ", "F:2:"]) {
+        const source = `print \${x:${modifier}}\n`;
+        assert.ok(parse(source).hasError, source);
+      }
+    });
+
     test("repeat controls localize fixed arithmetic errors and preserve the next word and command", () => {
       for (const [word, error] of [
         ["$x:F:1+:h", "1+"],
         ['$x:s/"a/b/:F:1+:hc"', "1+"],
-        [`\${x:F:1 ^^= 5:h}`, "1 ^^= 5"],
-        [`\${x:F:n[:h}`, "n["],
+        [`\${x:F:1 ^= 5:h}`, "1 ^= 5"],
+        [`\${x:F:1 ^^=:h}`, "1 ^^="],
+        [`\${x:F:n[1)] +:h}`, "n[1)] +"],
         [`\${x:F;2(3);h}`, "2(3)"],
         [`\${x:F;1?2;h}`, "1?2"],
         [`\${x:F;[16]f;h}`, "[16]f"],
         [`\${x:F;[#];h}`, "[#]"],
         ["/bin/zsh(:F:1+:h)", "1+"],
         ["/bin/zsh(:F:'1+':h)", "'1+'"],
+        ["/bin/zsh(:F:1+\\:h)", "1+\\"],
         [`\${x:F;[2]1_0;h}`, "[2]1_0"],
         [`$x:F:\${n:h}:u`, "${n"],
         ["$x:F:$(print :h):u", "$(print "],
         ["$x:F\\;2\\h", ";2"],
+        [`\${u:-$x:F)1+)h}`, "1+"],
+        ["$x:F:$'2':h", "$'2'"],
+        [`"\${x:F:$'2':h}"`, "$'2'"],
+        [`\${x:F:1$:h}`, "1$"],
+        ["$x:F:\\$n:h", "\\$n"],
+        ['"$x:F:2\\`:h"', "2\\`"],
       ]) {
         const source = `print ${word} NEXT\nprint AFTER\n`;
         const result = parse(source);
@@ -1541,8 +1667,13 @@ for (const language of grammars) {
       }
       for (const word of [
         `\${x:F;1?2:3;h}`,
+        `\${x:F:1 ^^= 5:h}`,
         `\${x:F:n ^^= 5:h}`,
+        `\${x:F:n[:h}`,
+        `\${x:F:n[(1]:h}`,
+        `\${x:F:n[1)]:h}`,
         `\${x:F:n[1]:h}`,
+        `\${x:F:n[(1)]:h}`,
         "$x:F:(n+1):h",
         "$x:F:$n:h",
         "$x:F:1/0:h",
@@ -1551,11 +1682,27 @@ for (const language of grammars) {
         "$x:F:#1:h",
         "$x:F:##^]:h",
         "/bin/zsh(:F:'2':h)",
+        "/bin/zsh(:F:1\\:h)",
+        "/bin/zsh(:F:$'2':h)",
+        `\${x:F:1+$:h}`,
+        "$x:F:1+\\$:h",
+        `\${x#$x:F:$'2':h}`,
         "$x:W:1+:h",
       ])
         valid(`print ${word}\n`);
       assert.ok(parse("print $x:F:1+:").hasError);
       assert.ok(parse("print $x:F:1+:z").hasError);
+    });
+
+    test("repeat controls leave an expression unchecked when Zsh evaluates another source", () => {
+      for (const word of [
+        "$x:F:1<(:):h",
+        "/bin/zsh(:F:1<(:):h)",
+        "/bin/zsh(:F:'1:':h)",
+        "/bin/zsh(:F'1+'h)",
+        "/bin/zsh(:F\\;1\\h)",
+      ])
+        valid(`print ${word} NEXT\nprint AFTER\n`);
     });
 
     test("a backslash control delimiter keeps the character it escapes as argument text", () => {
@@ -1586,6 +1733,100 @@ for (const language of grammars) {
       for (const word of ['"$x:W\\$\\h"', "$x:W\\;\\ h"])
         assert.doesNotMatch(valid(`print ${word}\n`), /modifier_control/, word);
       assert.ok(parse(`print "\${x:W\\$\\h}"\n`).hasError);
+    });
+
+    test("a backslash control delimiter of a quoted source keeps the characters a backslash quotes there and closes at a quoted backslash", () => {
+      for (const [word, children] of [
+        ['"$x:W\\a\\"b\\h"', ["\\", "a", '\\"', "b", "\\"]],
+        ['"$x:W\\a\\$b\\h"', ["\\", "a", "\\$", "b", "\\"]],
+        ['"$x:W\\a\\\\h"', ["\\", "a", "\\\\"]],
+        [`"\${x:W\\a\\}b\\h}"`, ["\\", "a", "\\}", "b", "\\"]],
+        [`"\${x:W\\a\\\\h}"`, ["\\", "a", "\\\\"]],
+        ["$(( $x:W\\a\\)b\\h ))", ["\\", "a", "\\)", "b", "\\"]],
+        [`$(( \${x:W\\a\\)b\\h} ))`, ["\\", "a", "\\)", "b", "\\"]],
+        ["$[ $x:W\\a\\]b\\h ]", ["\\", "a", "\\]", "b", "\\"]],
+        ["$[ $x:W\\a\\\\h ]", ["\\", "a", "\\\\"]],
+      ]) {
+        const source = `print ${word} NEXT\nprint AFTER\n`;
+        const nodes = sourceNodes(valid(source), source);
+        const values = (type) =>
+          nodes.filter((n) => n.type === type).map((n) => n.text);
+        assert.deepEqual(
+          nodes
+            .filter((n) =>
+              [
+                "flag_argument_delimiter",
+                "flag_argument_text",
+                "escaped_character",
+              ].includes(n.type),
+            )
+            .map((n) => n.text),
+          children,
+          source,
+        );
+        assert.equal(values("modifier_name").at(-1), "h", source);
+        assert.deepEqual(
+          values("literal").slice(-3),
+          ["NEXT", "print", "AFTER"],
+          source,
+        );
+      }
+      const document = 'cat <<E\n$x:W\\a\\\\h $x:W\\a\\"b\\h\nE\nprint AFTER\n';
+      assert.deepEqual(
+        sourceNodes(valid(document), document)
+          .filter((n) => n.type === "flag_argument")
+          .map((n) => n.text),
+        ["\\a\\\\"],
+        document,
+      );
+      for (const word of [
+        '"$x:W\\a\\\\)\\h"',
+        '"$x:W\\a\\)b\\h"',
+        '$(( $x:W\\a\\"b\\h ))',
+        "$(( $x:W\\a\\]b\\h ))",
+      ])
+        assert.doesNotMatch(valid(`print ${word}\n`), /modifier_control/, word);
+      for (const word of ['"$x:F\\2\\\\h"', `"\${x:F\\2\\\\h}"`]) {
+        const source = `print ${word} NEXT\nprint AFTER\n`;
+        const result = parse(source);
+        assert.ok(result.hasError, source);
+        const nodes = sourceNodes(result.output, source);
+        const values = (type) =>
+          nodes.filter((n) => n.type === type).map((n) => n.text);
+        assert.deepEqual(values("ERROR"), ["2"], source);
+        assert.deepEqual(values("flag_argument"), ["\\2\\\\"], source);
+        assert.equal(values("modifier_name").at(-1), "h", source);
+        assert.deepEqual(
+          values("literal").slice(-3),
+          ["NEXT", "print", "AFTER"],
+          source,
+        );
+      }
+    });
+
+    test("an unbraced control argument keeps a process substitution of its word whole", () => {
+      for (const [word, argument, texts] of [
+        ["$x:W(<(print 2))h", "(<(print 2))", ["<(print 2)"]],
+        ["$x:W(a<(print 2)b)h", "(a<(print 2)b)", ["a", "<(print 2)", "b"]],
+        ["$x:F(<(print 2))h", "(<(print 2))", ["<(print 2)"]],
+        ['"$x:W"<(print 2)"h"', '"<(print 2)"', ["<(print 2)"]],
+        ["$x:W`<(print 2`h", "`<(print 2`", ["<(print 2"]],
+        [`\${u:-$x:W.<(print .h).u}`, ".<(print .", ["<(print "]],
+      ]) {
+        const source = `print ${word} NEXT\nprint AFTER\n`;
+        const nodes = sourceNodes(valid(source), source);
+        const values = (type) =>
+          nodes.filter((n) => n.type === type).map((n) => n.text);
+        assert.deepEqual(values("flag_argument"), [argument], source);
+        assert.deepEqual(values("flag_argument_text"), texts, source);
+        assert.equal(values("modifier_name").at(-1), "h", source);
+        assert.deepEqual(values("process_substitution"), [], source);
+        assert.deepEqual(
+          values("literal").slice(-3),
+          ["NEXT", "print", "AFTER"],
+          source,
+        );
+      }
     });
 
     test("a control delimiter inside shell source closes the argument at its first occurrence", () => {
@@ -1671,6 +1912,33 @@ for (const language of grammars) {
           ["x"],
           ["F", "h"],
         ],
+        [
+          `\${u:-$x:W:\${n:h$n}:u}`,
+          ":${n:",
+          "${n",
+          "literal",
+          "}:u",
+          ["u", "x", "n"],
+          ["W", "h"],
+        ],
+        [
+          `\${x#$x:W:$(print :h $n):u}`,
+          ":$(print :",
+          "$(print ",
+          "literal",
+          " $n):u",
+          ["x", "x"],
+          ["W", "h"],
+        ],
+        [
+          `"\${u:-$x:W:a"b:h $n"t}"`,
+          ':a"b:',
+          '"b',
+          "double_quoted",
+          ' $n"',
+          ["u", "x", "n"],
+          ["W", "h"],
+        ],
       ]) {
         const source = `print ${word} NEXT\nprint AFTER\n`;
         const nodes = sourceNodes(valid(source), source);
@@ -1692,6 +1960,8 @@ for (const language of grammars) {
       for (const [word, error] of [
         [`\${x:W:\${n:h}:u}`, "}:u"],
         [`\${x:W:$(print :h):u}`, "):u"],
+        [`\${x:W:<(print :h):u}`, "):u"],
+        [`"\${x:W:\${n:h}:u}"`, "}:u"],
         ["$x:W:`print :h`:u", "`print "],
       ]) {
         const source = `print ${word} NEXT\nprint AFTER\n`;
@@ -2475,6 +2745,18 @@ for (const language of grammars) {
         "print `print a(b}`\n",
       ]) {
         assert.equal(parse(source).hasError, true, source);
+      }
+    });
+
+    test("closing brackets after a backquote that ends nested subscripts end in an error", () => {
+      for (const source of [
+        `\`\${x[y[\\\`x\`]]}\n`,
+        `\`\${x[y[z[\\\`x\`]]]}\n`,
+        `\`\${x[y[(r)\\\`x\`]]}\n`,
+      ]) {
+        const result = parse(source);
+        assert.equal(result.status, 1, source);
+        assert.equal(result.hasError, true, source);
       }
     });
 
@@ -4187,16 +4469,19 @@ for (const language of grammars) {
       }
     });
 
-    test("file redirect edits reject direct process suffixes and repair filename boundaries", () => {
-      for (const [operator, substitution] of [
+    test("file redirect edits distinguish pipe-only targets from ordinary filenames", () => {
+      const restricted = [
         ["<", "<(:)"],
         [">", ">(:)"],
         [">!", ">(:)"],
         [">|", ">(:)"],
+        ["<>", "<(:)"],
+        ["<>", ">(:)"],
+      ];
+      const ordinary = [
         [">>", "<(:)"],
         [">>!", "<(:)"],
         [">>|", "<(:)"],
-        ["<>", "<(:)"],
         ["<&", "<(:)"],
         [">&", ">(:)"],
         ["&>", ">(:)"],
@@ -4211,22 +4496,43 @@ for (const language of grammars) {
         ["&>>!", ">(:)"],
         ["&>>|", ">(:)"],
         [">", "=(:)"],
+        ["<", "=(:)"],
+        ["<>", "=(:)"],
+      ];
+      for (const { pairs, allowSuffix } of [
+        { pairs: restricted, allowSuffix: false },
+        { pairs: ordinary, allowSuffix: true },
       ]) {
-        const prefix = `: ${operator} `;
-        const source = `${prefix}${substitution} x\n`;
-        const joined = `${prefix}${substitution}x\n`;
-        const byte = prefix.length + substitution.length;
-        const join = { byte, deleteBytes: 1, insert: "" };
-        const separate = { byte, deleteBytes: 0, insert: " " };
-        assert.equal(parse(source, [join]).hasError, true, joined);
-        assert.equal(valid(joined, [separate]), valid(source));
-        assert.equal(valid(source, [join, separate]), valid(source));
-        assert.equal(
-          valid(joined, [
-            { byte: prefix.length, deleteBytes: 0, insert: '""' },
-          ]),
-          valid(`${prefix}""${substitution}x\n`),
-        );
+        for (const [operator, substitution] of pairs) {
+          const prefix = `: ${operator} `;
+          const source = `${prefix}${substitution} x\n`;
+          const joined = `${prefix}${substitution}x\n`;
+          const byte = prefix.length + substitution.length;
+          const join = { byte, deleteBytes: 1, insert: "" };
+          const separate = { byte, deleteBytes: 0, insert: " " };
+          if (!allowSuffix) {
+            assert.ok(parse(joined).hasError, joined);
+            assert.ok(parse(source, [join]).hasError, joined);
+          } else {
+            const output = valid(joined);
+            assert.equal(valid(source, [join]), output, joined);
+            assert.deepEqual(
+              sourceNodes(output, joined)
+                .filter((n) => n.field === "filename")
+                .map((n) => n.text),
+              [`${substitution}x`],
+              joined,
+            );
+          }
+          assert.equal(valid(joined, [separate]), valid(source));
+          assert.equal(valid(source, [join, separate]), valid(source));
+          assert.equal(
+            valid(joined, [
+              { byte: prefix.length, deleteBytes: 0, insert: '""' },
+            ]),
+            valid(`${prefix}""${substitution}x\n`),
+          );
+        }
       }
     });
 
@@ -4887,12 +5193,73 @@ for (const language of grammars) {
       }
     });
 
+    test("logical xor with an equals sign takes an expression on both sides at assignment precedence", () => {
+      for (const [source, prefix] of [
+        ["print $(( 1 ^^= 0 || 1 ))\n", "arithmetic"],
+        [`print \${x[1 ^^= 0 || 1]}\n`, "arithmetic_candidate"],
+      ]) {
+        const nodes = sourceNodes(valid(source), source);
+        assert.deepEqual(
+          nodes
+            .filter((n) => n.type === `${prefix}_binary_expression`)
+            .map((n) => n.text),
+          ["1 ^^= 0 || 1", "0 || 1"],
+        );
+      }
+      const source = "print $(( 1 ^^= n = 0 ))\n";
+      assert.deepEqual(
+        sourceNodes(valid(source), source)
+          .filter(
+            (n) =>
+              n.type === "arithmetic_binary_expression" ||
+              n.type === "arithmetic_assignment_expression",
+          )
+          .map((n) => [n.type, n.field, n.text]),
+        [
+          ["arithmetic_binary_expression", "expression", "1 ^^= n = 0"],
+          ["arithmetic_assignment_expression", "right", "n = 0"],
+        ],
+      );
+    });
+
+    test("a bare closing brace forms a condition without becoming an operator operand", () => {
+      const source = "[[ ! } || ( } && } ) ]]\n";
+      const nodes = sourceNodes(valid(source), source);
+      assert.deepEqual(
+        nodes.filter((n) => n.type === "word").map((n) => n.text),
+        ["}", "}", "}"],
+      );
+      for (const condition of ["-n }", "} == x", "x = }"]) {
+        assert.ok(parse(`[[ ${condition} ]]\n`).hasError, condition);
+      }
+    });
+
     test("an escaped closing bracket selects arithmetic without closing the subscript", () => {
       for (const source of ["(( x[a\\] ))\n", "print $(( x[a\\] ))\n"]) {
-        const { hasError, output } = parse(source);
-        assert.equal(hasError, true, source);
-        assert.match(output, /arithmetic_variable/, source);
-        assert.doesNotMatch(output, /command_substitution|subshell/, source);
+        const output = valid(source);
+        assert.doesNotMatch(
+          output,
+          /command_substitution|subshell|array_subscript/,
+          source,
+        );
+        assert.deepEqual(
+          sourceNodes(output, source)
+            .filter((n) =>
+              [
+                "arithmetic_variable",
+                "arithmetic_source_fragment",
+                "escaped_character",
+              ].includes(n.type),
+            )
+            .map((n) => [n.type, n.text]),
+          [
+            ["arithmetic_variable", "x"],
+            ["arithmetic_source_fragment", "["],
+            ["arithmetic_variable", "a"],
+            ["escaped_character", "\\]"],
+          ],
+          source,
+        );
       }
     });
 
@@ -4972,6 +5339,7 @@ for (const language of grammars) {
         "a;b",
         "a\nb",
         "a{b}<c",
+        "a{b",
         "a(())",
         "a([])",
       ]) {
@@ -5012,7 +5380,6 @@ for (const language of grammars) {
         "a((()",
         "a(b",
         "a[b",
-        "a{b",
         "a(])",
         ")",
         "a)b",
@@ -5134,15 +5501,22 @@ for (const language of grammars) {
             ["double_quote_text", text],
           ]);
         }
-        for (const expression of ["x[(a\\)b]", `\${x:-")}`]) {
-          const source = `for (( ${prefix}${expression}${suffix} )) do :; done\n`;
-          assert.ok(parse(source).hasError, source);
+        check("x[a\\]", [["escaped_character", "\\]"]]);
+        for (const expression of ["(a\\)", "x[(a\\)b]"]) {
+          if (field === "update") {
+            const source = `for (( ; ; ${expression} )) do :; done\n`;
+            assert.ok(parse(source).hasError, source);
+          } else {
+            check(expression, [["escaped_character", "\\)"]]);
+          }
         }
+        const unclosed = `for (( ${prefix}\${x:-")}${suffix} )) do :; done\n`;
+        assert.ok(parse(unclosed).hasError, unclosed);
       }
     });
 
     test("arithmetic fragments preserve every for header separator", () => {
-      for (const fragment of ["@", ".", "$", "'", '"', "([1)]"]) {
+      for (const fragment of ["@", ".", "$", "'", '"', "([1)]", "f(a;b)"]) {
         const output = valid(`for ((${fragment};0;)) do :; done\n`);
         assert.match(output, /initializer: arithmetic_source/);
         assert.match(output, /condition: arithmetic_source/);
@@ -5551,79 +5925,35 @@ for (const language of grammars) {
       }
     });
 
-    test("global modifier edits recheck adjacency to a closed substitution", () => {
-      for (const { before, after, byte, deleteBytes, insert, accepted } of [
+    test("closing a replacement makes a following colon G an invalid modifier", () => {
+      for (const { before, after, byte, deleteBytes, insert } of [
         {
-          before: `\${x:s/a/A/:G}`,
-          after: `\${x:G}`,
-          byte: 4,
-          deleteBytes: 7,
-          insert: "",
-          accepted: false,
-        },
-        {
-          before: `\${x:s/a/A/:G}`,
-          after: `\${x:s/a/A/:h:G}`,
-          byte: 11,
-          deleteBytes: 0,
-          insert: "h:",
-          accepted: false,
-        },
-        {
-          before: `\${x:s/a/A/:G}`,
-          after: `\${x:s/a/A/:G:G}`,
-          byte: 12,
-          deleteBytes: 0,
-          insert: ":G",
-          accepted: false,
-        },
-        {
-          before: `\${x:s/a/A/:G}`,
-          after: `\${x:s/a/A/:fG}`,
-          byte: 11,
-          deleteBytes: 0,
-          insert: "f",
-          accepted: false,
-        },
-        {
-          before: `\${x:s/a/A/:G}`,
-          after: `\${x:s/a/A:G}`,
+          before: `\${x:s/a/A:G}`,
+          after: `\${x:s/a/A/:G}`,
           byte: 9,
-          deleteBytes: 1,
-          insert: "",
-          accepted: true,
+          deleteBytes: 0,
+          insert: "/",
         },
         {
-          before: `\${x:s/a/A/:G}`,
-          after: `\${x:s/a/A/:u}`,
+          before: `\${x:s/a/A/:u}`,
+          after: `\${x:s/a/A/:G}`,
           byte: 11,
           deleteBytes: 1,
-          insert: "u",
-          accepted: true,
+          insert: "G",
         },
         {
-          before: `\${x:1:s/a/A/:G}`,
-          after: `\${x:1:G}`,
-          byte: 6,
-          deleteBytes: 7,
-          insert: "",
-          accepted: false,
-        },
-        {
-          before: `\${x:s/a/\${y:s!b!B!:G}/:G}`,
-          after: `\${x:s/a/\${y:G}/:G}`,
-          byte: 12,
-          deleteBytes: 7,
-          insert: "",
-          accepted: false,
-        },
-        {
-          before: `\${x:s/a/\${y:s!b!B!:G}/:G}`,
-          after: `\${x:s/a/\${y:s/b/B/:G}/:G}`,
+          before: `\${x:1:s/a/A/:u}`,
+          after: `\${x:1:s/a/A/:G}`,
           byte: 13,
-          deleteBytes: 5,
-          insert: "/b/B/",
-          accepted: false,
+          deleteBytes: 1,
+          insert: "G",
+        },
+        {
+          before: `\${x:s/a/\${y:s!b!B!:u}/}`,
+          after: `\${x:s/a/\${y:s!b!B!:G}/}`,
+          byte: 19,
+          deleteBytes: 1,
+          insert: "G",
         },
       ]) {
         for (const [prefix, suffix] of [
@@ -5640,16 +5970,19 @@ for (const language of grammars) {
             deleteBytes: insert.length,
             insert: before.slice(byte, byte + deleteBytes),
           };
-          if (accepted)
-            assert.equal(valid(source, [edit]), valid(changed), changed);
-          else {
-            assert.equal(parse(changed).hasError, true, changed);
-            assert.equal(parse(source, [edit]).hasError, true, changed);
-          }
+          assert.equal(parse(changed).hasError, true, changed);
+          assert.equal(parse(source, [edit]).hasError, true, changed);
           assert.equal(valid(changed, [undo]), valid(source), source);
           assert.equal(valid(source, [edit, undo]), valid(source), source);
         }
       }
+      const source = "print $x:s/a/A/:G\n";
+      assert.deepEqual(
+        sourceNodes(valid(source), source)
+          .filter((n) => n.type === "literal")
+          .map((n) => n.text),
+        ["print", ":G"],
+      );
     });
 
     test("redirect edits distinguish unevaluated delimiter parameters from here string expansions", () => {
@@ -7215,7 +7548,7 @@ for (const language of grammars) {
       }
     });
 
-    test("subscript brace pairs cannot borrow quoted escaped or substituted closers", () => {
+    test("only unquoted braced references require matching subscript braces", () => {
       for (const key of [
         "a{(b}}",
         "a{(b",
@@ -7232,17 +7565,23 @@ for (const language of grammars) {
             ["print $[${x[", "]}]"],
           ]) {
             const source = `${prefix}${flag}${key}${suffix}\n`;
-            assert.notEqual(parse(source).status, 0, source);
+            if (prefix === "print ${x[" || key.startsWith("a{(")) {
+              assert.ok(parse(source).hasError, source);
+            } else {
+              valid(source);
+            }
           }
         }
       }
       for (const source of [
-        "print $x[a{(b}}]\n",
         "print $x[a({)]\n",
         'print "$x[a({)]"\n',
         "(( x[a({)] ))\n",
       ]) {
-        assert.notEqual(parse(source).status, 0, source);
+        valid(source);
+      }
+      for (const source of ["print $x[a{(b}}]\n", `print \${x[{]}\n`]) {
+        assert.ok(parse(source).hasError, source);
       }
     });
 

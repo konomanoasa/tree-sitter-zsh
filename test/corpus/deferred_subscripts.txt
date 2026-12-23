@@ -565,7 +565,7 @@ A flag letter before the closing parenthesis keeps an arithmetic candidate
                         (number_digits)))))))))))))
 
 ==================
-Escaped parentheses stay inside subscript flags
+An unknown flag leaves an escaped parenthesis in the subscript source
 ==================
 print $x[(a\)c)]
 ---
@@ -584,13 +584,11 @@ print $x[(a\)c)]
                 (parameter_suffix_source
                   (array_subscript
                     source: (subscript_source
-                      (subscript_flags
-                        (subscript_flag
-                          (subscript_flag_name))
-                        (subscript_flag
-                          (subscript_flag_name))
-                        (subscript_flag
-                          (subscript_flag_name))))))))))))))
+                      (parenthesized_arithmetic_candidate_source
+                        (arithmetic_candidate_source_expression
+                          (arithmetic_candidate_variable)
+                          (escaped_character)
+                          (arithmetic_candidate_variable))))))))))))))
 
 ==================
 A group or numeric range directly after unbraced flags begins the pattern candidate

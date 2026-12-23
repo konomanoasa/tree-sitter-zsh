@@ -385,6 +385,167 @@ print ((($x:s)a)b) {{{$x:s}a}b}
                           (modifier_separator))))))))))))))
 
 ==================
+Parentheses in a regex operand carry across the operands of an unbraced substitution modifier
+==================
+[[ x =~ ($v:s/a b/c d/) ]]
+[[ x =~ $v:s/(/c/ d) ]]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_binary_expression
+                left: (word
+                  (literal))
+                (conditional_operator)
+                right: (regex_operand
+                  expression: (extended_reg_exp
+                    (ere_branch
+                      (ere_expression
+                        body: (regex_source_expression
+                          (parameter_expansion
+                            parameter: (variable_name)
+                            (parameter_suffix_source
+                              (parameter_modifier
+                                (modifier_prefix)
+                                name: (modifier_name)
+                                (modifier_separator)
+                                pattern: (parameter_modifier_source
+                                  (parameter_modifier_text))
+                                (modifier_separator)
+                                replacement: (parameter_modifier_source
+                                  (parameter_modifier_text))
+                                (modifier_separator)))))))))))))))
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_binary_expression
+                left: (word
+                  (literal))
+                (conditional_operator)
+                right: (regex_operand
+                  expression: (extended_reg_exp
+                    (ere_branch
+                      (regex_source_expression
+                        (parameter_expansion
+                          parameter: (variable_name)
+                          (parameter_suffix_source
+                            (parameter_modifier
+                              (modifier_prefix)
+                              name: (modifier_name)
+                              (modifier_separator)
+                              pattern: (parameter_modifier_source
+                                (parameter_modifier_group))
+                              (modifier_separator)
+                              replacement: (parameter_modifier_source
+                                (parameter_modifier_text))
+                              (modifier_separator)))))
+                      (ere_expression
+                        operand: (one_char_or_coll_elem_ere
+                          (ordinary_character)))
+                      (ere_expression
+                        operand: (one_char_or_coll_elem_ere
+                          (ordinary_character)))
+                      (ere_expression
+                        operand: (one_char_or_coll_elem_ere
+                          (ordinary_character))))))))))))))
+
+==================
+A later modifier operand closes a parenthesis that no regex group owns
+==================
+[[ x =~ ($v:s/a(/b/$w:s/c)/d/) ]]
+[[ x =~ [(]$w:s/c/d)e ]]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_binary_expression
+                left: (word
+                  (literal))
+                (conditional_operator)
+                right: (regex_operand
+                  expression: (extended_reg_exp
+                    (ere_branch
+                      (ere_expression
+                        body: (regex_source_expression
+                          (parameter_expansion
+                            parameter: (variable_name)
+                            (parameter_suffix_source
+                              (parameter_modifier
+                                (modifier_prefix)
+                                name: (modifier_name)
+                                (modifier_separator)
+                                pattern: (parameter_modifier_source
+                                  (parameter_modifier_text)
+                                  (parameter_modifier_group))
+                                (modifier_separator)
+                                replacement: (parameter_modifier_source
+                                  (parameter_modifier_text))
+                                (modifier_separator))))
+                          (parameter_expansion
+                            parameter: (variable_name)
+                            (parameter_suffix_source
+                              (parameter_modifier
+                                (modifier_prefix)
+                                name: (modifier_name)
+                                (modifier_separator)
+                                pattern: (parameter_modifier_source
+                                  (parameter_modifier_text)
+                                  (parameter_modifier_text))
+                                (modifier_separator)
+                                replacement: (parameter_modifier_source
+                                  (parameter_modifier_text))
+                                (modifier_separator)))))))))))))))
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_binary_expression
+                left: (word
+                  (literal))
+                (conditional_operator)
+                right: (regex_operand
+                  expression: (extended_reg_exp
+                    (ere_branch
+                      (ere_expression
+                        operand: (one_char_or_coll_elem_ere
+                          (bracket_expression
+                            (matching_list
+                              (bracket_list
+                                (follow_list
+                                  (expression_term
+                                    (single_expression
+                                      (end_range
+                                        (collating_element_single))))))))))
+                      (regex_source_expression
+                        (parameter_expansion
+                          parameter: (variable_name)
+                          (parameter_suffix_source
+                            (parameter_modifier
+                              (modifier_prefix)
+                              name: (modifier_name)
+                              (modifier_separator)
+                              pattern: (parameter_modifier_source
+                                (parameter_modifier_text))
+                              (modifier_separator)
+                              replacement: (parameter_modifier_source
+                                (parameter_modifier_text)
+                                (parameter_modifier_text)
+                                (parameter_modifier_text)))))))))))))))))
+
+==================
 A modifier separator ends its argument inside parentheses
 ==================
 print $x:s#a(#)y#
@@ -556,6 +717,8 @@ print $x:& print $x:g&& print "$x:&" ${y:-$x:g&}
                     (parameter_suffix_source
                       (parameter_modifier
                         (modifier_prefix)
+                        (modifier_control
+                          name: (modifier_name))
                         name: (modifier_name)))))))))))))
 
 ==================
@@ -769,6 +932,124 @@ print $x:s/a((/))y/
                       (parameter_modifier_text)
                       (parameter_modifier_text))
                     (modifier_separator)))))))))))
+
+==================
+Empty substitutions stay inside the operands of an unbraced substitution modifier
+==================
+print $v:s/$()/<()/
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (parameter_modifier
+                    (modifier_prefix)
+                    name: (modifier_name)
+                    (modifier_separator)
+                    pattern: (parameter_modifier_source
+                      (command_substitution))
+                    (modifier_separator)
+                    replacement: (parameter_modifier_source
+                      (process_substitution))
+                    (modifier_separator)))))))))))
+
+==================
+A pattern bracket candidate cannot cross a substitution separator inside a nested source
+==================
+print $x:s/a${y[1/2]}d/ $x:s/a["b/c"]d/ $x:s/a[$(b/c)]d/ ${x:s/a[${b/c}]d/}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (parameter_modifier
+                    (modifier_prefix)
+                    name: (modifier_name)
+                    (modifier_separator)
+                    pattern: (parameter_modifier_source
+                      (parameter_modifier_text)
+                      (braced_word_source
+                        (literal)))
+                    (modifier_separator)
+                    replacement: (parameter_modifier_source
+                      (braced_word_source
+                        (literal))
+                      (parameter_modifier_text))
+                    (modifier_separator)))))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (parameter_modifier
+                    (modifier_prefix)
+                    name: (modifier_name)
+                    (modifier_separator)
+                    pattern: (parameter_modifier_source
+                      (parameter_modifier_text)
+                      (double_quoted
+                        (double_quote_text)))
+                    (modifier_separator)
+                    replacement: (parameter_modifier_source
+                      (double_quoted
+                        (double_quote_text))
+                      (parameter_modifier_text))
+                    (modifier_separator)))))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (parameter_modifier
+                    (modifier_prefix)
+                    name: (modifier_name)
+                    (modifier_separator)
+                    pattern: (parameter_modifier_source
+                      (parameter_modifier_text)
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (simple_command
+                                  name: (word
+                                    (literal)))))))))
+                    replacement: (parameter_modifier_source
+                      (parameter_modifier_text))
+                    (modifier_separator)))))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_modifier
+                  (modifier_prefix)
+                  name: (modifier_name)
+                  (modifier_separator)
+                  pattern: (parameter_word
+                    (literal)
+                    (braced_word_source
+                      (literal)))
+                  (modifier_separator)
+                  replacement: (parameter_word
+                    (braced_word_source
+                      (literal))
+                    (literal))
+                  (modifier_separator))))))))))
 
 ==================
 Parentheses used as modifier delimiters preserve the following word boundary

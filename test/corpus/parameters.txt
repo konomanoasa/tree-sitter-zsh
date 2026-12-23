@@ -1250,6 +1250,1141 @@ print $x[$( print $x[(()1]
                                           (literal))))))))))))))))))))))
 
 ==================
+A redirection target inside a nested command substitution is not a command position for the outer subscript
+==================
+print $x[$(> {)]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (simple_command
+                                  (io_file
+                                    (redirect_operator)
+                                    filename: (word
+                                      (literal))))))))))))))))))))
+
+==================
+A numeric range starting a nested command is a word rather than a redirection for the outer subscript
+==================
+print $x[$(<1-2> a {)]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (simple_command
+                                  name: (word
+                                    (pattern_numeric_range_source
+                                      start: (pattern_number)
+                                      operator: (pattern_range_operator)
+                                      end: (pattern_number)))
+                                  argument: (word
+                                    (literal))
+                                  argument: (word
+                                    (literal)))))))))))))))))))
+
+==================
+An esac argument inside a nested case body does not end the case for the outer subscript
+==================
+print $x[$(case x in a) print esac;; b) : ;; esac)]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (complex_command
+                                  (case_clause
+                                    (case_keyword)
+                                    word: (word
+                                      (literal))
+                                    (in_keyword)
+                                    (case_item
+                                      (pattern_list
+                                        (pattern_alternatives
+                                          alternative: (pattern_alternative
+                                            (literal))))
+                                      body: (list
+                                        (sublist
+                                          (pipeline
+                                            (command
+                                              (simple_command
+                                                name: (word
+                                                  (literal))
+                                                argument: (word
+                                                  (literal)))))))
+                                      (case_break))
+                                    (case_item
+                                      (pattern_list
+                                        (pattern_alternatives
+                                          alternative: (pattern_alternative
+                                            (literal))))
+                                      body: (list
+                                        (sublist
+                                          (pipeline
+                                            (command
+                                              (simple_command
+                                                name: (word
+                                                  (literal)))))))
+                                      (case_break))
+                                    (esac_keyword)))))))))))))))))))
+
+==================
+A parenthesized word after in inside a nested loop header is a word rather than a word list for the outer subscript
+==================
+print $x[$(for y in (a; do :; done)]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (complex_command
+                                  (for_clause
+                                    (for_keyword)
+                                    name: (name)
+                                    words: (loop_words
+                                      (in_keyword)
+                                      word: (word
+                                        (pattern_group_source
+                                          (pattern_alternatives
+                                            alternative: (pattern_alternative
+                                              (literal))))))
+                                    separator: (term)
+                                    body: (do_group
+                                      (do_keyword)
+                                      body: (list
+                                        (sublist
+                                          (pipeline
+                                            (command
+                                              (simple_command
+                                                name: (word
+                                                  (literal)))))))
+                                      (done_keyword))))))))))))))))))))
+
+==================
+An unclosed pattern group in a nested condition ends at the operator for the outer subscript
+==================
+print $x[$([[ a( < y ]])]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (complex_command
+                                  (conditional_command
+                                    condition: (conditional_binary_expression
+                                      left: (word
+                                        (literal)
+                                        (pattern_group_source
+                                          (pattern_alternatives
+                                            alternative: (pattern_alternative
+                                              (literal)))))
+                                      (conditional_operator)
+                                      right: (word
+                                        (literal)))))))))))))))))))))
+
+==================
+A condition group that closes next to the closing brackets inside a nested condition keeps the outer subscript
+==================
+print $x[$([[ ( a )]])]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (complex_command
+                                  (conditional_command
+                                    condition: (conditional_group
+                                      condition: (word
+                                        (literal)))))))))))))))))))))
+
+==================
+A quote in a nested arithmetic for header opens no string for the outer subscript
+==================
+print $x[$(for (( a'b ; ; )) do :; done)]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (complex_command
+                                  (arithmetic_for_clause
+                                    (for_keyword)
+                                    header: (arithmetic_for_header
+                                      initializer: (arithmetic_source
+                                        (arithmetic_variable)
+                                        (arithmetic_source_fragment)
+                                        (arithmetic_variable)))
+                                    body: (do_group
+                                      (do_keyword)
+                                      body: (list
+                                        (sublist
+                                          (pipeline
+                                            (command
+                                              (simple_command
+                                                name: (word
+                                                  (literal)))))))
+                                      (done_keyword))))))))))))))))))))
+
+==================
+A case terminator after a nested function header without a body ends the item for the outer subscript
+==================
+print $x[$(case y in a) function f;; esac)]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (complex_command
+                                  (case_clause
+                                    (case_keyword)
+                                    word: (word
+                                      (literal))
+                                    (in_keyword)
+                                    (case_item
+                                      (pattern_list
+                                        (pattern_alternatives
+                                          alternative: (pattern_alternative
+                                            (literal))))
+                                      body: (list
+                                        (sublist
+                                          (pipeline
+                                            (command
+                                              (complex_command
+                                                (function_definition
+                                                  (function_keyword)
+                                                  name: (word
+                                                    (literal))))))))
+                                      (case_break))
+                                    (esac_keyword)))))))))))))))))))
+
+==================
+An esac after nested short loop bodies ends the case for the outer subscript
+==================
+print $x[$(case y in a) repeat 1 repeat 1 [[ z ]] esac)]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (complex_command
+                                  (case_clause
+                                    (case_keyword)
+                                    word: (word
+                                      (literal))
+                                    (in_keyword)
+                                    (case_item
+                                      (pattern_list
+                                        (pattern_alternatives
+                                          alternative: (pattern_alternative
+                                            (literal))))
+                                      body: (list
+                                        (sublist
+                                          (pipeline
+                                            (command
+                                              (complex_command
+                                                (repeat_clause
+                                                  (repeat_keyword)
+                                                  count: (word
+                                                    (literal))
+                                                  body: (sublist
+                                                    (pipeline
+                                                      (command
+                                                        (complex_command
+                                                          (repeat_clause
+                                                            (repeat_keyword)
+                                                            count: (word
+                                                              (literal))
+                                                            body: (sublist
+                                                              (pipeline
+                                                                (command
+                                                                  (complex_command
+                                                                    (conditional_command
+                                                                      condition: (word
+                                                                        (literal)))))))))))))))))))
+                                    (esac_keyword)))))))))))))))))))
+
+==================
+An esac after nested loop names ends the case for the outer subscript
+==================
+print $x[$(case y in a) for z esac)]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (complex_command
+                                  (case_clause
+                                    (case_keyword)
+                                    word: (word
+                                      (literal))
+                                    (in_keyword)
+                                    (case_item
+                                      (pattern_list
+                                        (pattern_alternatives
+                                          alternative: (pattern_alternative
+                                            (literal))))
+                                      body: (list
+                                        (sublist
+                                          (pipeline
+                                            (command
+                                              (complex_command
+                                                (for_clause
+                                                  (for_keyword)
+                                                  name: (name))))))))
+                                    (esac_keyword)))))))))))))))))))
+
+==================
+A number sign inside a nested parenthesized case pattern starts no comment for the outer subscript
+==================
+print $x[$(case y in (a # b) :;; esac)]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (complex_command
+                                  (case_clause
+                                    (case_keyword)
+                                    word: (word
+                                      (literal))
+                                    (in_keyword)
+                                    (case_item
+                                      (pattern_list
+                                        (pattern_alternatives
+                                          alternative: (pattern_alternative
+                                            (literal))))
+                                      body: (list
+                                        (sublist
+                                          (pipeline
+                                            (command
+                                              (simple_command
+                                                name: (word
+                                                  (literal)))))))
+                                      (case_break))
+                                    (esac_keyword)))))))))))))))))))
+
+==================
+Comments inside nested word lists hide closing parentheses from the outer subscript
+==================
+print $x[$(y=(a # )
+b))]
+print $x[$(for y (a # )
+b) :)]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (simple_command
+                                  (assignment_word
+                                    name: (variable_name)
+                                    (assignment_operator)
+                                    value: (array_assignment
+                                      (word
+                                        (literal))
+                                      (comment
+                                        (comment_text))
+                                      (word
+                                        (literal)))))))))))))))))))
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (complex_command
+                                  (for_clause
+                                    (for_keyword)
+                                    name: (name)
+                                    words: (loop_words
+                                      word: (word
+                                        (literal))
+                                      (comment
+                                        (comment_text))
+                                      word: (word
+                                        (literal)))
+                                    body: (sublist
+                                      (pipeline
+                                        (command
+                                          (simple_command
+                                            name: (word
+                                              (literal))))))))))))))))))))))))
+
+==================
+A number sign inside a group in nested loop words starts no comment for the outer subscript
+==================
+print $x[$(for y (*(#q.)) :)]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (complex_command
+                                  (for_clause
+                                    (for_keyword)
+                                    name: (name)
+                                    words: (loop_words
+                                      word: (word
+                                        (pattern_star_source)
+                                        (glob_qualifier
+                                          (glob_qualifier_list
+                                            (glob_text)))))
+                                    body: (sublist
+                                      (pipeline
+                                        (command
+                                          (simple_command
+                                            name: (word
+                                              (literal))))))))))))))))))))))))
+
+==================
+A case pattern in a process substitution inside a nested array value does not close the value for the outer subscript
+==================
+print $x[$(y=(<(case a in a) :;; esac)))]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (simple_command
+                                  (assignment_word
+                                    name: (variable_name)
+                                    (assignment_operator)
+                                    value: (array_assignment
+                                      (word
+                                        (process_substitution
+                                          body: (list
+                                            (sublist
+                                              (pipeline
+                                                (command
+                                                  (complex_command
+                                                    (case_clause
+                                                      (case_keyword)
+                                                      word: (word
+                                                        (literal))
+                                                      (in_keyword)
+                                                      (case_item
+                                                        (pattern_list
+                                                          (pattern_alternatives
+                                                            alternative: (pattern_alternative
+                                                              (literal))))
+                                                        body: (list
+                                                          (sublist
+                                                            (pipeline
+                                                              (command
+                                                                (simple_command
+                                                                  name: (word
+                                                                    (literal)))))))
+                                                        (case_break))
+                                                      (esac_keyword))))))))))))))))))))))))))))
+
+==================
+A case pattern in a process substitution that starts a nested assignment value does not close the outer subscript
+==================
+print $x[$(y==(case a in a) :;; esac))]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (simple_command
+                                  (assignment_word
+                                    name: (variable_name)
+                                    (assignment_operator)
+                                    value: (assignment_value
+                                      (process_substitution
+                                        body: (list
+                                          (sublist
+                                            (pipeline
+                                              (command
+                                                (complex_command
+                                                  (case_clause
+                                                    (case_keyword)
+                                                    word: (word
+                                                      (literal))
+                                                    (in_keyword)
+                                                    (case_item
+                                                      (pattern_list
+                                                        (pattern_alternatives
+                                                          alternative: (pattern_alternative
+                                                            (literal))))
+                                                      body: (list
+                                                        (sublist
+                                                          (pipeline
+                                                            (command
+                                                              (simple_command
+                                                                name: (word
+                                                                  (literal)))))))
+                                                      (case_break))
+                                                    (esac_keyword)))))))))))))))))))))))))))
+
+==================
+A here-document body inside a nested array value hides a closing parenthesis from the outer subscript
+==================
+print $x[$(cat <<E; y=(a
+)
+E
+b))]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (simple_command
+                                  name: (word
+                                    (literal))
+                                  (io_here
+                                    (dless)
+                                    here_end: (word
+                                      (here_end_text)))))))
+                          (sublist
+                            (pipeline
+                              (command
+                                (simple_command
+                                  (assignment_word
+                                    name: (variable_name)
+                                    (assignment_operator)
+                                    value: (array_assignment
+                                      (word
+                                        (literal))
+                                      (here_document_sequence
+                                        line_end: (here_document_line_end)
+                                        document: (here_document
+                                          (here_document_body
+                                            (here_document_text))
+                                          (here_document_end
+                                            (here_document_end_text))))
+                                      (word
+                                        (literal)))))))))))))))))))))
+
+==================
+A nested always word without a brace group takes a brace argument for the outer subscript
+==================
+print $x[$(always {)]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (simple_command
+                                  name: (word
+                                    (literal))
+                                  argument: (word
+                                    (literal)))))))))))))))))))
+
+==================
+Empty parentheses after a nested redirection target start an anonymous function for the outer subscript
+==================
+print $x[$(> f() { :; } {)]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (complex_command
+                                  (function_definition
+                                    (io_file
+                                      (redirect_operator)
+                                      filename: (word
+                                        (literal)))
+                                    body: (brace_group
+                                      body: (list
+                                        (sublist
+                                          (pipeline
+                                            (command
+                                              (simple_command
+                                                name: (word
+                                                  (literal))))))))
+                                    argument: (word
+                                      (literal))))))))))))))))))))
+
+==================
+A brace body after nested function parentheses is not a variable descriptor for the outer subscript
+==================
+print $x[$(() {fd}>o ((; :)]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (complex_command
+                                  (function_definition
+                                    body: (brace_group
+                                      body: (list
+                                        (sublist
+                                          (pipeline
+                                            (command
+                                              (simple_command
+                                                name: (word
+                                                  (literal))))))))
+                                    (io_file
+                                      (redirect_operator)
+                                      filename: (word
+                                        (literal)))
+                                    argument: (word
+                                      (pattern_group_source
+                                        (pattern_alternatives
+                                          alternative: (pattern_alternative
+                                            (pattern_group_source))))))))))
+                          (sublist
+                            (pipeline
+                              (command
+                                (simple_command
+                                  name: (word
+                                    (literal)))))))))))))))))))
+
+==================
+Bodies right after nested loop names keep case patterns from closing the outer subscript
+==================
+print $x[$(for y { case a in a) :;; esac })]
+print $x[$(for y case a in a) :;; esac)]
+print $x[$(select y 2>&1 case a in a) :;; esac)]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (complex_command
+                                  (for_clause
+                                    (for_keyword)
+                                    name: (name)
+                                    body: (sublist
+                                      (pipeline
+                                        (command
+                                          (complex_command
+                                            (brace_group
+                                              body: (list
+                                                (sublist
+                                                  (pipeline
+                                                    (command
+                                                      (complex_command
+                                                        (case_clause
+                                                          (case_keyword)
+                                                          word: (word
+                                                            (literal))
+                                                          (in_keyword)
+                                                          (case_item
+                                                            (pattern_list
+                                                              (pattern_alternatives
+                                                                alternative: (pattern_alternative
+                                                                  (literal))))
+                                                            body: (list
+                                                              (sublist
+                                                                (pipeline
+                                                                  (command
+                                                                    (simple_command
+                                                                      name: (word
+                                                                        (literal)))))))
+                                                            (case_break))
+                                                          (esac_keyword))))))))))))))))))))))))))))
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (complex_command
+                                  (for_clause
+                                    (for_keyword)
+                                    name: (name)
+                                    body: (sublist
+                                      (pipeline
+                                        (command
+                                          (complex_command
+                                            (case_clause
+                                              (case_keyword)
+                                              word: (word
+                                                (literal))
+                                              (in_keyword)
+                                              (case_item
+                                                (pattern_list
+                                                  (pattern_alternatives
+                                                    alternative: (pattern_alternative
+                                                      (literal))))
+                                                body: (list
+                                                  (sublist
+                                                    (pipeline
+                                                      (command
+                                                        (simple_command
+                                                          name: (word
+                                                            (literal)))))))
+                                                (case_break))
+                                              (esac_keyword))))))))))))))))))))))
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (complex_command
+                                  (select_clause
+                                    (select_keyword)
+                                    name: (name)
+                                    body: (sublist
+                                      (pipeline
+                                        (command
+                                          (complex_command
+                                            (case_clause
+                                              (io_file
+                                                (io_number)
+                                                (redirect_operator)
+                                                filename: (word
+                                                  (literal)))
+                                              (case_keyword)
+                                              word: (word
+                                                (literal))
+                                              (in_keyword)
+                                              (case_item
+                                                (pattern_list
+                                                  (pattern_alternatives
+                                                    alternative: (pattern_alternative
+                                                      (literal))))
+                                                body: (list
+                                                  (sublist
+                                                    (pipeline
+                                                      (command
+                                                        (simple_command
+                                                          name: (word
+                                                            (literal)))))))
+                                                (case_break))
+                                              (esac_keyword))))))))))))))))))))))))
+
+==================
+An arithmetic command right after a nested loop name is the loop body for the outer subscript
+==================
+print $x[$(for y ((i=0;i<1;i++))
+:)]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (command_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (complex_command
+                                  (for_clause
+                                    (for_keyword)
+                                    name: (name)
+                                    body: (sublist
+                                      (pipeline
+                                        (command
+                                          (complex_command
+                                            (arithmetic_command
+                                              (arithmetic_source
+                                                (arithmetic_variable)
+                                                (arithmetic_operator)
+                                                (arithmetic_number
+                                                  (number_digits))
+                                                (arithmetic_source_fragment)
+                                                (arithmetic_variable)
+                                                (arithmetic_operator)
+                                                (arithmetic_number
+                                                  (number_digits))
+                                                (arithmetic_source_fragment)
+                                                (arithmetic_variable)
+                                                (arithmetic_operator))))))))))))
+                          (sublist
+                            (pipeline
+                              (command
+                                (simple_command
+                                  name: (word
+                                    (literal)))))))))))))))))))
+
+==================
+Nested subscript brackets cannot cross the end of a pattern group
+:error
+==================
+print a($x[[a;b]])
+---
+
+
+
+==================
+Nested subscript brackets cannot cross a parameter replacement separator
+:error
+==================
+print ${y/$x[[a/b]]/c}
+---
+
+
+
+==================
+A subscript cannot cross a colon in a substring length
+:error
+==================
+print ${y:1:$x[a:b]}
+---
+
+
+
+==================
 Reference quotes cannot follow a parameter subscript
 :error
 ==================
@@ -1349,22 +2484,50 @@ Arithmetic context cannot supply a missing braced parameter subscript closer
 
 
 ==================
-A quoted braced parameter rejects an unmatched unescaped subscript brace
-:error
+A quoted parameter keeps an unmatched opening brace inside the subscript
 ==================
 print -r -- "${x[{]}"
 ---
 
-
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (literal))
+            argument: (word
+              (literal))
+            argument: (word
+              (double_quoted
+                (parameter_expansion
+                  parameter: (variable_name)
+                  subscript: (array_subscript
+                    source: (subscript_source
+                      (subscript_group))))))))))))
 
 ==================
-An arithmetic braced parameter rejects an unmatched unescaped subscript brace
-:error
+An arithmetic parameter keeps an unmatched opening brace inside the subscript
 ==================
 (( ${x[{]} ))
 ---
 
-
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (arithmetic_command
+              (arithmetic_source
+                (parameter_expansion
+                  parameter: (variable_name)
+                  subscript: (array_subscript
+                    source: (subscript_source
+                      (subscript_group))))))))))))
 
 ==================
 An enclosing parameter cannot close an unfinished nested subscript
@@ -1432,6 +2595,34 @@ print $~+x $+1 $^x
                 parameter: (parameter_source
                   (parameter_prefix_operator)
                   (variable_name))))))))))
+
+==================
+A bracket after a prefixed positional parameter is word source
+==================
+print $~1[a] $=2[
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (parameter_source
+                  (parameter_prefix_operator)
+                  (positional_parameter)))
+              (pattern_bracket_source
+                (pattern_bracket_text)))
+            argument: (word
+              (parameter_expansion
+                parameter: (parameter_source
+                  (parameter_prefix_operator)
+                  (positional_parameter)))
+              (literal))))))))
 
 ==================
 Special parameter references take priority over parameter operations

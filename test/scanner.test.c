@@ -1036,6 +1036,8 @@ static void boundary_lookahead_restores_input_after_success_and_failure(void) {
     {"((1)\\\n)", ARITHMETIC_PREFIX, true},
     {"((1]))", ARITHMETIC_PREFIX, false},
     {"(([1))", ARITHMETIC_PREFIX, false},
+    {"((x[a\\]))", ARITHMETIC_PREFIX, true},
+    {"((x[a\\]]))", ARITHMETIC_PREFIX, false},
     {"((\"(\"))", ARITHMETIC_PREFIX, false},
     {"((##\"))", ARITHMETIC_PREFIX, true},
     {"((${x:-{}))", ARITHMETIC_PREFIX, true},
@@ -1124,7 +1126,7 @@ static void boundary_lookahead_restores_input_after_success_and_failure(void) {
     bool found = cases[i].kind == ARITHMETIC_PREFIX
       ? arithmetic_start(&logical, NULL)
       : cases[i].kind == PATTERN_BRACKET
-      ? pattern_bracket_start(&logical, NULL, false)
+      ? pattern_bracket_start(&logical, NULL, false, NULL)
       : cases[i].kind == DIRECTORY_PARAMETER
       ? subscript_boundary(
           &logical,
@@ -1327,6 +1329,15 @@ static void source_parts_survive_restoration(void) {
     parts,
     sizeof(parts) / sizeof(*parts)
   );
+  const int32_t condition[] = {'}', ' '};
+  const struct SourceStep brace[] = {{CONDITION_BRACE, 0}, {PIECE, 1}};
+  check_source_steps(CONDITION_BEGIN, condition, 2, brace, 2);
+  const int32_t arithmetic[] = {'^', '^', '=', '1'};
+  const struct SourceStep binary[] = {
+    {ARITHMETIC_XOR_ASSIGNMENT_OPERATOR, 0},
+    {PIECE, 3}
+  };
+  check_source_steps(ARITHMETIC_BEGIN, arithmetic, 4, binary, 2);
   const int32_t bracket[] = {'[', ':', 'a'};
   const struct SourceStep delimiters[] =
     {{PATTERN_CLASS_OPEN, 0}, {PATTERN_CLASS_FIRST, 1}, {PIECE, 1}};

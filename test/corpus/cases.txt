@@ -830,6 +830,46 @@ case a in (a|b)) print yes;; esac
               (esac_keyword))))))))
 
 ==================
+Function parentheses after a parenthesized case pattern start the item body
+:cst
+==================
+case x in (a)() :;; esac
+---
+
+0:0  - 0:24   program
+0:0  - 0:24     list
+0:0  - 0:24       sublist
+0:0  - 0:24         pipeline
+0:0  - 0:24           command
+0:0  - 0:24             complex_command
+0:0  - 0:24               case_clause
+0:0  - 0:4                  case_keyword `case`
+0:5  - 0:6                  word: word
+0:5  - 0:6                    literal `x`
+0:7  - 0:9                  in_keyword `in`
+0:10 - 0:19                 case_item
+0:10 - 0:13                   pattern_list
+0:10 - 0:11                     "("
+0:11 - 0:12                     pattern_alternatives
+0:11 - 0:12                       alternative: pattern_alternative
+0:11 - 0:12                         literal `a`
+0:12 - 0:13                     ")"
+0:13 - 0:17                   body: list
+0:13 - 0:17                     sublist
+0:13 - 0:17                       pipeline
+0:13 - 0:17                         command
+0:13 - 0:17                           complex_command
+0:13 - 0:17                             function_definition
+0:13 - 0:14                               "("
+0:14 - 0:15                               ")"
+0:16 - 0:17                               body: command
+0:16 - 0:17                                 simple_command
+0:16 - 0:17                                   name: word
+0:16 - 0:17                                     literal `:`
+0:17 - 0:19                   case_break `;;`
+0:20 - 0:24                 esac_keyword `esac`
+
+==================
 An empty in case owns its mixed closing brace
 :cst
 ==================
@@ -952,6 +992,15 @@ Adjacent item parentheses cannot supply a case pattern
 :error
 ==================
 case x in () :;; esac
+---
+
+
+
+==================
+Function parentheses after a parenthesized case pattern cannot continue the pattern
+:error
+==================
+case x in (a)()) :;; esac
 ---
 
 

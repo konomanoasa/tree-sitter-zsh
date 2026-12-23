@@ -323,22 +323,58 @@ x
 
 
 ==================
-Append redirections require a complete process substitution filename
-:error
+Append redirections retain a suffix in the process substitution filename
 ==================
 : >> <(:)x
 ---
 
-
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_file
+              (redirect_operator)
+              filename: (word
+                (process_substitution
+                  body: (list
+                    (sublist
+                      (pipeline
+                        (command
+                          (simple_command
+                            name: (word
+                              (literal))))))))
+                (literal)))))))))
 
 ==================
-Temporary file substitutions require a complete redirection filename
-:error
+A temporary file substitution can start a longer filename
 ==================
 : > =(:)x
 ---
 
-
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_file
+              (redirect_operator)
+              filename: (word
+                (process_substitution
+                  body: (list
+                    (sublist
+                      (pipeline
+                        (command
+                          (simple_command
+                            name: (word
+                              (literal))))))))
+                (literal)))))))))
 
 ==================
 A redirect inside a function definition rejects a process substitution suffix

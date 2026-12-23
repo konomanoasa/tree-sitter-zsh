@@ -279,6 +279,187 @@ POSIX bracket classes retain their distinct payloads
                                           element: (collating_element_multi))))))))))))))))))))))
 
 ==================
+A class name ends at its first closing colon and keeps earlier brackets, braces, and colons as source
+==================
+[[ x =~ [[:a:[b{:]]z ]]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_binary_expression
+                left: (word
+                  (literal))
+                (conditional_operator)
+                right: (regex_operand
+                  expression: (extended_reg_exp
+                    (ere_branch
+                      (ere_expression
+                        operand: (one_char_or_coll_elem_ere
+                          (bracket_expression
+                            (matching_list
+                              (bracket_list
+                                (follow_list
+                                  (expression_term
+                                    (single_expression
+                                      (character_class
+                                        name: (regex_source_expression
+                                          (class_name)
+                                          (regex_source_fragment)
+                                          (regex_source_fragment)
+                                          (class_name)
+                                          (regex_source_fragment)))))))))))
+                      (ere_expression
+                        operand: (one_char_or_coll_elem_ere
+                          (ordinary_character))))))))))))))
+
+==================
+A hyphen or closing bracket after a shell part is a collating element and alone a meta character
+==================
+[[ x =~ [[.$v].][.-.]] ]]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_binary_expression
+                left: (word
+                  (literal))
+                (conditional_operator)
+                right: (regex_operand
+                  expression: (extended_reg_exp
+                    (ere_branch
+                      (ere_expression
+                        operand: (one_char_or_coll_elem_ere
+                          (bracket_expression
+                            (matching_list
+                              (bracket_list
+                                (follow_list
+                                  (expression_term
+                                    (single_expression
+                                      (end_range
+                                        (collating_symbol
+                                          element: (regex_source_expression
+                                            (parameter_expansion
+                                              parameter: (variable_name))
+                                            (collating_element_single))))))
+                                  (expression_term
+                                    (single_expression
+                                      (end_range
+                                        (collating_symbol
+                                          element: (meta_character))))))))))))))))))))))
+
+==================
+A bracket member closes the parenthesis of a regex group that the expression leaves open
+==================
+[[ x =~ ([)](b) ]]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_binary_expression
+                left: (word
+                  (literal))
+                (conditional_operator)
+                right: (regex_operand
+                  expression: (regex_source_expression
+                    expression: (extended_reg_exp
+                      (ere_branch
+                        (ere_expression
+                          operand: (one_char_or_coll_elem_ere
+                            (bracket_expression
+                              (matching_list
+                                (bracket_list
+                                  (follow_list
+                                    (expression_term
+                                      (single_expression
+                                        (end_range
+                                          (collating_element_single))))))))))
+                        (ere_expression
+                          body: (extended_reg_exp
+                            (ere_branch
+                              (ere_expression
+                                operand: (one_char_or_coll_elem_ere
+                                  (ordinary_character))))))))))))))))))
+
+==================
+A conjunction ends a regex operand whose open parenthesis belongs to a bracket or a modifier operand
+==================
+[[ x =~ [(]&&y ]]
+[[ x =~ $v:s/(/c/&&y ]]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_and_expression
+                left: (conditional_binary_expression
+                  left: (word
+                    (literal))
+                  (conditional_operator)
+                  right: (regex_operand
+                    expression: (extended_reg_exp
+                      (ere_branch
+                        (ere_expression
+                          operand: (one_char_or_coll_elem_ere
+                            (bracket_expression
+                              (matching_list
+                                (bracket_list
+                                  (follow_list
+                                    (expression_term
+                                      (single_expression
+                                        (end_range
+                                          (collating_element_single))))))))))))))
+                (conditional_operator)
+                right: (word
+                  (literal))))))))
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_and_expression
+                left: (conditional_binary_expression
+                  left: (word
+                    (literal))
+                  (conditional_operator)
+                  right: (regex_operand
+                    expression: (regex_source_expression
+                      (parameter_expansion
+                        parameter: (variable_name)
+                        (parameter_suffix_source
+                          (parameter_modifier
+                            (modifier_prefix)
+                            name: (modifier_name)
+                            (modifier_separator)
+                            pattern: (parameter_modifier_source
+                              (parameter_modifier_group))
+                            (modifier_separator)
+                            replacement: (parameter_modifier_source
+                              (parameter_modifier_text))
+                            (modifier_separator)))))))
+                (conditional_operator)
+                right: (word
+                  (literal))))))))))
+
+==================
 A leading closing bracket can begin a negated character range
 ==================
 [[ x =~ [^]-a] ]]

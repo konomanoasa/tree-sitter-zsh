@@ -303,72 +303,22 @@ print $(x ${y:-(})
                                 (pattern_group_source)))))))))))))))))
 
 ==================
-The documented global modifier follows substitution despite native rejection
+A closed substitution rejects a global suffix
+:error
 ==================
 print ${x:s/a/A/:G}
 ---
 
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word
-              (literal))
-            argument: (word
-              (parameter_expansion
-                parameter: (variable_name)
-                (parameter_modifier
-                  (modifier_prefix)
-                  name: (modifier_name)
-                  (modifier_separator)
-                  pattern: (parameter_word
-                    (literal))
-                  (modifier_separator)
-                  replacement: (parameter_word
-                    (literal))
-                  (modifier_separator))
-                (parameter_modifier
-                  (modifier_prefix)
-                  name: (modifier_name))))))))))
+
 
 ==================
-A global suffix follows a closed gs substitution among other modifiers
+A controlled substitution rejects a global suffix between modifiers
+:error
 ==================
 print ${x:h:gs,a,A,:G:u}
 ---
 
-(program
-  (list
-    (sublist
-      (pipeline
-        (command
-          (simple_command
-            name: (word
-              (literal))
-            argument: (word
-              (parameter_expansion
-                parameter: (variable_name)
-                (parameter_modifier
-                  (modifier_prefix)
-                  name: (modifier_name))
-                (parameter_modifier
-                  (modifier_prefix)
-                  name: (modifier_name)
-                  (modifier_separator)
-                  pattern: (parameter_word
-                    (literal))
-                  (modifier_separator)
-                  replacement: (parameter_word
-                    (literal))
-                  (modifier_separator))
-                (parameter_modifier
-                  (modifier_prefix)
-                  name: (modifier_name))
-                (parameter_modifier
-                  (modifier_prefix)
-                  name: (modifier_name))))))))))
+
 
 ==================
 A colon G before the substitution closing delimiter remains replacement source
@@ -398,7 +348,7 @@ print ${x:s/a/A:G}
                     (literal)))))))))))
 
 ==================
-A global modifier requires a preceding substitution
+A bare global suffix is not a parameter modifier
 :error
 ==================
 print ${x:G}

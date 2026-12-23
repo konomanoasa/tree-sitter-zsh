@@ -1872,7 +1872,7 @@ foreach x (a) { :; } >out && :
               (literal))))))))
 
 ==================
-The documented foreach list may begin with a brace group
+A foreach list terminated by end retains an initial brace group
 ==================
 foreach x (a) { :; }; end
 ---
@@ -1905,7 +1905,7 @@ foreach x (a) { :; }; end
               (end_keyword))))))))
 
 ==================
-The documented foreach list may begin with an always clause
+A foreach list terminated by end retains an initial always clause
 ==================
 foreach x (a) { :; } always { :; }; end
 ---

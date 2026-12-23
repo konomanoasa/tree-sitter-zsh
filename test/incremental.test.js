@@ -14,6 +14,13 @@ for (const language of grammars) {
         ["print $'\\x", "41", "", "\\n' next\n"],
         ["print $'\\x", "", "41", "\\n' next\n"],
         ["[[ ", "a ", "", "2<f ]]\nprint AFTER\n"],
+        ["[[ ", "!", "-n", " } ]]\nprint AFTER\n"],
+        [": >", "", ">", " >(:)x\nprint AFTER\n"],
+        [": > ", ">", "=", "(:)x\nprint AFTER\n"],
+        ["(( x[a", "", "\\", "] ))\nprint AFTER\n"],
+        ["print $(( x[a", "", "\\", "] ))\nprint AFTER\n"],
+        ["for (( x[(a\\)b", ")", "", "]; 0; )) do :; done\nprint AFTER\n"],
+        ["print $(for (( ; x[(a\\)b", ")", "", "]; )) do break; done)\n"],
         ["[[ 2", "\\\n", "", "<f ]]"],
         ["[[ -n 2", "<", "<<", "1-3> ]]"],
         ["[[ x =~ 2<", "", "\\\n", "(:) ]]\nprint AFTER\n"],
@@ -42,6 +49,8 @@ for (const language of grammars) {
         ["print *(e:$x:", "p", "h:p", ") NEXT\n"],
         ["print *(e/$x:s/a/b/", "", "/", ") NEXT\n"],
         ["print $x:F:1", "", "+", ":h NEXT\nprint AFTER\n"],
+        ["print ${x:F", "", "g2g", "h} NEXT\nprint AFTER\n"],
+        ['print "$x:', "g", "gF", 'h" NEXT\nprint AFTER\n'],
         ["print $x:", "F", "W", ":1+:h NEXT\n"],
         ["print $x:F:1+", "", ":", "\nprint AFTER\n"],
         ["print (", "", "(", "$x:F)2)h NEXT\n"],
@@ -1693,8 +1702,16 @@ for (const language of grammars) {
             const remove = { byte, deleteBytes: 1, insert: "" };
             const restore = { byte, deleteBytes: 0, insert: "}" };
             const incomplete = changed.slice(0, byte) + changed.slice(byte + 1);
-            assert.notEqual(parse(incomplete).status, 0, incomplete);
-            assert.notEqual(parse(changed, [remove]).status, 0, incomplete);
+            if (prefix === "print ${x[") {
+              assert.ok(parse(incomplete).hasError, incomplete);
+              assert.ok(parse(changed, [remove]).hasError, incomplete);
+            } else {
+              assert.equal(
+                valid(changed, [remove]),
+                valid(incomplete),
+                incomplete,
+              );
+            }
             assert.equal(valid(changed, [remove, restore]), valid(changed));
           }
         }
@@ -3647,6 +3664,7 @@ for (const language of grammars) {
     test("arithmetic edits switch between native expression structure and unresolved source", () => {
       for (const [before, after] of [
         ["1 + 2 * 3", "1 + $x * 3"],
+        ["n ^= 2", "n ^^= 2"],
         ["a=0+1", "a=0+$x"],
         ["a++ + 1", "a++ + $x"],
         ["-1+2", "-1+$x"],
@@ -3684,6 +3702,9 @@ for (const language of grammars) {
     test("editing subscript flags operands and ranges restores candidate structure in each shell context", () => {
       for (const [before, after] of [
         ["1+2", "(r)foo*"],
+        ["(r)foo", "(rZ)foo"],
+        ["(2)", "(r)"],
+        ["1,(1+1)", "1,(i)"],
         ["(r)foo*", "(re)foo*"],
         ["(re)foo*(bar)", "(r)foo*(bar)"],
         ["(r)foo*", "(r)foo*,(R)bar?"],

@@ -1,6 +1,12 @@
 # Parsing Policy
 
-`zsh` uses the native defaults documented in the Zsh 5.9.3 manual.
+The grammar targets native Zsh 5.9.3 with its default options. When the
+manual and Zsh disagree, the grammar follows Zsh's behavior.
+
+The grammar can still accept syntax that Zsh rejects when the manual leaves
+the rejection unspecified, ordinary rules preserve the structure, and matching
+the rejection would require a special check. For example, a `foreach` list
+terminated by `end` can start with a brace group.
 
 These commands are parsed without changing how subsequent source is parsed.
 

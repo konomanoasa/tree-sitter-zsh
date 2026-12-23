@@ -768,6 +768,46 @@ An anonymous if body ends before its invocation arguments
                 (literal)))))))))
 
 ==================
+A name after an anonymous short for body remains a loop name before a comment
+==================
+() for x a # c
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (function_definition
+              body: (command
+                (complex_command
+                  (for_clause
+                    (for_keyword)
+                    name: (name)
+                    name: (name))))))))))
+  (comment
+    (comment_text)))
+
+==================
+A word that is not a name cannot follow the names of an anonymous short for body
+:error
+==================
+() for x a*b
+---
+
+
+
+==================
+A short if around a for with names does not end before a following word
+:error
+==================
+() if (:) for x a*b
+---
+
+
+
+==================
 Anonymous invocation redirections retain their order before between and after arguments
 ==================
 () { :; } <input a 2>err b >out
