@@ -24,6 +24,8 @@ for (const language of grammars) {
         ["[[ 2", "\\\n", "", "<f ]]"],
         ["[[ -n 2", "<", "<<", "1-3> ]]"],
         ["[[ x =~ 2<", "", "\\\n", "(:) ]]\nprint AFTER\n"],
+        [`print \${"\${x}`, "", ":1", '"} NEXT\nprint AFTER\n'],
+        ['print ${"x+ab"', "", 'cd"ef"', "} NEXT\nprint AFTER\n"],
         ["print ${x:", "-", "|", "y z} NEXT\nprint AFTER\n"],
         ["print ${x:^^ys", "", "[1]", "} NEXT\n"],
         ["print ${x:*a", "\\\n", "\n", "b} NEXT\n"],
@@ -43,6 +45,9 @@ for (const language of grammars) {
         ["cat <<-E\n$x:s/a/b\n\tE", "X", "", "\nNEXT/TAIL\nE\nprint AFTER\n"],
         ["cat <<", "E", "'E'", "\n$x:s/a/b\nNEXT/TAIL\nE\nprint AFTER\n"],
         ["cat <<E\n$x:s/a/r", "", "\nE", ""],
+        ["cat <<E\n$x[1\nmid\n", "", "]", "\nE\nprint AFTER\n"],
+        ["cat <<E\n$x[9", "", "]", "\n$y[2\n]\nE\nprint AFTER\n"],
+        ["cat <<E\n$x[1\n", "E", "]", "\nE\nprint AFTER\n"],
         ['print "$x:F"', "2", " 2 ", '"h" NEXT\n'],
         ['print "$x:F"2"h', "", '"', ""],
         ["print [$x:F]", "2]", "2", "h] NEXT\n"],
@@ -855,16 +860,6 @@ for (const language of grammars) {
           before: "a{2}",
           after: "a{<(print x)}",
           edits: [{ byte: 2, deleteBytes: 1, insert: "<(print x)" }],
-        },
-        {
-          before: "<1-2>",
-          after: "<\\\n1-2>",
-          edits: [{ byte: 1, deleteBytes: 0, insert: "\\\n" }],
-        },
-        {
-          before: "<(:)",
-          after: "<\\\n(:)",
-          edits: [{ byte: 1, deleteBytes: 0, insert: "\\\n" }],
         },
       ]) {
         assert.equal(
@@ -3068,6 +3063,22 @@ for (const language of grammars) {
       assert.equal(valid(header, [append, remove]), without);
     });
 
+    test("declaring a heredoc before a multi-line condition moves its body into the condition", () => {
+      const plain = "cat && [[ -n\nb\nX\n a ]]\n";
+      const declared = "cat <<X && [[ -n\nb\nX\n a ]]\n";
+      const operands = (tree) => (tree.match(/operand: word/g) ?? []).length;
+      const fresh = valid(declared);
+      assert.match(fresh, /here_document_sequence/);
+      assert.equal(operands(fresh), 1);
+      assert.doesNotMatch(valid(plain), /here_document_sequence/);
+      assert.equal(operands(valid(plain)), 3);
+      const add = { byte: 4, deleteBytes: 0, insert: "<<X " };
+      const remove = { byte: 4, deleteBytes: 4, insert: "" };
+      assert.equal(valid(plain, [add]), fresh);
+      assert.equal(valid(declared, [remove]), valid(plain));
+      assert.equal(valid(plain, [add, remove]), valid(plain));
+    });
+
     test("editing after a trailing backslash updates its escape and continuation boundaries", () => {
       for (const [source, byte, insert, expected] of [
         ["print x \\", 9, "y", "print x \\y"],
@@ -3242,7 +3253,7 @@ for (const language of grammars) {
       );
     });
 
-    test("continuations inside numeric ranges preserve their pattern structure", () => {
+    test("continuation edits inside numeric ranges match a fresh parse", () => {
       assert.equal(
         valid("cat <1-2>out\n", [{ byte: 6, deleteBytes: 0, insert: "\\\n" }]),
         valid("cat <1\\\n-2>out\n"),
@@ -3373,11 +3384,12 @@ for (const language of grammars) {
       );
     });
 
-    test("continuation edits separate numeric descriptors and preserve redirection operators", () => {
+    test("continuation edits separate descriptors and opening parentheses and preserve redirection operators", () => {
       for (const [source, byte, expected] of [
         ["cat >!file\n", 5, "cat >\\\n!file\n"],
         ["cat 2>file\n", 5, "cat 2\\\n>file\n"],
         ["cat >(x)\n", 5, "cat >\\\n(x)\n"],
+        ["x=(1 2)\n", 2, "x=\\\n(1 2)\n"],
       ]) {
         assert.equal(
           valid(source, [{ byte, deleteBytes: 0, insert: "\\\n" }]),

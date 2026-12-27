@@ -731,6 +731,133 @@ An anonymous subshell body retains its invocation arguments
                 (literal)))))))))
 
 ==================
+A redirected anonymous brace body owns keyword spellings as invocation arguments
+==================
+() >o { :; } >body fi
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (function_definition
+              body: (command
+                (complex_command
+                  (brace_group
+                    (io_file
+                      (redirect_operator)
+                      filename: (word
+                        (literal)))
+                    body: (list
+                      (sublist
+                        (pipeline
+                          (command
+                            (simple_command
+                              name: (word
+                                (literal)))))))
+                    (io_file
+                      (redirect_operator)
+                      filename: (word
+                        (literal))))))
+              argument: (word
+                (literal)))))))))
+
+==================
+A redirected anonymous subshell body owns keyword spellings as invocation arguments
+==================
+() <i >o (:) then
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (function_definition
+              body: (command
+                (complex_command
+                  (subshell
+                    (io_file
+                      (redirect_operator)
+                      filename: (word
+                        (literal)))
+                    (io_file
+                      (redirect_operator)
+                      filename: (word
+                        (literal)))
+                    body: (list
+                      (sublist
+                        (pipeline
+                          (command
+                            (simple_command
+                              name: (word
+                                (literal))))))))))
+              argument: (word
+                (literal)))))))))
+
+==================
+A redirected anonymous brace body cannot leave fi to close the surrounding if
+:error
+==================
+if :; then () >o { :; } fi
+---
+
+
+
+==================
+A newline after an anonymous redirection ends the body before a brace group
+==================
+if :; then () >o
+{ :; } fi
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (if_clause
+              branch: (if_branch
+                (if_keyword)
+                condition: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (simple_command
+                          name: (word
+                            (literal)))))))
+                (then_keyword)
+                body: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (complex_command
+                          (function_definition
+                            body: (command
+                              (simple_command
+                                (io_file
+                                  (redirect_operator)
+                                  filename: (word
+                                    (literal))))))))))
+                  (sublist
+                    (pipeline
+                      (command
+                        (complex_command
+                          (brace_group
+                            body: (list
+                              (sublist
+                                (pipeline
+                                  (command
+                                    (simple_command
+                                      name: (word
+                                        (literal))))))))))))))
+              (fi_keyword))))))))
+
+==================
 An anonymous if body ends before its invocation arguments
 ==================
 () if :; then :; fi arg
@@ -2114,3 +2241,5 @@ An assignment after repeated nocorrect prefixes prevents a function definition
 ==================
 nocorrect nocorrect x=1 f () { :; }
 ---
+
+

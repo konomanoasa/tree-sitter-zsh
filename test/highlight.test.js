@@ -153,6 +153,22 @@ for (const language of grammars) {
         ],
       },
       {
+        name: "a quote spanning the process ID and a pattern keeps both delimiter captures",
+        parts: [
+          ["print", "function.call"],
+          [" "],
+          ["$", "punctuation.special"],
+          ["{", "punctuation.special"],
+          ['"', "punctuation.delimiter"],
+          ["$", "variable.builtin"],
+          ["#", "operator"],
+          ["x", "string.regexp"],
+          ['"', "punctuation.delimiter"],
+          ["}", "punctuation.special"],
+          ["\n"],
+        ],
+      },
+      {
         name: "empty reference quotes preserve punctuation and actual parameter captures",
         parts: [
           ["print", "function.call"],
@@ -779,6 +795,52 @@ for (const language of grammars) {
         ],
       },
       {
+        name: "a subscript bracket after a control argument with a process substitution is a bracket",
+        parts: [
+          ["print", "function.call"],
+          [" "],
+          ["$", "punctuation.special"],
+          ["x", "variable"],
+          ["[", "punctuation.bracket"],
+          ["$", "punctuation.special"],
+          ["x", "variable"],
+          [":", "punctuation.delimiter"],
+          ["F", "character.special"],
+          [":", "punctuation.delimiter"],
+          ["1", "string"],
+          ["<", "operator"],
+          ["(", "punctuation.bracket"],
+          [":", "function.call"],
+          [")", "punctuation.bracket"],
+          [":", "punctuation.delimiter"],
+          ["h", "character.special"],
+          ["]", "punctuation.bracket"],
+          ["\n"],
+        ],
+      },
+      {
+        name: "a braced parameter cut by a modifier separator keeps the capture of its dollar",
+        parts: [
+          ["print", "function.call"],
+          [" "],
+          ["$", "punctuation.special"],
+          ["x", "variable"],
+          [":", "punctuation.delimiter"],
+          ["s", "character.special"],
+          ["/", "punctuation.delimiter"],
+          ["a", "string"],
+          ["$", "punctuation.special"],
+          ["{", "punctuation.bracket"],
+          ["y", "string"],
+          ["/", "punctuation.delimiter"],
+          ["b", "string"],
+          ["}", "punctuation.bracket"],
+          ["c", "string"],
+          ["/", "punctuation.delimiter"],
+          ["\n"],
+        ],
+      },
+      {
         name: "process ID suffixes keep their delimiters and quote only apostrophes and backslashes",
         parts: [
           ["print", "function.call"],
@@ -880,6 +942,53 @@ for (const language of grammars) {
           ["2", "number"],
           ["]", "punctuation.bracket"],
           ["101", "number"],
+          ["))", "punctuation.bracket"],
+          ["\n"],
+        ],
+      },
+      {
+        name: "subscript output bases stay neutral while nested arithmetic expansions keep their bases",
+        parts: [
+          ["print", "function.call"],
+          [" "],
+          ["$", "punctuation.special"],
+          ["{", "punctuation.special"],
+          ["a", "variable"],
+          ["[", "punctuation.bracket"],
+          ["1+[#16]2"],
+          ["]", "punctuation.bracket"],
+          ["}", "punctuation.special"],
+          [" "],
+          ["$", "punctuation.special"],
+          ["{", "punctuation.special"],
+          ["a", "variable"],
+          ["[", "punctuation.bracket"],
+          ["[##16_4]"],
+          ["$", "punctuation.special"],
+          ["((", "punctuation.bracket"],
+          ["[", "punctuation.bracket"],
+          ["##", "punctuation.special"],
+          ["16", "number"],
+          ["_", "punctuation.special"],
+          ["4", "number"],
+          ["]", "punctuation.bracket"],
+          [" "],
+          ["42", "number"],
+          ["))]", "punctuation.bracket"],
+          ["}", "punctuation.special"],
+          ["\n"],
+        ],
+      },
+      {
+        name: "output bases in arithmetic function arguments stay neutral at the edges and between operands",
+        parts: [
+          ["((", "punctuation.bracket"],
+          [" "],
+          ["f", "function.call"],
+          ["(", "punctuation.bracket"],
+          ["[#16]1+[#16]2[#16]"],
+          [")", "punctuation.bracket"],
+          [" "],
           ["))", "punctuation.bracket"],
           ["\n"],
         ],
@@ -1753,6 +1862,32 @@ for (const language of grammars) {
         }
       });
     }
+
+    test("confirmed arithmetic retains output base captures across expression boundaries", () => {
+      for (const source of [
+        "(( [#16] 42 ))",
+        "(( ([#16] 42) ))",
+        "(( $x + [#16] 2 ))",
+        "(( 1[#16]+2 ))",
+        "(( 1+[#16]2 ))",
+        "(( x ? [#16] 1 : 2 ))",
+        "for (( [#16] i=0; i<1; i++ )) do :; done",
+        "a=([1+$(( [#16] 42 ))]=x)",
+      ]) {
+        const start = source.indexOf("[#16]");
+        assert.deepEqual(
+          highlight(`${source}\n`).slice(start, start + 5),
+          [
+            "punctuation.bracket",
+            "punctuation.special",
+            "number",
+            "number",
+            "punctuation.bracket",
+          ],
+          source,
+        );
+      }
+    });
 
     test("incomplete input preserves source and never adds error captures", () => {
       for (const source of [

@@ -2065,3 +2065,53 @@ print after
                   (here_end_text)
                   (here_end_group
                     (here_end_text)))))))))))
+
+==================
+An array assignment in a delimiter command separates its elements at a semicolon
+==================
+cat <<$(x=(a;b))
+body
+$(x=(a;b))
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (command_substitution
+                  body: (list
+                    (sublist
+                      (pipeline
+                        (command
+                          (simple_command
+                            (assignment_word
+                              name: (variable_name)
+                              (assignment_operator)
+                              value: (array_assignment
+                                (word
+                                  (here_end_text))
+                                (word
+                                  (here_end_text))))))))))))))))
+    (here_document_sequence
+      line_end: (here_document_line_end)
+      document: (here_document
+        (here_document_body
+          (here_document_text))
+        (here_document_end
+          (here_document_end_text))))))
+
+==================
+An array assignment in a delimiter command rejects a pipe between its elements
+:error
+==================
+cat <<$(x=(a|b))
+---
+
+

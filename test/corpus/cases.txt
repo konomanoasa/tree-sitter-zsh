@@ -988,6 +988,143 @@ case x in x) :; esac
               (esac_keyword))))))))
 
 ==================
+A comment marker inside item parentheses starts a case pattern alternative
+==================
+case x in (y|#a) :;; esac
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (case_clause
+              (case_keyword)
+              word: (word
+                (literal))
+              (in_keyword)
+              (case_item
+                (pattern_list
+                  (pattern_alternatives
+                    alternative: (pattern_alternative
+                      (literal))
+                    (pattern_alternation)
+                    alternative: (pattern_alternative
+                      (literal))))
+                body: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (simple_command
+                          name: (word
+                            (literal)))))))
+                (case_break))
+              (esac_keyword))))))))
+
+==================
+Item parentheses limit prefix expansion to the start of the pattern list
+==================
+case x in
+  (~|~|=(a|b)) : ;;
+  ~|=a|=(a;b)) : ;;
+esac
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (case_clause
+              (case_keyword)
+              word: (word
+                (literal))
+              (in_keyword)
+              (case_item
+                (pattern_list
+                  (pattern_alternatives
+                    alternative: (pattern_alternative
+                      (tilde_expansion
+                        prefix: (literal)))
+                    (pattern_alternation)
+                    alternative: (pattern_alternative
+                      (literal))
+                    (pattern_alternation)
+                    alternative: (pattern_alternative
+                      (literal)
+                      (pattern_group_source
+                        (pattern_alternatives
+                          alternative: (pattern_alternative
+                            (literal))
+                          (pattern_alternation)
+                          alternative: (pattern_alternative
+                            (literal)))))))
+                body: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (simple_command
+                          name: (word
+                            (literal)))))))
+                (case_break))
+              (case_item
+                (pattern_list
+                  (pattern_alternatives
+                    alternative: (pattern_alternative
+                      (tilde_expansion
+                        prefix: (literal)))
+                    (pattern_alternation)
+                    alternative: (pattern_alternative
+                      (equals_expansion
+                        prefix: (literal)
+                        name: (literal)))
+                    (pattern_alternation)
+                    alternative: (pattern_alternative
+                      (process_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (simple_command
+                                  name: (word
+                                    (literal))))))
+                          (sublist
+                            (pipeline
+                              (command
+                                (simple_command
+                                  name: (word
+                                    (literal)))))))))))
+                body: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (simple_command
+                          name: (word
+                            (literal)))))))
+                (case_break))
+              (esac_keyword))))))))
+
+==================
+A command list cannot follow an equals sign inside item parentheses
+:error
+==================
+case x in (=(a;b)) :;; esac
+---
+
+
+
+==================
+A comment marker after an unparenthesized pattern separator cannot start an alternative
+:error
+==================
+case x in y|#a) :;; esac
+---
+
+
+
+==================
 Adjacent item parentheses cannot supply a case pattern
 :error
 ==================
@@ -1110,3 +1247,5 @@ A bare esac closes a brace case rather than starting an item pattern
 ==================
 case x { esac) :;; }
 ---
+
+

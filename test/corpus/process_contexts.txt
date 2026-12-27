@@ -313,6 +313,90 @@ A glob qualifier cannot follow a direct process substitution filename
 
 
 ==================
+A continuation between an angle bracket and a parenthesis leaves a redirection to a parenthesized word
+==================
+: <\
+(:)
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_file
+              (redirect_operator)
+              (line_continuation)
+              filename: (word
+                (glob_qualifier
+                  (glob_qualifier_list
+                    (glob_text)))))))))))
+
+==================
+A continuation between an equals sign and a parenthesis joins a process substitution
+==================
+: =\
+(:)
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (process_substitution
+                (line_continuation)
+                body: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (simple_command
+                          name: (word
+                            (literal)))))))))))))))
+
+==================
+A continuation inside a numeric range leaves two redirections
+==================
+: <1\
+-2>out
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_file
+              (redirect_operator)
+              filename: (word
+                (literal
+                  (line_continuation))))
+            (io_file
+              (redirect_operator)
+              filename: (word
+                (literal)))))))))
+
+==================
+A continuation cannot join a process substitution inside an unbraced subscript
+:error
+==================
+print $x[a(b)<\
+(c)]
+---
+
+
+
+==================
 A continuation cannot separate a process substitution filename from a suffix
 :error
 ==================
@@ -382,3 +466,5 @@ A redirect inside a function definition rejects a process substitution suffix
 ==================
 f() { : < <(:)x; }
 ---
+
+

@@ -217,6 +217,11 @@
 (command_substitution
   "$" @punctuation.special)
 
+(_
+  "$" @punctuation.special
+  .
+  (braced_word_source))
+
 (arithmetic_expansion
   "$" @punctuation.special)
 
@@ -295,11 +300,6 @@
       "["
       "]"
     ] @punctuation.bracket)
-  (arithmetic_for_header
-    [
-      "("
-      ")"
-    ] @punctuation.bracket)
   (array_assignment
     [
       "("
@@ -335,26 +335,83 @@
       "."
     ] @number))
 
-(arithmetic_output_base
-  (number_digits) @number)
-
 (brace_sequence_source
   (word
     (number_digits) @number))
 
 (brace_sign) @operator
 
-(arithmetic_output_base
-  [
-    "["
-    "]"
-  ] @punctuation.bracket)
-
-(arithmetic_output_base
-  [
-    "#"
-    "_"
-  ] @punctuation.special)
+[
+  (arithmetic_for_header
+    [
+      "(" @punctuation.bracket
+      ")" @punctuation.bracket
+      (arithmetic_output_base
+        [
+          (number_digits) @number
+          "[" @punctuation.bracket
+          "]" @punctuation.bracket
+          "#" @punctuation.special
+          "_" @punctuation.special
+        ])
+    ])
+  (arithmetic_command
+    (arithmetic_output_base
+      [
+        (number_digits) @number
+        "[" @punctuation.bracket
+        "]" @punctuation.bracket
+        "#" @punctuation.special
+        "_" @punctuation.special
+      ]))
+  (arithmetic_expansion
+    (arithmetic_output_base
+      [
+        (number_digits) @number
+        "[" @punctuation.bracket
+        "]" @punctuation.bracket
+        "#" @punctuation.special
+        "_" @punctuation.special
+      ]))
+  (parenthesized_arithmetic
+    (arithmetic_output_base
+      [
+        (number_digits) @number
+        "[" @punctuation.bracket
+        "]" @punctuation.bracket
+        "#" @punctuation.special
+        "_" @punctuation.special
+      ]))
+  (arithmetic_source
+    (arithmetic_output_base
+      [
+        (number_digits) @number
+        "[" @punctuation.bracket
+        "]" @punctuation.bracket
+        "#" @punctuation.special
+        "_" @punctuation.special
+      ]))
+  (_
+    operator: (arithmetic_operator)
+    (arithmetic_output_base
+      [
+        (number_digits) @number
+        "[" @punctuation.bracket
+        "]" @punctuation.bracket
+        "#" @punctuation.special
+        "_" @punctuation.special
+      ]))
+  (_
+    (arithmetic_output_base
+      [
+        (number_digits) @number
+        "[" @punctuation.bracket
+        "]" @punctuation.bracket
+        "#" @punctuation.special
+        "_" @punctuation.special
+      ])
+    operator: (arithmetic_operator))
+]
 
 (arithmetic_number
   [
@@ -582,6 +639,9 @@
                 ])))
         ])
     ]))
+
+(parameter_suffix_source
+  "]" @punctuation.bracket)
 
 (parameter_suffix_source
   (array_subscript

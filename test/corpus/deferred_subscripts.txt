@@ -887,3 +887,131 @@ An unmatched parenthesis in a subscript parameter does not hide an invalid comma
 ==================
 print $x[${b:-$(if x; fi))}]
 ---
+
+
+
+==================
+A process substitution in an open subscript group ends the unbraced subscript
+==================
+print $x[(a<(b))]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (subscript_text)))))
+              (process_substitution
+                body: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (simple_command
+                          name: (word
+                            (literal))))))))
+              (literal)
+              (literal))))))))
+
+==================
+A process substitution in an open subscript brace ends the unbraced subscript
+==================
+print $x[{a<(b)}]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (subscript_text)))))
+              (process_substitution
+                body: (list
+                  (sublist
+                    (pipeline
+                      (command
+                        (simple_command
+                          name: (word
+                            (literal))))))))
+              (brace_closing_source)
+              (literal))))))))
+
+==================
+A control argument owns the process substitution inside an unbraced subscript
+==================
+print $x[$x:F:1<(:):h]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (parameter_expansion
+                        parameter: (variable_name)
+                        (parameter_suffix_source
+                          (parameter_modifier
+                            (modifier_prefix)
+                            (modifier_control
+                              name: (modifier_name)
+                              argument: (flag_argument
+                                (flag_argument_delimiter)
+                                (flag_argument_source
+                                  (flag_argument_text)
+                                  (process_substitution
+                                    body: (list
+                                      (sublist
+                                        (pipeline
+                                          (command
+                                            (simple_command
+                                              name: (word
+                                                (literal)))))))))
+                                (flag_argument_delimiter)))
+                            name: (modifier_name)))))))))))))))
+
+==================
+An open subscript group cut by a process substitution needs its closing parenthesis
+:error
+==================
+print $x[(a<(b)]
+---
+
+
+
+
+==================
+An open subscript group cut by a process substitution takes one closing parenthesis
+:error
+==================
+print $x[(a<(b)))]
+---
+
+
+

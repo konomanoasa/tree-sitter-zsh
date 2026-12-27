@@ -43,8 +43,7 @@ Quoted and braced source spans modifier operands and the end of the modifier
                       (parameter_expansion
                         parameter: (special_parameter))
                       (braced_word_source
-                        (parameter_expansion
-                          parameter: (variable_name))))
+                        (literal)))
                     (modifier_separator)
                     replacement: (parameter_modifier_source
                       (braced_word_source
@@ -297,6 +296,59 @@ print "$x:F"2"h" [$x:F]2]h
                       name: (modifier_name))))))))))))
 
 ==================
+A dollar directly after a dollar delimiter is operand text inside double quotes
+==================
+: "${x:F$$n$h}" "$x:s$$b$$B$"
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (double_quoted
+                (parameter_expansion
+                  parameter: (variable_name)
+                  (parameter_modifier
+                    (modifier_prefix)
+                    (modifier_control
+                      name: (modifier_name)
+                      argument: (flag_argument
+                        (flag_argument_delimiter)
+                        (flag_argument_source
+                          (flag_argument_text))
+                        (flag_argument_delimiter)))
+                    name: (modifier_name)))))
+            argument: (word
+              (double_quoted
+                (parameter_expansion
+                  parameter: (variable_name)
+                  (parameter_suffix_source
+                    (parameter_modifier
+                      (modifier_prefix)
+                      name: (modifier_name)
+                      (modifier_separator)
+                      pattern: (parameter_modifier_source
+                        (parameter_modifier_text))
+                      (modifier_separator)
+                      replacement: (parameter_modifier_source
+                        (parameter_modifier_text))
+                      (modifier_separator))))))))))))
+
+==================
+A dollar directly after a dollar delimiter closes the control argument outside quotes
+:error
+==================
+: ${x:F$$n$h}
+---
+
+
+
+==================
 Unbraced modifier operands retain neutral text and groups
 ==================
 print $x:s/(a|b)/*/
@@ -383,6 +435,82 @@ print ((($x:s)a)b) {{{$x:s}a}b}
                           replacement: (parameter_modifier_source
                             (parameter_modifier_text))
                           (modifier_separator))))))))))))))
+
+==================
+Operands of an unbraced substitution run past the closers of groups opened outside their parameter references
+==================
+print (a$x:s/b)c/d/ (a$x:s/b/c)d/ {a,$x:s/b}c/d/
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (pattern_group_source
+                (pattern_alternatives
+                  alternative: (pattern_alternative
+                    (literal)
+                    (parameter_expansion
+                      parameter: (variable_name)
+                      (parameter_suffix_source
+                        (parameter_modifier
+                          (modifier_prefix)
+                          name: (modifier_name)
+                          (modifier_separator)
+                          pattern: (parameter_modifier_source
+                            (parameter_modifier_text)
+                            (parameter_modifier_text)
+                            (parameter_modifier_text))
+                          (modifier_separator)
+                          replacement: (parameter_modifier_source
+                            (parameter_modifier_text))
+                          (modifier_separator))))))))
+            argument: (word
+              (pattern_group_source
+                (pattern_alternatives
+                  alternative: (pattern_alternative
+                    (literal)
+                    (parameter_expansion
+                      parameter: (variable_name)
+                      (parameter_suffix_source
+                        (parameter_modifier
+                          (modifier_prefix)
+                          name: (modifier_name)
+                          (modifier_separator)
+                          pattern: (parameter_modifier_source
+                            (parameter_modifier_text))
+                          (modifier_separator)
+                          replacement: (parameter_modifier_source
+                            (parameter_modifier_text)
+                            (parameter_modifier_text)
+                            (parameter_modifier_text))
+                          (modifier_separator))))))))
+            argument: (word
+              (brace_expansion
+                alternative: (brace_alternative
+                  (literal))
+                (brace_separator)
+                alternative: (brace_alternative
+                  (parameter_expansion
+                    parameter: (variable_name)
+                    (parameter_suffix_source
+                      (parameter_modifier
+                        (modifier_prefix)
+                        name: (modifier_name)
+                        (modifier_separator)
+                        pattern: (parameter_modifier_source
+                          (parameter_modifier_text)
+                          (parameter_modifier_text)
+                          (parameter_modifier_text))
+                        (modifier_separator)
+                        replacement: (parameter_modifier_source
+                          (parameter_modifier_text))
+                        (modifier_separator)))))))))))))
 
 ==================
 Parentheses in a regex operand carry across the operands of an unbraced substitution modifier
@@ -544,6 +672,117 @@ A later modifier operand closes a parenthesis that no regex group owns
                                 (parameter_modifier_text)
                                 (parameter_modifier_text)
                                 (parameter_modifier_text)))))))))))))))))
+
+==================
+An operand of an unbraced substitution modifier closes a regex group
+==================
+[[ x =~ (a$v:s/b)c/d/e ]]
+[[ x =~ ((($v:s)a)b) ]]
+[[ x =~ ((a|$v:s/b)c/d/)+ ]]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_binary_expression
+                left: (word
+                  (literal))
+                (conditional_operator)
+                right: (regex_operand
+                  expression: (extended_reg_exp
+                    (ere_branch
+                      (regex_source_expression
+                        expression: (extended_reg_exp
+                          (ere_branch
+                            (ere_expression
+                              operand: (one_char_or_coll_elem_ere
+                                (ordinary_character)))
+                            (regex_source_expression
+                              (parameter_expansion
+                                parameter: (variable_name)
+                                (parameter_suffix_source
+                                  (parameter_modifier
+                                    (modifier_prefix)
+                                    name: (modifier_name)
+                                    (modifier_separator)
+                                    pattern: (parameter_modifier_source
+                                      (parameter_modifier_text)
+                                      (parameter_modifier_text)
+                                      (parameter_modifier_text))
+                                    (modifier_separator)
+                                    replacement: (parameter_modifier_source
+                                      (parameter_modifier_text))
+                                    (modifier_separator))))))))
+                      (ere_expression
+                        operand: (one_char_or_coll_elem_ere
+                          (ordinary_character))))))))))))
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_binary_expression
+                left: (word
+                  (literal))
+                (conditional_operator)
+                right: (regex_operand
+                  expression: (regex_source_expression
+                    expression: (regex_source_expression
+                      expression: (regex_source_expression
+                        expression: (regex_source_expression
+                          (parameter_expansion
+                            parameter: (variable_name)
+                            (parameter_suffix_source
+                              (parameter_modifier
+                                (modifier_prefix)
+                                name: (modifier_name)
+                                (modifier_separator)
+                                pattern: (parameter_modifier_source
+                                  (parameter_modifier_text))
+                                (modifier_separator)
+                                replacement: (parameter_modifier_source
+                                  (parameter_modifier_text))
+                                (modifier_separator)))))))))))))))
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_binary_expression
+                left: (word
+                  (literal))
+                (conditional_operator)
+                right: (regex_operand
+                  expression: (extended_reg_exp
+                    (ere_branch
+                      (ere_expression
+                        body: (regex_source_expression
+                          expression: (extended_reg_exp
+                            (ere_branch
+                              (ere_expression
+                                operand: (one_char_or_coll_elem_ere
+                                  (ordinary_character))))
+                            (regex_source_expression
+                              (parameter_expansion
+                                parameter: (variable_name)
+                                (parameter_suffix_source
+                                  (parameter_modifier
+                                    (modifier_prefix)
+                                    name: (modifier_name)
+                                    (modifier_separator)
+                                    pattern: (parameter_modifier_source
+                                      (parameter_modifier_text)
+                                      (parameter_modifier_text)
+                                      (parameter_modifier_text))
+                                    (modifier_separator)
+                                    replacement: (parameter_modifier_source
+                                      (parameter_modifier_text))
+                                    (modifier_separator)))))))
+                        quantifier: (ere_dupl_symbol)))))))))))))
 
 ==================
 A modifier separator ends its argument inside parentheses
@@ -1143,3 +1382,556 @@ An unbraced substitution requires its pattern separator
 ==================
 print $x:s/abc
 ---
+
+
+
+==================
+A substitution operand takes the closing quote of a quote cut by a control argument
+==================
+print $x:W:a"b:h:s/a/q"/
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (parameter_modifier
+                    (modifier_prefix)
+                    (modifier_control
+                      name: (modifier_name)
+                      argument: (flag_argument
+                        (flag_argument_delimiter)
+                        (flag_argument_source
+                          (flag_argument_text)
+                          (flag_argument_text))
+                        (flag_argument_delimiter)))
+                    name: (modifier_name))
+                  (parameter_modifier
+                    (modifier_prefix)
+                    name: (modifier_name)
+                    (modifier_separator)
+                    pattern: (parameter_modifier_source
+                      (parameter_modifier_text))
+                    (modifier_separator)
+                    replacement: (parameter_modifier_source
+                      (parameter_modifier_text))
+                    (modifier_separator)))))))))))
+
+==================
+A braced substitution pattern takes the closing brace of an expansion cut by a control argument
+==================
+print ${x:W:${n:h:s/}/y/}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_modifier
+                  (modifier_prefix)
+                  (modifier_control
+                    name: (modifier_name)
+                    argument: (flag_argument
+                      (flag_argument_delimiter)
+                      (flag_argument_source
+                        (flag_argument_text))
+                      (flag_argument_delimiter)))
+                  name: (modifier_name))
+                (parameter_modifier
+                  (modifier_prefix)
+                  name: (modifier_name)
+                  (modifier_separator)
+                  pattern: (parameter_word
+                    (literal))
+                  (modifier_separator)
+                  replacement: (parameter_word
+                    (literal))
+                  (modifier_separator))))))))))
+
+==================
+A quote opened after a substitution operand closed the cut quote stays unmatched
+:error
+==================
+print ${x:W:a"b:h:s/c"/d"/}
+---
+
+
+
+==================
+A second substitution cannot close a quote that the first substitution already closed
+:error
+==================
+print $x:W:a"b:h:s/"/y/:s/"/z/
+---
+
+
+
+==================
+An unquoted symbol delimiter cuts a nested braced parameter
+==================
+print $x:W*${n*h}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (parameter_modifier
+                    (modifier_prefix)
+                    (modifier_control
+                      name: (modifier_name)
+                      argument: (flag_argument
+                        (flag_argument_delimiter)
+                        (flag_argument_source
+                          (flag_argument_text))
+                        (flag_argument_delimiter)))
+                    name: (modifier_name))))
+              (literal))))))))
+
+==================
+A brace delimiter that closes a cut parameter leaves the word brace paired
+==================
+print $x:W{${n}h}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (parameter_modifier
+                    (modifier_prefix)
+                    (modifier_control
+                      name: (modifier_name)
+                      argument: (flag_argument
+                        (flag_argument_delimiter)
+                        (flag_argument_source
+                          (flag_argument_text))
+                        (flag_argument_delimiter)))
+                    name: (modifier_name))))
+              (brace_closing_source))))))))
+
+==================
+A double-quoted symbol delimiter cuts a command substitution
+==================
+print "$x:W=$(print =h)"
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (double_quoted
+                (parameter_expansion
+                  parameter: (variable_name)
+                  (parameter_suffix_source
+                    (parameter_modifier
+                      (modifier_prefix)
+                      (modifier_control
+                        name: (modifier_name)
+                        argument: (flag_argument
+                          (flag_argument_delimiter)
+                          (flag_argument_source
+                            (flag_argument_text))
+                          (flag_argument_delimiter)))
+                      name: (modifier_name))))
+                (double_quote_text)))))))))
+
+==================
+A quoted backslash does not protect a symbol delimiter
+==================
+print "${x:W=a\=h}"
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (double_quoted
+                (parameter_expansion
+                  parameter: (variable_name)
+                  (parameter_modifier
+                    (modifier_prefix)
+                    (modifier_control
+                      name: (modifier_name)
+                      argument: (flag_argument
+                        (flag_argument_delimiter)
+                        (flag_argument_source
+                          (flag_argument_text)
+                          (flag_argument_text))
+                        (flag_argument_delimiter)))
+                    name: (modifier_name)))))))))))
+
+==================
+A quoted dollar before a square bracket is no control delimiter
+==================
+print "$x:F$1+$[1]$h"
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (double_quoted
+                (parameter_expansion
+                  parameter: (variable_name)
+                  (parameter_suffix_source
+                    (parameter_modifier
+                      (modifier_prefix)
+                      (modifier_control
+                        name: (modifier_name)
+                        argument: (flag_argument
+                          (flag_argument_delimiter)
+                          (flag_argument_source
+                            (flag_argument_text)
+                            (arithmetic_expansion
+                              (arithmetic_source
+                                expression: (arithmetic_number
+                                  (number_digits)))))
+                          (flag_argument_delimiter)))
+                      name: (modifier_name))))))))))))
+
+==================
+A single quote delimiter quotes a brace in a braced control argument
+==================
+print ${x:W'}'h}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_modifier
+                  (modifier_prefix)
+                  (modifier_control
+                    name: (modifier_name)
+                    argument: (flag_argument
+                      (flag_argument_delimiter)
+                      (flag_argument_source
+                        (flag_argument_text))
+                      (flag_argument_delimiter)))
+                  name: (modifier_name))))))))))
+
+==================
+A double quote delimiter keeps a single quote in a braced control argument
+==================
+print ${x:W"'"h}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_modifier
+                  (modifier_prefix)
+                  (modifier_control
+                    name: (modifier_name)
+                    argument: (flag_argument
+                      (flag_argument_delimiter)
+                      (flag_argument_source
+                        (flag_argument_text))
+                      (flag_argument_delimiter)))
+                  name: (modifier_name))))))))))
+
+==================
+A backquote delimiter keeps an open subscript as written
+==================
+print $x:W`$n[1`h
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (parameter_modifier
+                    (modifier_prefix)
+                    (modifier_control
+                      name: (modifier_name)
+                      argument: (flag_argument
+                        (flag_argument_delimiter)
+                        (flag_argument_source
+                          (flag_argument_text))
+                        (flag_argument_delimiter)))
+                    name: (modifier_name)))))))))))
+
+==================
+An unbraced control argument owns the body of its process substitution
+==================
+print $x:W.<(print 2).h
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (parameter_modifier
+                    (modifier_prefix)
+                    (modifier_control
+                      name: (modifier_name)
+                      argument: (flag_argument
+                        (flag_argument_delimiter)
+                        (flag_argument_source
+                          (process_substitution
+                            body: (list
+                              (sublist
+                                (pipeline
+                                  (command
+                                    (simple_command
+                                      name: (word
+                                        (literal))
+                                      argument: (word
+                                        (literal)))))))))
+                        (flag_argument_delimiter)))
+                    name: (modifier_name)))))))))))
+
+==================
+A process substitution in a control argument rejects a body error
+:error
+==================
+print $x:W.<(print }).h
+---
+
+
+
+
+==================
+A repeat argument rejects a braced parameter cut by its closing brace
+:error
+==================
+print $x:F{${n}}h
+---
+
+
+
+
+==================
+A repeat argument rejects an open subscript between single quotes
+:error
+==================
+print $x:F'$n[1'h
+---
+
+
+
+
+==================
+A repeat argument rejects a substitution without the end of its pattern
+:error
+==================
+print $x:F.$y:s/./1/.h
+---
+
+
+
+
+==================
+A quoted substitution cannot open at a dollar that pairs a square bracket
+:error
+==================
+print "$x:s$[2]$X$"
+---
+
+
+
+
+==================
+A double-quoted symbol delimiter cannot cut a backquote substitution
+:error
+==================
+print "$x:W=`print =h`"
+---
+
+
+
+
+==================
+An unquoted dollar delimiter needs the bracket of its arithmetic expansion closed
+:error
+==================
+print $x:W$[$h
+---
+
+
+
+
+==================
+A parenthesis delimiter cuts a command substitution at its closing parenthesis
+:error
+==================
+print $x:F($(print 1))h
+---
+
+
+
+
+==================
+A substitution pattern keeps unexpanded references as text
+==================
+print ${x:s/$y${z}$[1+]/r/}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_modifier
+                  (modifier_prefix)
+                  name: (modifier_name)
+                  (modifier_separator)
+                  pattern: (parameter_word
+                    (literal)
+                    (literal)
+                    (literal))
+                  (modifier_separator)
+                  replacement: (parameter_word
+                    (literal))
+                  (modifier_separator))))))))))
+
+==================
+A substitution pattern keeps a backquote pair as text
+==================
+print $x:s/`;;`/z/
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (parameter_modifier
+                    (modifier_prefix)
+                    name: (modifier_name)
+                    (modifier_separator)
+                    pattern: (parameter_modifier_source
+                      (parameter_modifier_text))
+                    (modifier_separator)
+                    replacement: (parameter_modifier_source
+                      (parameter_modifier_text))
+                    (modifier_separator)))))))))))
+
+==================
+A substitution pattern accepts flags that zsh never evaluates
+==================
+print ${x:s/${(?)y}/z/}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_modifier
+                  (modifier_prefix)
+                  name: (modifier_name)
+                  (modifier_separator)
+                  pattern: (parameter_word
+                    (literal))
+                  (modifier_separator)
+                  replacement: (parameter_word
+                    (literal))
+                  (modifier_separator))))))))))
+
+==================
+A substitution pattern still parses the body of a command substitution
+:error
+==================
+print $x:s/$(;;)/z/
+---
+
+
+

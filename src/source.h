@@ -80,6 +80,7 @@ struct SourceCursor {
   struct SourceRemoval *removals;
   size_t removal_count;
   size_t removal_capacity;
+  struct SourceCursor *replay;
   bool ended;
   bool failed;
 };
@@ -118,6 +119,10 @@ static inline void source_snapshot_clear(struct SourceSnapshot *snapshot) {
 }
 
 static inline void source_cursor_clear(struct SourceCursor *cursor) {
+  if (cursor->replay != NULL) {
+    source_cursor_clear(cursor->replay);
+    ts_free(cursor->replay);
+  }
   ts_free(cursor->initial);
   ts_free(cursor->stages);
   ts_free(cursor->raw);
@@ -418,8 +423,36 @@ static inline bool source_checkpoint(
   return true;
 }
 
+static inline bool source_replay_restart(struct SourceCursor *cursor) {
+  if (cursor->replay == NULL) {
+    cursor->replay = ts_malloc(sizeof(*cursor->replay));
+    if (cursor->replay == NULL) {
+      return false;
+    }
+  } else {
+    source_cursor_clear(cursor->replay);
+  }
+  if (
+    source_cursor_init(
+      cursor->replay,
+      cursor->initial,
+      cursor->stage_count,
+      NULL,
+      NULL
+    )
+  ) {
+    return true;
+  }
+  ts_free(cursor->replay);
+  cursor->replay = NULL;
+  return false;
+}
+
+// A snapshot before the last raw character feeds the stages again from the
+// start of the cursor. The cursor keeps that replay, so snapshots at increasing
+// positions feed only the characters between them.
 static inline bool source_snapshot_at(
-  const struct SourceCursor *cursor,
+  struct SourceCursor *cursor,
   size_t raw_position,
   struct SourceSnapshot *snapshot
 ) {
@@ -429,25 +462,22 @@ static inline bool source_snapshot_at(
   if (raw_position == cursor->raw_count && !cursor->ended) {
     return source_checkpoint(cursor, snapshot);
   }
-  struct SourceCursor replay;
-  if (!source_cursor_init(
-        &replay,
-        cursor->initial,
-        cursor->stage_count,
-        NULL,
-        NULL
-      )) {
+  if (
+    (cursor->replay == NULL ||
+      cursor->replay->failed ||
+      cursor->replay->raw_count > raw_position) &&
+    !source_replay_restart(cursor)
+  ) {
     return false;
   }
+  struct SourceCursor *replay = cursor->replay;
   bool result = true;
-  for (size_t index = 0; result && index < raw_position; index += 1) {
-    result = source_feed(&replay, cursor->raw[index]);
+  while (result && replay->raw_count < raw_position) {
+    result = source_feed(replay, cursor->raw[replay->raw_count]);
   }
-  if (result) {
-    result = source_checkpoint(&replay, snapshot);
-  }
-  source_cursor_clear(&replay);
-  return result;
+  replay->logical_count = 0;
+  replay->removal_count = 0;
+  return result && source_checkpoint(replay, snapshot);
 }
 
 static inline bool source_cursor_resume(

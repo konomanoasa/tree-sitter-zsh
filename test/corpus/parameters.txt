@@ -43,6 +43,103 @@ print ${"${x}"} ${"$(print x)"} ${"$((1+2))"}
                           (number_digits))))))))))))))
 
 ==================
+A quote across the process ID and prefix removal ends inside the pattern
+:cst
+==================
+print ${"$#x"}
+---
+
+0:0  - 0:14   program
+0:0  - 0:14     list
+0:0  - 0:14       sublist
+0:0  - 0:14         pipeline
+0:0  - 0:14           command
+0:0  - 0:14             simple_command
+0:0  - 0:5                name: word
+0:0  - 0:5                  literal `print`
+0:6  - 0:14               argument: word
+0:6  - 0:14                 parameter_expansion
+0:6  - 0:7                    "$"
+0:7  - 0:8                    "{"
+0:8  - 0:9                    "\""
+0:9  - 0:10                   parameter: special_parameter `$`
+0:10 - 0:11                   parameter_pattern_operator `#`
+0:11 - 0:13                   parameter_pattern
+0:11 - 0:12                     literal `x`
+0:12 - 0:13                     "\""
+0:13 - 0:14                   "}"
+
+==================
+Reference quotes can close in a value, a substring offset or a replacement
+==================
+: ${"$+ok"} ${"${x}:1"} ${"x/v/X"} ${'x+$x'} ${"x+$x"}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (special_parameter)
+                (parameter_value_operator)
+                (parameter_word
+                  (literal))))
+            argument: (word
+              (parameter_expansion
+                parameter: (parameter_expansion
+                  parameter: (variable_name))
+                (parameter_substring
+                  (parameter_substring_operator)
+                  offset: (parameter_word
+                    (literal)))))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_replacement
+                  (parameter_replacement_operator)
+                  pattern: (parameter_pattern
+                    (literal))
+                  (parameter_replacement_separator)
+                  replacement: (parameter_word
+                    (literal)))))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_value_operator)
+                (parameter_word
+                  (literal))))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_value_operator)
+                (parameter_word
+                  (parameter_expansion
+                    parameter: (variable_name)))))))))))
+
+==================
+A quote ending immediately after the process ID cannot precede a pattern operator
+:error
+==================
+print ${"$"#x}
+---
+
+
+
+==================
+A single quote cannot introduce a nested reference before an operator
+:error
+==================
+print ${'${x}+ok'}
+---
+
+
+
+==================
 Empty single reference quotes retain source before names and after nested references
 ==================
 : ${''} ${''x} ${''${x}''} ${''""x}
@@ -383,6 +480,229 @@ An escaped apostrophe cannot terminate the quote after a process ID
 :error
 ==================
 : $$'a\'
+---
+
+
+
+==================
+A bracket after an unquoted process ID owns blanks and separators up to its closer
+==================
+print $$[ 1 ; } ]x $#$[ 2 ]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (special_parameter)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (arithmetic_candidate_number
+                        (number_digits))
+                      (subscript_text)))))
+              (literal))
+            argument: (word
+              (parameter_expansion
+                (parameter_length_operator)
+                parameter: (special_parameter)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      candidate: (arithmetic_candidate_number
+                        (number_digits)))))))))))))
+
+==================
+A bracket after an unquoted process ID requires a closer
+:error
+==================
+print $$[ 1
+---
+
+
+
+==================
+A process ID bracket keeps the substitution delimiters it spans
+==================
+print $x:s/$$[/y/]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (parameter_modifier
+                    (modifier_prefix)
+                    name: (modifier_name)
+                    (modifier_separator)
+                    pattern: (parameter_modifier_source
+                      (parameter_expansion
+                        parameter: (special_parameter)
+                        (parameter_suffix_source
+                          (array_subscript
+                            source: (subscript_source
+                              (arithmetic_candidate_operator)
+                              (arithmetic_candidate_variable)
+                              (arithmetic_candidate_operator))))))))))))))))
+
+==================
+A process ID bracket cut by a substitution delimiter requires a closer
+:error
+==================
+print $x:s/$$[/y/
+---
+
+
+
+==================
+A bracket after another special parameter ends at a blank
+:error
+==================
+print $?[ 1 ]
+---
+
+
+
+==================
+A prefixed process ID in double quotes pairs its group and keeps a following dollar literal
+==================
+: "$#${a"b c"d}" "$~$(print x)" "$#$[1 + "2"]" "$#$$x"
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (double_quoted
+                (parameter_expansion
+                  (parameter_length_operator)
+                  parameter: (special_parameter))
+                (braced_word_source
+                  (literal)
+                  (double_quoted
+                    (double_quote_text))
+                  (literal))))
+            argument: (word
+              (double_quoted
+                (parameter_expansion
+                  parameter: (parameter_source
+                    (parameter_prefix_operator)
+                    (special_parameter)))
+                (parenthesized_command_source
+                  body: (list
+                    (sublist
+                      (pipeline
+                        (command
+                          (simple_command
+                            name: (word
+                              (literal))
+                            argument: (word
+                              (literal))))))))))
+            argument: (word
+              (double_quoted
+                (parameter_expansion
+                  (parameter_length_operator)
+                  parameter: (special_parameter)
+                  (parameter_suffix_source
+                    (array_subscript
+                      source: (subscript_source
+                        (arithmetic_candidate_number
+                          (number_digits))
+                        (arithmetic_candidate_operator)
+                        (subscript_text)
+                        (arithmetic_candidate_number
+                          (number_digits))
+                        (subscript_text)))))))
+            argument: (word
+              (double_quoted
+                (parameter_expansion
+                  (parameter_length_operator)
+                  parameter: (special_parameter))
+                (double_quote_text)))))))))
+
+==================
+A prefixed process ID in a here-document pairs parentheses and leaves a brace as text
+==================
+cat <<E
+$~${a $#$(print x) $#$$y
+E
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_text)))))))
+    (here_document_sequence
+      line_end: (here_document_line_end)
+      document: (here_document
+        (here_document_body
+          (parameter_expansion
+            parameter: (parameter_source
+              (parameter_prefix_operator)
+              (special_parameter)))
+          (here_document_text)
+          (parameter_expansion
+            (parameter_length_operator)
+            parameter: (special_parameter))
+          (parenthesized_command_source
+            body: (list
+              (sublist
+                (pipeline
+                  (command
+                    (simple_command
+                      name: (word
+                        (literal))
+                      argument: (word
+                        (literal))))))))
+          (here_document_text)
+          (parameter_expansion
+            (parameter_length_operator)
+            parameter: (special_parameter))
+          (here_document_text))
+        (here_document_end
+          (here_document_end_text))))))
+
+==================
+A brace after a prefixed process ID in double quotes requires a closer
+:error
+==================
+: "$#${a"
+---
+
+
+
+==================
+Parentheses after a prefixed process ID in arithmetic require a command
+:error
+==================
+(( $#$(|) ))
 ---
 
 
@@ -2625,6 +2945,54 @@ print $~1[a] $=2[
               (literal))))))))
 
 ==================
+A numeric name of zero takes a subscript and a positional parameter does not
+==================
+print $0[1] $00[1]:h $10[1]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (positional_parameter)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      candidate: (arithmetic_candidate_number
+                        (number_digits)))))))
+            argument: (word
+              (parameter_expansion
+                parameter: (positional_parameter)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      candidate: (arithmetic_candidate_number
+                        (number_digits))))
+                  (parameter_modifier
+                    (modifier_prefix)
+                    name: (modifier_name)))))
+            argument: (word
+              (parameter_expansion
+                parameter: (positional_parameter))
+              (pattern_bracket_source
+                (pattern_bracket_text)))))))))
+
+==================
+A subscript after a numeric name of zero requires a closer inside double quotes
+:error
+==================
+: "$0[1"
+---
+
+
+
+==================
 Special parameter references take priority over parameter operations
 ==================
 print ${#} ${?} ${-} ${##3}
@@ -2730,3 +3098,60 @@ Incomplete source reports standard recovery: "print ${x:F}\n"
 ==================
 print ${x:F}
 ---
+
+
+
+==================
+A process ID bracket ends the pattern at the substitution delimiter inside it
+==================
+print $x:s/$$[ 1/2 ]/y/
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (parameter_modifier
+                    (modifier_prefix)
+                    name: (modifier_name)
+                    (modifier_separator)
+                    pattern: (parameter_modifier_source
+                      (parameter_expansion
+                        parameter: (special_parameter)
+                        (parameter_suffix_source
+                          (array_subscript
+                            source: (subscript_source
+                              candidate: (arithmetic_candidate_binary_expression
+                                left: (arithmetic_candidate_number
+                                  (number_digits))
+                                operator: (arithmetic_candidate_operator)
+                                right: (arithmetic_candidate_number
+                                  (number_digits))))))))
+                    (modifier_separator))))
+              (literal))))))))
+
+==================
+A process ID bracket that closes after the braced parameter is rejected
+:error
+==================
+: ${x:s/$$[/y/}]
+---
+
+
+
+==================
+A subscript bracket cut by a substitution delimiter counts toward the enclosing square arithmetic
+:error
+==================
+: $[ $x:s/$y[/y/ ]
+---
+
+

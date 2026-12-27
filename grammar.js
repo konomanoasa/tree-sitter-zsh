@@ -67,7 +67,6 @@ const characters = {
 const punctuation = ($, name, spelling, fieldName) =>
   seq(
     $[`_${name}`],
-    repeat($._prefix),
     fieldName === undefined
       ? alias($[characters[spelling]], spelling)
       : field(fieldName, alias($[characters[spelling]], spelling)),
@@ -192,7 +191,6 @@ const arithmeticParentheses = ($, begin) =>
     optional($.arithmetic_source),
     $._arithmetic_close_first_source,
     $._arithmetic_close_source,
-    $._arithmetic_end,
   );
 
 const caseTail = ($, last, close) =>
@@ -322,7 +320,6 @@ const parameterModifier = ($, operation, bounded = false, glob = false) => {
         : $.modifier_control,
     ),
     glob ? optional(operation) : operation,
-    $._modifier_end,
   );
 };
 
@@ -758,6 +755,7 @@ const tokens = [
   "parameter_open",
   "parameter_close",
   "parameter_closing_text",
+  "parameter_quote_continue",
   "parameter_quote_close",
   "subscript_open",
   "unbraced_subscript_open",
@@ -826,6 +824,7 @@ const tokens = [
   "arithmetic_group_close",
   "arithmetic_function_open",
   "arithmetic_function_close",
+  "arithmetic_group_end",
   "arithmetic_number",
   "arithmetic_variable",
   "arithmetic_operator",
@@ -1058,6 +1057,7 @@ export default grammar({
     $.line_continuation,
     $._removed_newline,
     $._removed_source,
+    $._prefix,
   ],
   inline: ($) => [
     $._logical_operator,
@@ -1427,7 +1427,7 @@ export default grammar({
             $,
             choice(
               prec(1, alias($._header_brace_group_content, $.brace_group)),
-              prec(1, alias($._function_subshell_command, $.command)),
+              prec(1, alias($._function_group_command, $.command)),
             ),
             $._parenthesized_function_arguments,
           ),
@@ -1461,12 +1461,23 @@ export default grammar({
       alias($._named_brace_complex_command, $.complex_command),
     _named_brace_complex_command: ($) =>
       alias($._function_brace_group, $.brace_group),
-    _function_subshell_command: ($) =>
-      alias($._function_subshell_complex_command, $.complex_command),
-    _function_subshell_complex_command: ($) =>
-      alias($._function_subshell, $.subshell),
+    _function_group_command: ($) =>
+      alias($._function_group_complex_command, $.complex_command),
+    _function_group_complex_command: ($) =>
+      choice(
+        alias($._function_subshell, $.subshell),
+        alias($._function_redirected_brace_group, $.brace_group),
+      ),
     _function_subshell: ($) =>
-      prec.right(1, seq($._subshell_content, repeat($._redirect))),
+      prec.right(
+        1,
+        seq(repeat($._redirect), $._subshell_content, repeat($._redirect)),
+      ),
+    _function_redirected_brace_group: ($) =>
+      prec.right(
+        1,
+        seq(repeat1($._redirect), $._brace_group_content, repeat($._redirect)),
+      ),
     _inherited_function_arguments: ($) =>
       seq(
         $._function_arguments_resume,
@@ -1550,13 +1561,13 @@ export default grammar({
           field("always", alias($._brace_group_content, $.brace_group)),
         ),
       ),
-    time_command: ($) =>
+    time_command: ($) => seq($._time_command_content, $._time_end),
+    _time_command_content: ($) =>
       prec.right(
         seq(
           repeat($._redirect),
           $.time_keyword,
           optional(field("pipeline", $.pipeline)),
-          $._time_end,
         ),
       ),
     arithmetic_for_clause: ($) =>
@@ -1576,6 +1587,8 @@ export default grammar({
         ),
       ),
     arithmetic_for_header: ($) =>
+      seq($._arithmetic_for_header_content, $._arithmetic_end),
+    _arithmetic_for_header_content: ($) =>
       seq(
         $._arithmetic_for_begin,
         $._arithmetic_open_source,
@@ -1587,12 +1600,15 @@ export default grammar({
         optional(field("update", $.arithmetic_source)),
         $._arithmetic_close_first_source,
         $._arithmetic_close_source,
-        $._arithmetic_end,
       ),
     arithmetic_command: ($) => redirected($, $._arithmetic_parentheses),
     _arithmetic_parentheses: ($) =>
+      seq($._arithmetic_parentheses_content, $._arithmetic_end),
+    _arithmetic_parentheses_content: ($) =>
       arithmeticParentheses($, $._arithmetic_begin),
     _arithmetic_expansion_parentheses: ($) =>
+      seq($._arithmetic_expansion_parentheses_content, $._arithmetic_end),
+    _arithmetic_expansion_parentheses_content: ($) =>
       arithmeticParentheses($, $._arithmetic_expression_begin),
     arithmetic_expansion: ($) =>
       seq(
@@ -1622,7 +1638,20 @@ export default grammar({
         prec.dynamic(1, field("expression", $._arithmetic_expression)),
         prec.dynamic(
           -1,
-          repeat1(choice($._arithmetic_part, $.parenthesized_arithmetic)),
+          repeat1(
+            choice(
+              $._arithmetic_part,
+              $.parenthesized_arithmetic,
+              alias(
+                $._open_parenthesized_arithmetic,
+                $.parenthesized_arithmetic,
+              ),
+              alias(
+                $._open_arithmetic_function_source,
+                $.arithmetic_function_source,
+              ),
+            ),
+          ),
         ),
       ),
     _arithmetic_candidate_content: ($) =>
@@ -1660,7 +1689,11 @@ export default grammar({
         seq(
           $._candidate_group_open_source,
           optional($.arithmetic_candidate_source_expression),
-          choice($._candidate_group_close_source, $._subscript_paren_end),
+          choice(
+            $._candidate_group_close_source,
+            $._subscript_paren_end,
+            $._arithmetic_group_end,
+          ),
         ),
       ),
     arithmetic_candidate_source_expression: ($) =>
@@ -1728,6 +1761,7 @@ export default grammar({
           $._subscript_paren_end,
           $._array_key_group_close_source,
           $._arithmetic_function_close_source,
+          $._arithmetic_group_end,
         ),
       ),
     arithmetic_candidate_function_name: ($) =>
@@ -1750,12 +1784,25 @@ export default grammar({
         optional($.arithmetic_source),
         $._arithmetic_group_close_source,
       ),
+    _open_parenthesized_arithmetic: ($) =>
+      seq(
+        $._arithmetic_group_open_source,
+        optional($.arithmetic_source),
+        $._arithmetic_group_end,
+      ),
     arithmetic_function_source: ($) =>
       seq(
         field("name", $.arithmetic_function_name),
         $._arithmetic_function_open_source,
         optional(field("arguments", $.arithmetic_argument_source)),
         $._arithmetic_function_close_source,
+      ),
+    _open_arithmetic_function_source: ($) =>
+      seq(
+        field("name", $.arithmetic_function_name),
+        $._arithmetic_function_open_source,
+        optional(field("arguments", $.arithmetic_argument_source)),
+        $._arithmetic_group_end,
       ),
     arithmetic_argument_source: ($) => $._arithmetic_candidate_content,
     arithmetic_number: arithmeticNumber,
@@ -1772,12 +1819,13 @@ export default grammar({
         $._condition_begin,
         $._condition_open_source,
         $._condition_open_source,
-        repeat($.comment),
+        repeat($._condition_line),
         field("condition", $._conditional_expression),
-        repeat($.comment),
+        repeat($._condition_line),
         $._condition_close_first_source,
         $._condition_close_source,
       ),
+    _condition_line: ($) => choice($.comment, $.here_document_sequence),
     _conditional_expression: ($) =>
       choice($.conditional_or_expression, $._conditional_and),
     _conditional_and: ($) =>
@@ -1798,33 +1846,33 @@ export default grammar({
       prec.right(
         seq(
           alias($._condition_unary_operator_source, $.conditional_operator),
-          repeat($.comment),
+          repeat($._condition_line),
           optional($._conditional_unary_operands),
         ),
       ),
     _conditional_unary_operands: ($) =>
       seq(
         field("operand", $.word),
-        repeat(seq(repeat($.comment), field("operand", $.word))),
+        repeat(seq(repeat($._condition_line), field("operand", $.word))),
       ),
     conditional_binary_expression: ($) =>
       seq(
         field("left", $.word),
-        repeat($.comment),
+        repeat($._condition_line),
         choice(
           seq(
             alias($._condition_binary_operator_source, $.conditional_operator),
-            repeat($.comment),
+            repeat($._condition_line),
             field("right", $.word),
           ),
           seq(
             alias($._condition_pattern_operator_source, $.conditional_operator),
-            repeat($.comment),
+            repeat($._condition_line),
             field("right", $.conditional_pattern),
           ),
           seq(
             alias($._condition_regex_operator_source, $.conditional_operator),
-            repeat($.comment),
+            repeat($._condition_line),
             field("right", $.regex_operand),
           ),
         ),
@@ -1832,31 +1880,31 @@ export default grammar({
     conditional_negation: ($) =>
       seq(
         alias($._condition_not_source, $.conditional_operator),
-        repeat($.comment),
+        repeat($._condition_line),
         field("operand", $._conditional_not),
       ),
     conditional_and_expression: ($) =>
       seq(
         field("left", $._conditional_and),
-        repeat($.comment),
+        repeat($._condition_line),
         alias($.and_if, $.conditional_operator),
-        repeat($.comment),
+        repeat($._condition_line),
         field("right", $._conditional_not),
       ),
     conditional_or_expression: ($) =>
       seq(
         field("left", $._conditional_expression),
-        repeat($.comment),
+        repeat($._condition_line),
         alias($.or_if, $.conditional_operator),
-        repeat($.comment),
+        repeat($._condition_line),
         field("right", $._conditional_and),
       ),
     conditional_group: ($) =>
       seq(
         $._condition_group_open_source,
-        repeat($.comment),
+        repeat($._condition_line),
         field("condition", $._conditional_expression),
-        repeat($.comment),
+        repeat($._condition_line),
         $._condition_group_close_source,
       ),
     conditional_pattern: ($) => seq($._word_begin, $._word_source, $._word_end),
@@ -2767,7 +2815,8 @@ export default grammar({
         ),
       ),
     glob_argument_text: ($) => lexeme($, "glob_argument_text"),
-    glob_modifier: ($) =>
+    glob_modifier: ($) => seq($._glob_modifier_content, $._modifier_end),
+    _glob_modifier_content: ($) =>
       parameterModifier(
         $,
         modifierOperation($, $._bounded_modifier_substitution),
@@ -2909,28 +2958,16 @@ export default grammar({
           seq(
             $._parameter_dollar_source,
             optional($.parameter_length_operator),
-            choice(
-              seq(
-                field("parameter", $.positional_parameter),
-                optional(
-                  alias(
-                    $._positional_parameter_suffix_source,
-                    $.parameter_suffix_source,
-                  ),
-                ),
-              ),
-              seq(
-                field(
-                  "parameter",
-                  choice(
-                    $.variable_name,
-                    $.special_parameter,
-                    $.parameter_source,
-                  ),
-                ),
-                optional($.parameter_suffix_source),
+            field(
+              "parameter",
+              choice(
+                $.variable_name,
+                $.positional_parameter,
+                $.special_parameter,
+                $.parameter_source,
               ),
             ),
+            optional($.parameter_suffix_source),
           ),
         ),
       ),
@@ -2953,7 +2990,14 @@ export default grammar({
       choice(
         seq(
           repeat1(
-            choice($.parameter_prefix_operator, $._empty_parameter_quote),
+            choice(
+              $.parameter_prefix_operator,
+              $._empty_parameter_quote,
+              seq(
+                choice($._sq_open_source, $._dq_open_source),
+                $._parameter_quote_continue,
+              ),
+            ),
           ),
           optional($.parameter_length_operator),
         ),
@@ -2974,6 +3018,11 @@ export default grammar({
             ),
           ),
           repeat($._empty_parameter_quote),
+        ),
+        seq(
+          $._dq_open_source,
+          field("parameter", $._nested_parameter_reference),
+          $._parameter_quote_continue,
         ),
       ),
     _nested_parameter_reference: ($) =>
@@ -3026,7 +3075,7 @@ export default grammar({
             alias($._unbraced_array_subscript, $.array_subscript),
             repeat(alias($._unbraced_parameter_modifier, $.parameter_modifier)),
           ),
-          $._positional_parameter_suffix_source,
+          repeat1(alias($._unbraced_parameter_modifier, $.parameter_modifier)),
         ),
       ),
     _unbraced_subscript_prefix: ($) =>
@@ -3044,7 +3093,6 @@ export default grammar({
     _unbraced_subscript_open_source: ($) =>
       seq(
         choice($._unbraced_subscript_open, $._deferred_subscript_open),
-        repeat($._prefix),
         alias($._character_left_bracket, "["),
       ),
     _subscript_prefix_source: ($) =>
@@ -3060,8 +3108,6 @@ export default grammar({
       ),
     _subscript_prefix_open_source: ($) =>
       punctuation($, "subscript_prefix_open", "["),
-    _positional_parameter_suffix_source: ($) =>
-      repeat1(alias($._unbraced_parameter_modifier, $.parameter_modifier)),
     parameter_length_operator: ($) => lexeme($, "parameter_length_operator"),
     parameter_prefix_operator: ($) => lexeme($, "parameter_prefix_operator"),
     parameter_flags: ($) =>
@@ -3112,7 +3158,12 @@ export default grammar({
       ),
     flag_argument_source: ($) =>
       repeat1(
-        choice($.flag_argument_text, ...quotedParts($), ...expansions($)),
+        choice(
+          $.flag_argument_text,
+          $.process_substitution,
+          ...quotedParts($),
+          ...expansions($),
+        ),
       ),
     flag_argument_text: ($) => lexeme($, "flag_argument_text"),
     _flag_argument_open_source: ($) => lexeme($, "flag_argument_open"),
@@ -3153,8 +3204,12 @@ export default grammar({
       lexeme($, "parameter_substring_separator"),
     _parameter_modifiers: ($) => repeat1($.parameter_modifier),
     parameter_modifier: ($) =>
+      seq($._parameter_modifier_content, $._modifier_end),
+    _parameter_modifier_content: ($) =>
       parameterModifier($, modifierOperation($, $._modifier_substitution)),
     _unbraced_parameter_modifier: ($) =>
+      seq($._unbraced_parameter_modifier_content, $._modifier_end),
+    _unbraced_parameter_modifier_content: ($) =>
       parameterModifier(
         $,
         modifierOperation($, $._unbraced_modifier_substitution),
@@ -3240,7 +3295,6 @@ export default grammar({
     _parameter_operand_quote: ($) =>
       seq(
         $._parameter_quote_close,
-        repeat($._prefix),
         choice(
           alias($._character_single_quote, "'"),
           alias($._character_double_quote, '"'),

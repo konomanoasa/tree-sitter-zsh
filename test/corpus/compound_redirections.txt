@@ -72,6 +72,75 @@ E
           (here_document_end_text))))))
 
 ==================
+Blanks and a line continuation may separate a variable descriptor from its operator
+==================
+print a {fd} >out {gd}	&>err {hd} \
+<in
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (literal))
+            (io_file
+              (io_variable
+                name: (variable_name))
+              (redirect_operator)
+              filename: (word
+                (literal)))
+            (io_file
+              (io_variable
+                name: (variable_name))
+              (redirect_operator)
+              filename: (word
+                (literal)))
+            (io_file
+              (io_variable
+                name: (variable_name))
+              (line_continuation)
+              (redirect_operator)
+              filename: (word
+                (literal)))))))))
+
+==================
+A braced name stays an argument before another word or a numeric descriptor
+==================
+print {fd} a >out {gd} 2>err
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (brace_expansion
+                (literal)))
+            argument: (word
+              (literal))
+            (io_file
+              (redirect_operator)
+              filename: (word
+                (literal)))
+            argument: (word
+              (brace_expansion
+                (literal)))
+            (io_file
+              (io_number)
+              (redirect_operator)
+              filename: (word
+                (literal)))))))))
+
+==================
 Exec permits a variable descriptor without a following command name
 ==================
 exec {fd}>out
@@ -315,3 +384,5 @@ A redirection cannot separate always from its handler
 ==================
 { :; } always >middle { :; }
 ---
+
+

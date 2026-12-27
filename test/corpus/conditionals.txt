@@ -2628,3 +2628,5 @@ A case item separator cannot terminate a brace branch
 ==================
 case x in x) if [[ x ]] { :; };; esac
 ---
+
+

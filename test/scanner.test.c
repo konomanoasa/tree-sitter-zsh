@@ -802,6 +802,29 @@ static void logical_lookahead_restores_each_continuation_stage(void) {
   }
 }
 
+static void reference_quotes_survive_scanner_serialization(void) {
+  const enum Token quotes[] = {SQ_OPEN, DQ_OPEN};
+  for (size_t i = 0; i < sizeof(quotes) / sizeof(*quotes); ++i) {
+    struct Scanner state = {0}, copy = {0};
+    assert(init_source(&state));
+    assert(commit(&state, PARAMETER_OPEN));
+    assert(commit(&state, quotes[i]));
+    assert(commit(&state, PARAMETER_QUOTE_CONTINUE));
+    char encoded[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
+    unsigned length =
+      tree_sitter_zsh_external_scanner_serialize(&state, encoded);
+    assert(length > 0);
+    tree_sitter_zsh_external_scanner_deserialize(&copy, encoded, length);
+    assert(copy.count == 1 && copy.contexts[0].source_depth == 1);
+    assert(copy.parameter_count == 2);
+    assert(copy.parameter_frames[1].reference_quote);
+    assert(copy.parameter_frames[1].opener == quotes[i]);
+    assert(parameter_source_literal(&copy) == (quotes[i] == SQ_OPEN));
+    clear(&copy);
+    clear(&state);
+  }
+}
+
 static void
 parameter_source_state_preserves_owners_and_pending_command_source(void) {
   struct Scanner state = {0}, copy = {0};
@@ -1366,6 +1389,7 @@ int main(void) {
   scanner_state_round_trip_preserves_pending_documents();
   substitution_closures_release_only_their_pending_documents();
   decoded_delimiter_bytes_survive_state_restoration();
+  reference_quotes_survive_scanner_serialization();
   parameter_source_state_preserves_owners_and_pending_command_source();
   scanner_state_overflow_never_truncates_the_context_stack();
   modifier_operand_start_survives_state_restoration();

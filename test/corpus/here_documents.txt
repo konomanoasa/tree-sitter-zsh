@@ -733,6 +733,60 @@ print after
               (literal))))))))
 
 ==================
+Unbraced subscripts run across the lines of a heredoc body
+==================
+cat <<Z
+$x[1
++ 2] $x[(r)a*
+]
+Z
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_text)))))))
+    (here_document_sequence
+      line_end: (here_document_line_end)
+      document: (here_document
+        (here_document_body
+          (parameter_expansion
+            parameter: (variable_name)
+            (parameter_suffix_source
+              (array_subscript
+                source: (subscript_source
+                  candidate: (arithmetic_candidate_binary_expression
+                    left: (arithmetic_candidate_number
+                      (number_digits))
+                    operator: (arithmetic_candidate_operator)
+                    right: (arithmetic_candidate_number
+                      (number_digits)))))))
+          (here_document_text)
+          (parameter_expansion
+            parameter: (variable_name)
+            (parameter_suffix_source
+              (array_subscript
+                source: (subscript_source
+                  (subscript_flags
+                    (subscript_flag
+                      (subscript_flag_name)))
+                  candidate: (subscript_pattern_candidate
+                    (pattern_candidate_text)
+                    (pattern_candidate_star_source)
+                    (pattern_candidate_text))))))
+          (here_document_text))
+        (here_document_end
+          (here_document_end_text))))))
+
+==================
 Quoted here-document body ends at the closing backquote
 ==================
 x=`cat <<'E'
@@ -768,3 +822,134 @@ x=`cat <<'E'
                       document: (here_document
                         (here_document_body
                           (quoted_here_document_text))))))))))))))
+
+==================
+A pending heredoc body begins at a newline inside a condition
+==================
+cat <<X && [[ -n
+b
+X
+ a ]]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_text))))))
+      (and_if)
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_unary_expression
+                (conditional_operator)
+                (here_document_sequence
+                  line_end: (here_document_line_end)
+                  document: (here_document
+                    (here_document_body
+                      (here_document_text))
+                    (here_document_end
+                      (here_document_end_text))))
+                operand: (word
+                  (literal))))))))))
+
+==================
+A comment before the newline belongs to the heredoc sequence inside a condition
+==================
+cat <<X <<Y; [[ a == # c
+b
+X
+c
+Y
+a ]]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_text)))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_text)))))))
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_binary_expression
+                left: (word
+                  (literal))
+                (conditional_operator)
+                (here_document_sequence
+                  (comment
+                    (comment_text))
+                  line_end: (here_document_line_end)
+                  document: (here_document
+                    (here_document_body
+                      (here_document_text))
+                    (here_document_end
+                      (here_document_end_text)))
+                  document: (here_document
+                    (here_document_body
+                      (here_document_text))
+                    (here_document_end
+                      (here_document_end_text))))
+                right: (conditional_pattern
+                  (literal))))))))))
+
+==================
+A heredoc body inside a condition is not an operand of the preceding unary spelling
+==================
+cat <<X; [[ -n
+==
+X
+== a ]]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            (io_here
+              (dless)
+              here_end: (word
+                (here_end_text)))))))
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (conditional_command
+              condition: (conditional_binary_expression
+                left: (word
+                  (literal))
+                (here_document_sequence
+                  line_end: (here_document_line_end)
+                  document: (here_document
+                    (here_document_body
+                      (here_document_text))
+                    (here_document_end
+                      (here_document_end_text))))
+                (conditional_operator)
+                right: (conditional_pattern
+                  (literal))))))))))

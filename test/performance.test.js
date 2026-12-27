@@ -23,6 +23,11 @@ const recoveryWorkloads = [
     source: (n) => `cat <<E\n\${(j)name}\n${"x".repeat(n)}\nE\necho AFTER\n`,
   },
   {
+    name: "heredoc bodies with unclosed subscripts",
+    units: 1024,
+    source: (n) => `cat <<E\n${"$x[1\n".repeat(n)}E\necho AFTER\n`,
+  },
+  {
     name: "unknown parameter flag sequences",
     units: 1024,
     source: (n) => `echo BEFORE\necho \${(${"?".repeat(n)})name}\necho AFTER\n`,

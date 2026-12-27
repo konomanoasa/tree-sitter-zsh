@@ -1576,3 +1576,226 @@ A raw command case still requires a closing case boundary
 ==================
 print ${(j.$(repeat 1 { :; } then case x in x).)x}
 ---
+
+
+
+==================
+Braces in subscript flag arguments pair across the arguments of a braced parameter
+==================
+print ${x[(s:{:s:}:)1]}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                subscript: (array_subscript
+                  source: (subscript_source
+                    (subscript_flags
+                      (subscript_flag
+                        (subscript_flag_name)
+                        argument: (flag_argument
+                          (flag_argument_delimiter)
+                          (flag_argument_source
+                            (flag_argument_text))
+                          (flag_argument_delimiter)))
+                      (subscript_flag
+                        (subscript_flag_name)
+                        argument: (flag_argument
+                          (flag_argument_delimiter)
+                          (flag_argument_source
+                            (flag_argument_text))
+                          (flag_argument_delimiter))))
+                    candidate: (arithmetic_candidate_number
+                      (number_digits))))))))))))
+
+==================
+A brace opened in a subscript flag argument pairs with a brace in the subscript
+==================
+print ${x[(s:{:)1}]}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                subscript: (array_subscript
+                  source: (subscript_source
+                    (subscript_flags
+                      (subscript_flag
+                        (subscript_flag_name)
+                        argument: (flag_argument
+                          (flag_argument_delimiter)
+                          (flag_argument_source
+                            (flag_argument_text))
+                          (flag_argument_delimiter))))
+                    (arithmetic_candidate_number
+                      (number_digits))
+                    (subscript_text)))))))))))
+
+==================
+A closing brace in a subscript flag argument is text in an unbraced parameter
+==================
+print $x[(s:}:)1]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_suffix_source
+                  (array_subscript
+                    source: (subscript_source
+                      (subscript_flags
+                        (subscript_flag
+                          (subscript_flag_name)
+                          argument: (flag_argument
+                            (flag_argument_delimiter)
+                            (flag_argument_source
+                              (flag_argument_text))
+                            (flag_argument_delimiter))))
+                      candidate: (arithmetic_candidate_number
+                        (number_digits)))))))))))))
+
+==================
+A closing brace in a subscript flag argument ends a braced parameter early
+:error
+==================
+print ${x[(s:}:)1]}
+---
+
+
+
+
+==================
+An opening brace in a subscript flag argument needs its pair in a braced parameter
+:error
+==================
+print ${x[(s:{:)1]}
+---
+
+
+
+
+==================
+A quote opened in a subscript flag argument closes after the parameter brace
+==================
+print ${x[(s:":)1]}"}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                subscript: (array_subscript
+                  source: (subscript_source
+                    (subscript_flags
+                      (subscript_flag
+                        (subscript_flag_name)
+                        argument: (flag_argument
+                          (flag_argument_delimiter)
+                          (flag_argument_source
+                            (flag_argument_text))
+                          (flag_argument_delimiter))))
+                    candidate: (arithmetic_candidate_number
+                      (number_digits))))
+                (parameter_closing_source)))))))))
+
+==================
+A quote opened in a flag argument hides a closing brace in the subscript
+==================
+v=${(j:":)x[}]}"}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            (assignment_word
+              name: (variable_name)
+              (assignment_operator)
+              value: (assignment_value
+                (parameter_expansion
+                  (parameter_flags
+                    (parameter_flag
+                      (parameter_flag_name)
+                      argument: (flag_argument
+                        (flag_argument_delimiter)
+                        (flag_argument_source
+                          (flag_argument_text))
+                        (flag_argument_delimiter))))
+                  parameter: (variable_name)
+                  subscript: (array_subscript
+                    source: (subscript_source
+                      (subscript_text)))
+                  (parameter_closing_source))))))))))
+
+==================
+A quote opened in a subscript flag argument can close inside the subscript
+==================
+print ${x[(s:":)1"]}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                subscript: (array_subscript
+                  source: (subscript_source
+                    (subscript_flags
+                      (subscript_flag
+                        (subscript_flag_name)
+                        argument: (flag_argument
+                          (flag_argument_delimiter)
+                          (flag_argument_source
+                            (flag_argument_text))
+                          (flag_argument_delimiter))))
+                    (arithmetic_candidate_number
+                      (number_digits))))))))))))
+
+==================
+A quote opened in a subscript flag argument cannot close between the subscript and the brace
+:error
+==================
+print ${x[(s:":)1]"}
+---
+
+
+

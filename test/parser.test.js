@@ -801,12 +801,10 @@ for (const language of grammars) {
     });
 
     test("a process substitution after an unbraced subscript group stays in the same argument", () => {
-      for (const [word, prefix, group, substitution, continuations = []] of [
+      for (const [word, prefix, group, substitution] of [
         ["$x[a(b)<(c)]", "[a(b)", "(b)", "<(c)"],
         ["$x[(a)<(b)]", "[(a)", "(a)", "<(b)"],
         ["$x[a(b)>(c)]", "[a(b)", "(b)", ">(c)"],
-        ["$x[a(b)<\\\n(c)]", "[a(b)", "(b)", "<\\\n(c)", ["\\"]],
-        ["$x[(a)>\\\n(b)]", "[(a)", "(a)", ">\\\n(b)", ["\\"]],
         ["$x[(r)<1-3><(c)]", "[(r)<1-3>", "(r)", "<(c)"],
       ]) {
         const source = `print ${word} NEXT\n`;
@@ -820,7 +818,6 @@ for (const language of grammars) {
           [substitution],
           source,
         );
-        assert.deepEqual(values("line_continuation"), continuations, source);
         assert.deepEqual(
           nodes.filter((n) => n.field === "argument").map((n) => n.text),
           [word, "NEXT"],
@@ -830,8 +827,8 @@ for (const language of grammars) {
       for (const source of [
         "print $x[a(b)<c] NEXT\n",
         "print $x[a(b)<(c) NEXT\n",
-        "print $x[a(b)<\\\n(c) NEXT\n",
-        "print $x[(a)>\\\n(b) NEXT\n",
+        "print $x[a(b)<\\\n(c)] NEXT\n",
+        "print $x[(a)>\\\n(b)] NEXT\n",
         "print $x[(a)<(b] NEXT\n",
       ])
         assert.ok(parse(source).hasError, source);
@@ -1262,25 +1259,29 @@ for (const language of grammars) {
     }
 
     test("substitution modifiers keep interrupted reference text within each operand", () => {
+      // A null list marks operands that hold more than one text node.
       for (const [expansion, tail, pattern, replacement, nested] of [
         ["$v:s/$a[/]/", "x/", "$a[", "]", []],
+        ["$v:s/$0[/]/", "x/", "$0[", "]", []],
+        ["$v:s/p/$#00[1", "", "p", "$#00[1", []],
         ["$v:s/$a:s!/!x!/", "x/", "$a:s!", "!x!", []],
         ["$v:s/p/$a[/", "]/", "p", "$a[", []],
         [`\${v:s/$a[/]/}`, "", "$a[", "]", []],
         ["$v:s/p/$a[1", "", "p", "$a[1", []],
         ["$v:s]$a[1]x]", "", "$a[1", "x", []],
-        ["$v:s[$a[x[", "", "$a", "x", ["$a"]],
-        ["$v:sx$axBx", "", "$a", "B", ["$a"]],
-        ["$v:sa$#aRa", "", "$#", "R", ["$#"]],
+        ["$v:s[$a[x[", "", "$a", "x", []],
+        ["$v:sx$axBx", "", "$a", "B", []],
+        ["$v:sa$#aRa", "", "$#", "R", []],
         ["$v:sa$+aRa", "", "$+", "R", []],
         ["$v:s/$a[1$b[2$c[/R/", "", "$a[1$b[2$c[", "R", []],
-        ["$v:s/$a[1$b[2$c[3]/R/", "", "$a[1$b[2$c[3]", "R", ["$c[3]"]],
-        ["$v:s/$a[1]:s!/x/", "", "$a[1]:s!", "x", ["$a[1]"]],
-        ["$v:s/$a:s!p!$b[/]/", "x/", "$a:s!p!$b[", "]", ["$a:s!p!$b["]],
-        ["$v:s/$a:s!p!r!/x/", "", "$a:s!p!r!", "x", ["$a:s!p!r!"]],
-        ['$v:s/$a["\\/"]/x/', "", '$a["\\/"]', "x", ['$a["\\/"]']],
-        [`\${v:s|"\${x/a/b}"|y|}`, "", `"\${x/a/b}"`, "y", [`\${x/a/b}`]],
-        [`$v:s/\${x:-a\\/b}/y/`, "", `\${x:-a\\/b}`, "y", [`\${x:-a\\/b}`]],
+        ["$v:s/$a[1$b[2$c[3]/R/", "", "$a[1$b[2$c[3]", "R", null],
+        ["$v:s/$a[1]:s!/x/", "", "$a[1]:s!", "x", null],
+        ["$v:s/$a:s!p!$b[/]/", "x/", "$a:s!p!$b[", "]", null],
+        ["$v:s/$a:s!p!r!/x/", "", "$a:s!p!r!", "x", null],
+        ['$v:s/$a["\\/"]/x/', "", '$a["\\/"]', "x", null],
+        [`\${v:s|"\${x/a/b}"|y|}`, "", `"\${x/a/b}"`, "y", null],
+        [`$v:s/\${x:-a\\/b}/y/`, "", `\${x:-a\\/b}`, "y", []],
+        ["$v:s/p/$a[1]/", "", "p", "$a[1]", ["$a[1]"]],
       ]) {
         const source = `print ${expansion}${tail}\nprint AFTER\n`;
         const nodes = sourceNodes(valid(source), source);
@@ -1299,10 +1300,10 @@ for (const language of grammars) {
           nodes
             .filter(({ type }) => type === "parameter_expansion")
             .map(({ text }) => text),
-          [expansion, ...nested],
+          [expansion, ...(nested ?? [])],
           source,
         );
-        if (!nested.length) {
+        if (nested && !nested.length) {
           for (const operand of operands) {
             const child = nodes[nodes.indexOf(operand) + 1];
             const type =
@@ -1714,7 +1715,6 @@ for (const language of grammars) {
         [`\${x:W\\"\\h}`, '"'],
         [`\${x:W\\}\\h}`, "}"],
         [`\${x:W\\\\\\h}`, "\\"],
-        ["*(:W\\;\\h)", ";"],
         ['"$x:W\\;\\h"', ";"],
       ]) {
         const source = `print ${word} NEXT\nprint AFTER\n`;
@@ -1733,6 +1733,91 @@ for (const language of grammars) {
       for (const word of ['"$x:W\\$\\h"', "$x:W\\;\\ h"])
         assert.doesNotMatch(valid(`print ${word}\n`), /modifier_control/, word);
       assert.ok(parse(`print "\${x:W\\$\\h}"\n`).hasError);
+    });
+
+    test("a separator control argument keeps a subscript cut by its delimiter as text", () => {
+      for (const [word, text, literals] of [
+        [`\${x:W:$n[1:h}`, "$n[1", ["NEXT", "print", "AFTER"]],
+        ["$x:W.$n[1.h", "$n[1", ["NEXT", "print", "AFTER"]],
+        ['"$x:W.$#n[$m[1.h"', "$#n[$m[1", ["NEXT", "print", "AFTER"]],
+        [`\${x:W:$n["a":h}`, '$n["a"', ["NEXT", "print", "AFTER"]],
+        ["$x:W:$n[1:h]", "$n[1", ["]", "NEXT", "print", "AFTER"]],
+        ["$x:W=$n[1=h]", "$n[1", ["]", "NEXT", "print", "AFTER"]],
+        [`"\${x:W*$n[1*h}"`, "$n[1", ["NEXT", "print", "AFTER"]],
+        [`\${x:W[$n[1]h}`, "$n[1", ["NEXT", "print", "AFTER"]],
+        ["$x:W{$n[1}h", "$n[1", ["NEXT", "print", "AFTER"]],
+        ["$x:W=$n[a\\=b=h", "$n[a\\=b", ["NEXT", "print", "AFTER"]],
+      ]) {
+        const source = `print ${word} NEXT\nprint AFTER\n`;
+        const nodes = sourceNodes(valid(source), source);
+        const values = (type) =>
+          nodes.filter((n) => n.type === type).map((n) => n.text);
+        assert.deepEqual(values("flag_argument_text"), [text], source);
+        assert.deepEqual(values("array_subscript"), [], source);
+        assert.equal(values("modifier_name").at(-1), "h", source);
+        assert.deepEqual(
+          values("literal").slice(-literals.length),
+          literals,
+          source,
+        );
+      }
+      for (const [word, subscript] of [
+        [`\${x:W:$n[1]:h}`, "[1]"],
+        ['$x:W=$n["a=b"]=h', '["a=b"]'],
+      ]) {
+        const closed = `print ${word}\n`;
+        assert.deepEqual(
+          sourceNodes(valid(closed), closed)
+            .filter((n) => n.type === "array_subscript")
+            .map((n) => n.text),
+          [subscript],
+          closed,
+        );
+      }
+      for (const word of [
+        `\${x:F:$n[1:h}`,
+        "$x:F:$n[1:2]:h",
+        `\${x:F[$n[1]]h}`,
+        '"$x:F=$n[1=h"',
+      ])
+        assert.ok(parse(`print ${word}\n`).hasError, word);
+    });
+
+    test("a quoting character is no delimiter of a glob qualifier modifier", () => {
+      for (const [word, names, quoted] of [
+        ["*(:s\\;a\\;b\\;)", ["s"], ["\\;", "\\;", "\\;"]],
+        ["*(:F\\;1\\;h)", ["F"], ["\\;", "\\;"]],
+        ["*(:W\\a\\)ba\\h)", ["W"], ["\\a", "\\)", "\\h"]],
+        ['*(:F";"1";"h)', ["F"], ['";"', '";"']],
+        ["*(:s';'a';'b';')", ["s"], ["';'", "';'", "';'"]],
+        ["*(:s$'\\x3a'a:b:)", ["s"], ["$'\\x3a'"]],
+      ]) {
+        const source = `print ${word} NEXT\nprint AFTER\n`;
+        const nodes = sourceNodes(valid(source), source);
+        const values = (...types) =>
+          nodes.filter((n) => types.includes(n.type)).map((n) => n.text);
+        assert.deepEqual(values("modifier_name"), names, source);
+        assert.deepEqual(
+          values(
+            "escaped_character",
+            "double_quoted",
+            "single_quoted",
+            "dollar_single_quoted",
+          ),
+          quoted,
+          source,
+        );
+        assert.deepEqual(
+          values("modifier_separator", "flag_argument"),
+          [],
+          source,
+        );
+        assert.deepEqual(
+          values("literal").slice(-3),
+          ["NEXT", "print", "AFTER"],
+          source,
+        );
+      }
     });
 
     test("a backslash control delimiter of a quoted source keeps the characters a backslash quotes there and closes at a quoted backslash", () => {
@@ -1804,14 +1889,14 @@ for (const language of grammars) {
       }
     });
 
-    test("an unbraced control argument keeps a process substitution of its word whole", () => {
-      for (const [word, argument, texts] of [
-        ["$x:W(<(print 2))h", "(<(print 2))", ["<(print 2)"]],
-        ["$x:W(a<(print 2)b)h", "(a<(print 2)b)", ["a", "<(print 2)", "b"]],
-        ["$x:F(<(print 2))h", "(<(print 2))", ["<(print 2)"]],
-        ['"$x:W"<(print 2)"h"', '"<(print 2)"', ["<(print 2)"]],
-        ["$x:W`<(print 2`h", "`<(print 2`", ["<(print 2"]],
-        [`\${u:-$x:W.<(print .h).u}`, ".<(print .", ["<(print "]],
+    test("an unbraced control argument owns the process substitution that zsh runs in it", () => {
+      for (const [word, argument, texts, processes] of [
+        ["$x:W(<(print 2))h", "(<(print 2))", [], ["<(print 2)"]],
+        ["$x:W(a<(print 2)b)h", "(a<(print 2)b)", ["a", "b"], ["<(print 2)"]],
+        ["$x:F(<(print 2))h", "(<(print 2))", [], ["<(print 2)"]],
+        ['"$x:W"<(print 2)"h"', '"<(print 2)"', [], ["<(print 2)"]],
+        ["$x:W`<(print 2`h", "`<(print 2`", ["<(print 2"], []],
+        [`\${u:-$x:W.<(print .h).u}`, ".<(print .", ["<(print "], []],
       ]) {
         const source = `print ${word} NEXT\nprint AFTER\n`;
         const nodes = sourceNodes(valid(source), source);
@@ -1820,7 +1905,7 @@ for (const language of grammars) {
         assert.deepEqual(values("flag_argument"), [argument], source);
         assert.deepEqual(values("flag_argument_text"), texts, source);
         assert.equal(values("modifier_name").at(-1), "h", source);
-        assert.deepEqual(values("process_substitution"), [], source);
+        assert.deepEqual(values("process_substitution"), processes, source);
         assert.deepEqual(
           values("literal").slice(-3),
           ["NEXT", "print", "AFTER"],
@@ -2124,6 +2209,53 @@ for (const language of grammars) {
       );
     });
 
+    test("here-document subscripts run across lines up to their closer", () => {
+      for (const [body, subscripts, text] of [
+        ["$x[1\n]\n", ["[1\n]"], ["\n"]],
+        ["pre $x[1\n+ 2] post\n", ["[1\n+ 2]"], ["pre ", " post\n"]],
+        ["$x[$y[1\n]]\n", ["[$y[1\n]]", "[1\n]"], ["\n"]],
+        ["$x[(r)a\n] $x[2\n,3]:u\n", ["[(r)a\n]", "[2\n,3]"], [" ", "\n"]],
+        ["$x[1\n]$x[2\n]\n", ["[1\n]", "[2\n]"], ["\n"]],
+      ]) {
+        const source = `cat <<E\n${body}E\nprint AFTER\n`;
+        const nodes = sourceNodes(valid(source), source);
+        assert.deepEqual(
+          nodes.filter((n) => n.type === "array_subscript").map((n) => n.text),
+          subscripts,
+          source,
+        );
+        assert.deepEqual(
+          nodes
+            .filter((n) => n.type === "here_document_text")
+            .map((n) => n.text),
+          text,
+          source,
+        );
+        assert.equal(
+          nodes.filter((n) => n.type === "simple_command").at(-1)?.text,
+          "print AFTER",
+        );
+      }
+      for (const body of [
+        "$x[1\n",
+        "$x[1\n] $y[2\n",
+        "$x[9\n$y[2\n]\n",
+        "$x[1\nE\n]\n",
+        "$(print $x[1\n])\n",
+      ]) {
+        const source = `cat <<E\n${body}E\nprint AFTER\n`;
+        const result = parse(source);
+        assert.ok(result.hasError, source);
+        assert.equal(
+          sourceNodes(result.output, source)
+            .filter((n) => n.type === "simple_command")
+            .at(-1)?.text,
+          "print AFTER",
+          source,
+        );
+      }
+    });
+
     test("a slash inside a multiline command ends the outer here-document modifier and preserves the inner one", () => {
       const source =
         "cat <<E\n$x:s/a/$(print $y:s/p/q\nprint INNER)\nTAIL/.\nE\nprint AFTER\n";
@@ -2179,6 +2311,50 @@ for (const language of grammars) {
       );
     });
 
+    test("a substitution modifier counts its delimiters inside a backquote substitution", () => {
+      for (const [word, pattern, replacement, separators, backquote] of [
+        [`\${x:s/\`print a/b\`}`, "`print a/b`", undefined, 1, "a/b"],
+        [`\${x:s/"\`print a/b\`"}`, '"`print a/b`', '"', 1, "a/b"],
+        ["$x:s/`print a/b`/c/", "`print a/b`", undefined, 2, "a/b"],
+        [`"\${x:s*\`print a*b\`}"`, "`print a*b`", undefined, 1, "a*b"],
+        [`\${x:s*\`print a*b\`*c*}`, "`print a*b`", "c", 3, "a*b"],
+        // Zsh does not run a pair that stays whole in the pattern.
+        [`\${x:s/\`print a\\/b\`/c/}`, "`print a\\/b`", "c", 3],
+      ]) {
+        const source = `print ${word} tail\n`;
+        const nodes = sourceNodes(valid(source), source);
+        assert.equal(
+          nodes.find((n) => n.field === "pattern")?.text,
+          pattern,
+          source,
+        );
+        assert.equal(
+          nodes.find((n) => n.field === "replacement")?.text,
+          replacement,
+          source,
+        );
+        assert.equal(
+          nodes.filter((n) => n.type === "modifier_separator").length,
+          separators,
+          source,
+        );
+        assert.deepEqual(
+          nodes
+            .filter((n) => n.type === "backquote_substitution")
+            .map((n) => n.text),
+          backquote ? [`\`print ${backquote}\``] : [],
+          source,
+        );
+      }
+      for (const word of [
+        `\${x:s/\`print a/b\`/c/}`,
+        `\${x:s/a/\`print a/b\`/}`,
+        "$x:s/a/`print a/b`",
+        `"\${x:s*\`print a*b\`*c*}"`,
+      ])
+        assert.ok(parse(`print ${word}\n`).hasError, word);
+    });
+
     test("a braced modifier resumes replacement references after a command pipeline", () => {
       for (const [word, pattern, replacement] of [
         [`\${x:s/"$(print a/b | cat)&"/}`, '"$(print a/b | cat)', '&"'],
@@ -2212,14 +2388,15 @@ for (const language of grammars) {
     });
 
     test("division can separate modifier operands while remaining an arithmetic operator", () => {
-      for (const [word, pattern, replacement, separators] of [
+      for (const [word, pattern, replacement, separators, text] of [
         [`\${x:s/"$((1/2))"}`, '"$((1/2))', '"', "/"],
         [`\${x:s/"$[1/2]"}`, '"$[1/2]', '"', "/"],
         [`\${x:gs/$[1/2]tail/:u}`, "$[1/2]", "tail", "//"],
         [`\${x:s/\${y:-$((1/2))}}`, `\${y:-$((1/2))`, "}", "/"],
-        [`\${x:s|"$[1/2]"|y|}`, '"$[1/2]"', "y", "|||"],
+        // Zsh does not evaluate an expansion that stays whole in the pattern.
+        [`\${x:s|"$[1/2]"|y|}`, '"$[1/2]"', "y", "|||", true],
         [`\${x:s]a]$[1/2]:h}`, "a", "$[1/2]", "]]"],
-        [`\${x:s)$((1/2)))y)}`, "$((1/2))", "y", ")))"],
+        [`\${x:s)$((1/2)))y)}`, "$((1/2))", "y", ")))", true],
         [`"\${x:s)$((1/2))}"`, "$((1/2))", undefined, ")"],
         ['$x:s/"$((1/2))"', '"$((1/2))', '"', "/"],
         ['$x:s/"$[1/2]"', '"$[1/2]', '"', "/"],
@@ -2253,7 +2430,7 @@ for (const language of grammars) {
                 n.type === "arithmetic_operator",
             )
             .map((n) => n.text),
-          ["1/2", "/"],
+          text ? [] : ["1/2", "/"],
           source,
         );
       }
@@ -2608,6 +2785,33 @@ for (const language of grammars) {
         `print \${x:s/a/=(if)/}\n`,
       ])
         assert.doesNotMatch(valid(source), /process_substitution/);
+    });
+
+    test("keyed element values keep process substitution bodies in enclosing lookahead", () => {
+      const list = "x=([k]==(case a in a) :;; esac) [j]+==(:;:))";
+      for (const { source, host } of [
+        { source: `(( $( ${list}\n) ))\n`, host: /arithmetic_command/ },
+        {
+          source: `print $x[$( ${list}\n)]\n`,
+          host: /parameter_suffix_source/,
+        },
+        {
+          source: `print $(( x[$( ${list}\n)] ))\n`,
+          host: /arithmetic_array_reference/,
+        },
+        { source: `x[$( ${list}\n)]=1\n`, host: /subscript: array_subscript/ },
+        { source: `x=([$( ${list}\n)]=1)\n`, host: /key: array_element_key/ },
+        {
+          source: `cat <<E\n$(( $( ${list}\n) ))\nE\n`,
+          host: /arithmetic_expansion/,
+        },
+      ]) {
+        const output = valid(source);
+        assert.match(output, host, source);
+        assert.doesNotMatch(output, /subshell/, source);
+        assert.equal(output.match(/ process_substitution/g)?.length, 2, source);
+        assert.match(output, /case_clause/, source);
+      }
     });
 
     test("process substitution remains structural inside original bracket arguments", () => {
@@ -3823,7 +4027,7 @@ for (const language of grammars) {
         ["[$#]", "$#", "bracket_expression"],
         ["[$~]", "$~", "bracket_expression"],
         ["a{$2:h}", "$2:h", "ere_dupl_symbol"],
-        ["a{$v:s/}/b/}", "$v:s/}/b/", "ere_dupl_symbol"],
+        ["a{$v:s/x/b/}", "$v:s/x/b/", "ere_dupl_symbol"],
         ["[$v:s/]/b/]", "$v:s/]/b/", "bracket_expression"],
         ['[$v:s"a b"c" ] "]', '$v:s"a b"c"', "bracket_expression"],
         ["[$v:s`] a`b`:s`b`c`]", "$v:s`] a`b`:s`b`c`", "bracket_expression"],
@@ -3845,6 +4049,67 @@ for (const language of grammars) {
         assert.deepEqual(
           parts("simple_command").map(({ text }) => text),
           ["print AFTER"],
+        );
+      }
+    });
+
+    test("unbraced substitution operands close regex groups and braces opened before the reference", () => {
+      for (const { pattern, operand, replacement } of [
+        { pattern: "(a$v:s/b)c/d/", operand: "b)c", replacement: "d" },
+        { pattern: "{$v:s/b}c/d/", operand: "b}c", replacement: "d" },
+        { pattern: "a{$v:s/}/b/", operand: "}", replacement: "b" },
+        { pattern: "{{{$v:s}b}c}", operand: "b", replacement: "c" },
+        { pattern: "({$v:s/b)c/d/}", operand: "b)c", replacement: "d" },
+      ]) {
+        const source = `[[ x =~ ${pattern} ]]\nprint AFTER\n`;
+        const nodes = sourceNodes(valid(source), source);
+        const texts = (field) =>
+          nodes
+            .filter(
+              (node) =>
+                node.type === "parameter_modifier_source" &&
+                node.field === field,
+            )
+            .map(({ text }) => text);
+        assert.deepEqual(
+          nodes
+            .filter((node) => node.type === "regex_operand")
+            .map(({ text }) => text),
+          [pattern],
+        );
+        assert.deepEqual(texts("pattern"), [operand], source);
+        assert.deepEqual(texts("replacement"), [replacement], source);
+        assert.deepEqual(
+          nodes
+            .filter((node) => node.type === "simple_command")
+            .map(({ text }) => text),
+          ["print AFTER"],
+        );
+      }
+      for (const pattern of [
+        "(a$v:s/b)c/d/)",
+        "{$v:s/b}c/d/}",
+        "a{$v:s/}/b/}",
+        "{$v:s}b}c}",
+        "a{1,$v:s/}/2/}",
+      ])
+        assert.equal(parse(`[[ x =~ ${pattern} ]]\n`).hasError, true, pattern);
+    });
+
+    test("control argument delimiters pair with the groups and braces of a regex operand", () => {
+      for (const { pattern, modifiers } of [
+        { pattern: "(($v:F)2)h", modifiers: [":F)2)h"] },
+        { pattern: "{{a,$v:W}b}h", modifiers: [":W}b}h"] },
+        { pattern: "{a,$v:W}b}h", modifiers: [] },
+      ]) {
+        const source = `[[ x =~ ${pattern} ]]\n`;
+        const nodes = sourceNodes(valid(source), source);
+        assert.deepEqual(
+          nodes
+            .filter((node) => node.type === "parameter_modifier")
+            .map(({ text }) => text),
+          modifiers,
+          source,
         );
       }
     });
@@ -4050,6 +4315,49 @@ for (const language of grammars) {
         "print ((($x:s)a)b))",
         "print {{{$x:s}a}b}}",
         "print {$x:s}a}b",
+      ]) {
+        assert.ok(parse(source).hasError, source);
+      }
+    });
+
+    test("operands of an unbraced substitution keep the closers of groups opened before the reference", () => {
+      for (const [word, pattern, replacement] of [
+        ["(a$x:s/b)c/d/", "b)c", "d"],
+        ["(a$x:s/b/c)d/", "b", "c)d"],
+        ["((a$x:s/b/c)d)e/", "b", "c)d)e"],
+        ["(a$x:s/[b)]/c/", "[b)]", "c"],
+        ["(a$x:s/b(c)d)e/f/", "b(c)d)e", "f"],
+        ["{a,$x:s/b}c/d/", "b}c", "d"],
+        ["{a,$x:s/b/c}d/", "b", "c}d"],
+        ["({a,$x:s/b/c)d/}", "b", "c)d"],
+        ["(a$x:s/b/c/)d", "b", "c"],
+        ["{a,$x:s/b/c/}d", "b", "c"],
+      ]) {
+        const source = `print ${word} NEXT\n`;
+        const nodes = sourceNodes(valid(source), source);
+        assert.deepEqual(
+          nodes
+            .filter(
+              ({ field }) => field === "pattern" || field === "replacement",
+            )
+            .map(({ field, text }) => [field, text]),
+          [
+            ["pattern", pattern],
+            ["replacement", replacement],
+          ],
+          source,
+        );
+        assert.equal(
+          nodes.filter(({ field }) => field === "argument").at(-1)?.text,
+          "NEXT",
+          source,
+        );
+      }
+      for (const source of [
+        "print (a$x:s/b)c/d/)",
+        "print (a$x:s/b)c",
+        "print {a,$x:s/b}c/d/}",
+        "[[ a == (a$x:s/b)c/d/) ]]",
       ]) {
         assert.ok(parse(source).hasError, source);
       }
@@ -5695,8 +6003,38 @@ for (const language of grammars) {
       }
     });
 
+    test("reference quotes end in the operand that contains the closing delimiter", () => {
+      for (const [reference, type, expected] of [
+        [`\${"$[1]#x"}`, "array_subscript", ["[1]"]],
+        [`\${"x[1"]}`, "subscript_source", ['1"']],
+        [`\${"x+ab"cd"ef"}`, "double_quoted", ['"ef"']],
+        [`\${'x+$(print if |)'}`, "literal", ["print", "$(print if |)"]],
+        [`\${'x/$(print if |)/y'}`, "parameter_pattern", ["$(print if |)"]],
+        [`\${"x#ab"cd"ef"}`, "double_quoted", ['"ef"']],
+        [`\${'x:1'}`, "parameter_word", ["1'"]],
+        [`\${'x:1:2'}`, "parameter_word", ["1", "2'"]],
+      ]) {
+        const source = `print ${reference}\n`;
+        assert.deepEqual(
+          sourceNodes(valid(source), source)
+            .filter((node) => node.type === type)
+            .map((node) => node.text),
+          expected,
+          source,
+        );
+      }
+    });
+
     test("editing quoted references repairs nested values independently of the enclosing context", () => {
       for (const { before, after, offset, deleteBytes, insert, accepted } of [
+        {
+          before: `\${"$x"}`,
+          after: `\${"$#x"}`,
+          offset: 4,
+          deleteBytes: 0,
+          insert: "#",
+          accepted: true,
+        },
         {
           before: `\${"$x"}`,
           after: `\${"\${x}"}`,
@@ -6511,16 +6849,6 @@ for (const language of grammars) {
           node: "redirect_operator",
         },
         {
-          source: "cat <1-2>\n",
-          byte: 6,
-          node: "pattern_numeric_range_source",
-        },
-        {
-          source: "cat <(:)\n",
-          byte: 5,
-          node: "process_substitution",
-        },
-        {
           source: "f() :\n",
           byte: 1,
           node: "function_definition",
@@ -6614,6 +6942,37 @@ for (const language of grammars) {
           source,
         );
       }
+    });
+
+    test("only outer continuation removal joins process substitutions, array assignments and numeric ranges", () => {
+      for (const { body, node } of [
+        { body: "cat <\\\n(:)", node: "process_substitution" },
+        { body: "x=\\\n(1 2)", node: "array_assignment" },
+        { body: "cat <1\\\n-2>out", node: "pattern_numeric_range_source" },
+      ])
+        for (const { source, joined } of [
+          { source: `${body}\n`, joined: false },
+          { source: `print $(${body})\n`, joined: false },
+          { source: `print \`${body}\`\n`, joined: true },
+          { source: `cat <<E\n$(${body})\nE\n`, joined: true },
+        ]) {
+          const tree = valid(source);
+          assert.equal(tree.includes(node), joined, source);
+          assert.equal(
+            (tree.match(/line_continuation/g) ?? []).length,
+            1,
+            source,
+          );
+        }
+      assert.ok(valid("print =\\\n(:)\n").includes("process_substitution"));
+      for (const source of [
+        "print hi >\\\n(read l; print got $l)\n",
+        "x=\\\n(1;2)\n",
+        "cat <1\\\n-2>\n",
+        "[[ x =~ <\\\n(:) ]]\n",
+        "[[ x =~ <\\\n1-2> ]]\n",
+      ])
+        assert.ok(parse(source).hasError, source);
     });
 
     test("case separator edits preserve terminator tokens and following items", () => {
@@ -6878,6 +7237,41 @@ for (const language of grammars) {
         assert.equal(valid(source, [edit]), valid(changed), changed);
         assert.equal(valid(changed, [undo]), valid(source), source);
         assert.equal(valid(source, [edit, undo]), valid(source), source);
+      }
+    });
+
+    test("a redirected anonymous group body precedes arguments in every command source", () => {
+      for (const [prefix, suffix] of [
+        ["", "\n"],
+        ['echo "$(', ')"\n'],
+        ["print $x[$(", ")]\n"],
+        ["a[$(", ")]=x\n"],
+        ["print $(( x[$(", ")] ))\n"],
+      ]) {
+        for (const body of ["{ :; }", "(:)"]) {
+          for (const redirections of [">o", "2>o <i", ">o\\\n"]) {
+            const source = `${prefix}() ${redirections} ${body} case a in b${suffix}`;
+            const nodes = sourceNodes(valid(source), source);
+            assert.deepEqual(
+              nodes
+                .filter((n) => n.field === "argument")
+                .map((n) => n.text)
+                .slice(-4),
+              ["case", "a", "in", "b"],
+              source,
+            );
+            assert.ok(!nodes.some((n) => n.type === "case_clause"), source);
+          }
+          const separated = `${prefix}if :; then () >o\n${body} fi${suffix}`;
+          assert.ok(
+            !sourceNodes(valid(separated), separated).some(
+              (n) => n.field === "argument" && n.text === "fi",
+            ),
+            separated,
+          );
+          const inline = `${prefix}if :; then () >o ${body} fi${suffix}`;
+          assert.ok(parse(inline).hasError, inline);
+        }
       }
     });
 

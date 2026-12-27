@@ -3668,6 +3668,10 @@
         {
           "type": "conditional_operator",
           "named": true
+        },
+        {
+          "type": "here_document_sequence",
+          "named": true
         }
       ]
     }
@@ -3715,6 +3719,10 @@
         },
         {
           "type": "conditional_operator",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         }
       ]
@@ -3765,6 +3773,10 @@
       "types": [
         {
           "type": "comment",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         },
         {
@@ -3828,6 +3840,10 @@
         {
           "type": "comment",
           "named": true
+        },
+        {
+          "type": "here_document_sequence",
+          "named": true
         }
       ]
     }
@@ -3873,6 +3889,10 @@
         },
         {
           "type": "conditional_operator",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         }
       ]
@@ -3962,6 +3982,10 @@
         },
         {
           "type": "conditional_operator",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         }
       ]
@@ -4123,6 +4147,10 @@
         },
         {
           "type": "conditional_operator",
+          "named": true
+        },
+        {
+          "type": "here_document_sequence",
           "named": true
         }
       ]
@@ -5016,6 +5044,10 @@
         },
         {
           "type": "parenthesized_command_source",
+          "named": true
+        },
+        {
+          "type": "process_substitution",
           "named": true
         },
         {

@@ -208,7 +208,7 @@ static inline bool logical_init(
 
 static inline bool logical_fork(
   struct LogicalLexer *fork,
-  const struct LogicalLexer *parent,
+  struct LogicalLexer *parent,
   size_t raw_cut,
   size_t inherited_stage_count,
   const struct SourceStage *suffix,

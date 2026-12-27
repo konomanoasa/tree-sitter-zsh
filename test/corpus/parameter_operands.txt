@@ -666,3 +666,130 @@ A modifier colon after length requires a modifier
 ==================
 print ${x:1:2:}
 ---
+
+
+
+==================
+The first slash ends a quoted replacement pattern and the quote resumes in the replacement
+==================
+print ${x/"a/b"/z}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_replacement
+                  (parameter_replacement_operator)
+                  pattern: (parameter_pattern
+                    (double_quoted
+                      (double_quote_text)))
+                  (parameter_replacement_separator)
+                  replacement: (parameter_word
+                    (double_quoted
+                      (double_quote_text))
+                    (literal)))))))))))
+
+==================
+A colon splits a quoted substring offset from the length
+==================
+print ${y:"1:2"}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_substring
+                  (parameter_substring_operator)
+                  offset: (parameter_word
+                    (double_quoted
+                      (double_quote_text)))
+                  (parameter_substring_separator)
+                  length: (parameter_word
+                    (double_quoted
+                      (double_quote_text))))))))))))
+
+==================
+A double quote hides a braced parameter that the replacement separator cuts
+==================
+print ${x/"${x/a/b}"/y}
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (parameter_expansion
+                parameter: (variable_name)
+                (parameter_replacement
+                  (parameter_replacement_operator)
+                  pattern: (parameter_pattern
+                    (double_quoted
+                      (braced_word_source
+                        (literal))))
+                  (parameter_replacement_separator)
+                  replacement: (parameter_word
+                    (double_quoted
+                      (braced_word_source
+                        (literal)))
+                    (literal)))))))))))
+
+==================
+An unquoted braced parameter cut by the replacement separator is rejected
+:error
+==================
+print ${x/${x/a/b}/y}
+---
+
+
+
+
+==================
+An unbraced subscript cut by the substring separator is rejected
+:error
+==================
+print ${y:"$x[1:2]"}
+---
+
+
+
+
+==================
+A quoted substring length cut by a colon cannot continue as a modifier
+:error
+==================
+print ${y:1:"2:h"}
+---
+
+
+
+
+==================
+A quote opened in a flag argument stays open across the replacement separator
+:error
+==================
+print ${x/${(s:":)x}/y}
+---
+
+
+

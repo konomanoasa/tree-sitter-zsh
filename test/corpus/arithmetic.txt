@@ -526,6 +526,58 @@ An unmatched arithmetic quote remains a source fragment
                   (number_digits))))))))))
 
 ==================
+Nested parentheses around a subscript brace group close before the arithmetic command
+:cst
+==================
+(( ${x[((a{b}))]} ))
+---
+
+0:0  - 0:20   program
+0:0  - 0:20     list
+0:0  - 0:20       sublist
+0:0  - 0:20         pipeline
+0:0  - 0:20           command
+0:0  - 0:20             complex_command
+0:0  - 0:20               arithmetic_command
+0:0  - 0:1                  "("
+0:1  - 0:2                  "("
+0:3  - 0:17                 arithmetic_source
+0:3  - 0:17                   parameter_expansion
+0:3  - 0:4                      "$"
+0:4  - 0:5                      "{"
+0:5  - 0:6                      parameter: variable_name `x`
+0:6  - 0:16                     subscript: array_subscript
+0:6  - 0:7                        "["
+0:7  - 0:15                       source: subscript_source
+0:7  - 0:15                         parenthesized_arithmetic_candidate_source
+0:7  - 0:8                            "("
+0:8  - 0:14                           arithmetic_candidate_source_expression
+0:8  - 0:14                             parenthesized_arithmetic_candidate_source
+0:8  - 0:9                                "("
+0:9  - 0:13                               arithmetic_candidate_source_expression
+0:9  - 0:10                                 arithmetic_candidate_variable `a`
+0:10 - 0:13                                 subscript_group
+0:10 - 0:11                                   "{"
+0:11 - 0:12                                   subscript_source
+0:11 - 0:12                                     candidate: arithmetic_candidate_variable `b`
+0:12 - 0:13                                   "}"
+0:13 - 0:14                               ")"
+0:14 - 0:15                           ")"
+0:15 - 0:16                       "]"
+0:16 - 0:17                     "}"
+0:18 - 0:19                 ")"
+0:19 - 0:20                 ")"
+
+==================
+Subscript parentheses cannot supply a missing arithmetic command closer
+:error
+==================
+(( ${x[((a{b}))]}
+---
+
+
+
+==================
 An unmatched square bracket selects a subshell instead of arithmetic
 ==================
 print $((1]))
@@ -1365,3 +1417,324 @@ print $(([#16]1+2))
                     operator: (arithmetic_operator)
                     right: (arithmetic_number
                       (number_digits))))))))))))
+
+==================
+A substitution operand closes an arithmetic group opened before the reference
+==================
+print $[ ($x:s/1/3) + (1/) ]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (arithmetic_expansion
+                (arithmetic_source
+                  (parenthesized_arithmetic
+                    (arithmetic_source
+                      (parameter_expansion
+                        parameter: (variable_name)
+                        (parameter_suffix_source
+                          (parameter_modifier
+                            (modifier_prefix)
+                            name: (modifier_name)
+                            (modifier_separator)
+                            pattern: (parameter_modifier_source
+                              (parameter_modifier_text))
+                            (modifier_separator)
+                            replacement: (parameter_modifier_source
+                              (parameter_modifier_text)
+                              (parameter_modifier_text)
+                              (parameter_modifier_text))
+                            (modifier_separator))))))
+                  (arithmetic_source_fragment))))))))))
+
+==================
+Substitution separators close nested arithmetic groups
+==================
+print $[ (($x:s)1)3 ]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (arithmetic_expansion
+                (arithmetic_source
+                  (parenthesized_arithmetic
+                    (arithmetic_source
+                      (parenthesized_arithmetic
+                        (arithmetic_source
+                          (parameter_expansion
+                            parameter: (variable_name)
+                            (parameter_suffix_source
+                              (parameter_modifier
+                                (modifier_prefix)
+                                name: (modifier_name)
+                                (modifier_separator)
+                                pattern: (parameter_modifier_source
+                                  (parameter_modifier_text))
+                                (modifier_separator)
+                                replacement: (parameter_modifier_source
+                                  (parameter_modifier_text))))))))))))))))))
+
+==================
+A substitution operand closes an arithmetic function call
+==================
+print $[ abs($x:s/1/2)/ ]
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (arithmetic_expansion
+                (arithmetic_source
+                  (arithmetic_function_source
+                    name: (arithmetic_function_name)
+                    arguments: (arithmetic_argument_source
+                      (parameter_expansion
+                        parameter: (variable_name)
+                        (parameter_suffix_source
+                          (parameter_modifier
+                            (modifier_prefix)
+                            name: (modifier_name)
+                            (modifier_separator)
+                            pattern: (parameter_modifier_source
+                              (parameter_modifier_text))
+                            (modifier_separator)
+                            replacement: (parameter_modifier_source
+                              (parameter_modifier_text)
+                              (parameter_modifier_text))
+                            (modifier_separator)))))))))))))))
+
+==================
+A parenthesis opened in a substitution operand pairs with later arithmetic source
+==================
+print $(( $x:s/(/y/ )))
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            name: (word
+              (literal))
+            argument: (word
+              (arithmetic_expansion
+                (arithmetic_source
+                  (parameter_expansion
+                    parameter: (variable_name)
+                    (parameter_suffix_source
+                      (parameter_modifier
+                        (modifier_prefix)
+                        name: (modifier_name)
+                        (modifier_separator)
+                        pattern: (parameter_modifier_source
+                          (parameter_modifier_text))
+                        (modifier_separator)
+                        replacement: (parameter_modifier_source
+                          (parameter_modifier_text))
+                        (modifier_separator))))
+                  (arithmetic_source_fragment))))))))))
+
+==================
+A substitution operand ends at a separator of an arithmetic for header
+==================
+for (( i = 0$x:s/1/; i < 1; i++ )) :
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (arithmetic_for_clause
+              (for_keyword)
+              header: (arithmetic_for_header
+                initializer: (arithmetic_source
+                  (arithmetic_variable)
+                  (arithmetic_operator)
+                  (arithmetic_number
+                    (number_digits))
+                  (parameter_expansion
+                    parameter: (variable_name)
+                    (parameter_suffix_source
+                      (parameter_modifier
+                        (modifier_prefix)
+                        name: (modifier_name)
+                        (modifier_separator)
+                        pattern: (parameter_modifier_source
+                          (parameter_modifier_text))
+                        (modifier_separator)))))
+                condition: (arithmetic_source
+                  expression: (arithmetic_binary_expression
+                    left: (arithmetic_variable)
+                    operator: (arithmetic_operator)
+                    right: (arithmetic_number
+                      (number_digits))))
+                update: (arithmetic_source
+                  expression: (arithmetic_update_expression
+                    operand: (arithmetic_variable)
+                    operator: (arithmetic_operator))))
+              body: (sublist
+                (pipeline
+                  (command
+                    (simple_command
+                      name: (word
+                        (literal)))))))))))))
+
+==================
+A substitution operand in the update of an arithmetic for keeps a semicolon
+==================
+for (( i = 0; i < 1; i += $x:s/1/3;/ )) :
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (arithmetic_for_clause
+              (for_keyword)
+              header: (arithmetic_for_header
+                initializer: (arithmetic_source
+                  expression: (arithmetic_assignment_expression
+                    left: (arithmetic_variable)
+                    operator: (arithmetic_operator)
+                    right: (arithmetic_number
+                      (number_digits))))
+                condition: (arithmetic_source
+                  expression: (arithmetic_binary_expression
+                    left: (arithmetic_variable)
+                    operator: (arithmetic_operator)
+                    right: (arithmetic_number
+                      (number_digits))))
+                update: (arithmetic_source
+                  (arithmetic_variable)
+                  (arithmetic_operator)
+                  (parameter_expansion
+                    parameter: (variable_name)
+                    (parameter_suffix_source
+                      (parameter_modifier
+                        (modifier_prefix)
+                        name: (modifier_name)
+                        (modifier_separator)
+                        pattern: (parameter_modifier_source
+                          (parameter_modifier_text))
+                        (modifier_separator)
+                        replacement: (parameter_modifier_source
+                          (parameter_modifier_text))
+                        (modifier_separator))))))
+              body: (sublist
+                (pipeline
+                  (command
+                    (simple_command
+                      name: (word
+                        (literal)))))))))))))
+
+==================
+Brackets keep a semicolon inside a field of an arithmetic for header
+==================
+for (( i = [0;0\]; i < 1; i++ )) :
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (complex_command
+            (arithmetic_for_clause
+              (for_keyword)
+              header: (arithmetic_for_header
+                initializer: (arithmetic_source
+                  (arithmetic_variable)
+                  (arithmetic_operator)
+                  (arithmetic_source_fragment)
+                  (arithmetic_number
+                    (number_digits))
+                  (arithmetic_source_fragment)
+                  (arithmetic_number
+                    (number_digits))
+                  (escaped_character))
+                condition: (arithmetic_source
+                  expression: (arithmetic_binary_expression
+                    left: (arithmetic_variable)
+                    operator: (arithmetic_operator)
+                    right: (arithmetic_number
+                      (number_digits))))
+                update: (arithmetic_source
+                  expression: (arithmetic_update_expression
+                    operand: (arithmetic_variable)
+                    operator: (arithmetic_operator))))
+              body: (sublist
+                (pipeline
+                  (command
+                    (simple_command
+                      name: (word
+                        (literal)))))))))))))
+
+==================
+A parenthesis opened in a substitution operand must close in square arithmetic
+:error
+==================
+print $[ $x:s/(/y/ ]
+---
+
+
+
+==================
+A substitution separator cannot close a parenthesis that square arithmetic lacks
+:error
+==================
+print $[ $x:s)1)3) ]
+---
+
+
+
+==================
+A substitution separator cannot close more arithmetic groups than are open
+:error
+==================
+print $[ (($x:s)1)2) ]
+---
+
+
+
+==================
+A substitution operand in square arithmetic cannot close a word group
+:error
+==================
+print (a$[ $x:s/b)c/d/ ]
+---
+
+
+
+==================
+A bracketed semicolon is not a separator of an arithmetic for header
+:error
+==================
+for (( i = [0;0]; i < 1 )) :
+---
+
+

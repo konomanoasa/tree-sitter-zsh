@@ -96,6 +96,16 @@ export const scalingWorkloads = [
     source: (n) => `print ${"$(x[".repeat(n)}y${"]y)".repeat(n)}\n`,
   },
   {
+    name: "subscripted assignments in an arithmetic command substitution",
+    units: 4096,
+    source: (n) => `(( $(${" a[1]=v".repeat(n)}) + 1 ))\n`,
+  },
+  {
+    name: "keyed array elements in an arithmetic command substitution",
+    units: 4096,
+    source: (n) => `(( $(x=(${"[k]=v ".repeat(n)})) + 1 ))\n`,
+  },
+  {
     name: "arithmetic expressions with a dynamic tail",
     units: 256,
     source: (n) => `print $((1${" + 2 * 3".repeat(n)} + $x))\n`,

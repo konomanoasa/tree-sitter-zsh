@@ -80,6 +80,51 @@ y
               (literal))))))))
 
 ==================
+A continuation between the assignment operator and a parenthesis leaves a scalar value
+==================
+x=\
+(1 2)
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            (assignment_word
+              name: (variable_name)
+              (assignment_operator)
+              (line_continuation)
+              value: (assignment_value
+                (glob_qualifier
+                  (glob_qualifier_list
+                    (glob_text)))))))))))
+
+==================
+A continuation after the opening parenthesis stays inside an array assignment
+==================
+x=(\
+1 2)
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            (assignment_word
+              name: (variable_name)
+              (assignment_operator)
+              value: (array_assignment
+                (line_continuation)
+                (word
+                  (literal))
+                (word
+                  (literal))))))))))
+
+==================
 A hash after an array starts a comment outside the assignment
 ==================
 x=(a)# note
@@ -433,3 +478,135 @@ An array assignment still requires its closing parenthesis
 ==================
 x=(a b
 ---
+
+
+
+==================
+An assignment target subscript holds a process substitution
+==================
+x[a<(print a; print b)]=1 print
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            (assignment_word
+              name: (variable_name)
+              subscript: (array_subscript
+                source: (subscript_source
+                  (arithmetic_candidate_variable)
+                  (process_substitution
+                    body: (list
+                      (sublist
+                        (pipeline
+                          (command
+                            (simple_command
+                              name: (word
+                                (literal))
+                              argument: (word
+                                (literal))))))
+                      (sublist
+                        (pipeline
+                          (command
+                            (simple_command
+                              name: (word
+                                (literal))
+                              argument: (word
+                                (literal))))))))))
+              (assignment_operator)
+              value: (assignment_value
+                (literal)))
+            name: (word
+              (literal))))))))
+
+==================
+A group in an assignment target subscript holds a process substitution
+==================
+x[(a>(b;c))]+=1
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            (assignment_word
+              name: (variable_name)
+              subscript: (array_subscript
+                source: (subscript_source
+                  (parenthesized_arithmetic_candidate_source
+                    (arithmetic_candidate_source_expression
+                      (arithmetic_candidate_variable)
+                      (process_substitution
+                        body: (list
+                          (sublist
+                            (pipeline
+                              (command
+                                (simple_command
+                                  name: (word
+                                    (literal))))))
+                          (sublist
+                            (pipeline
+                              (command
+                                (simple_command
+                                  name: (word
+                                    (literal))))))))))))
+              (assignment_operator)
+              value: (assignment_value
+                (literal)))))))))
+
+==================
+An assignment target subscript keeps an equals sign before a group as text
+==================
+x[a=(b)]=1
+---
+
+(program
+  (list
+    (sublist
+      (pipeline
+        (command
+          (simple_command
+            (assignment_word
+              name: (variable_name)
+              subscript: (array_subscript
+                source: (subscript_source
+                  candidate: (arithmetic_candidate_assignment_expression
+                    left: (arithmetic_candidate_variable)
+                    operator: (arithmetic_candidate_operator)
+                    right: (parenthesized_arithmetic_candidate
+                      expression: (arithmetic_candidate_variable)))))
+              (assignment_operator)
+              value: (assignment_value
+                (literal)))))))))
+
+==================
+An assignment whose target subscript holds a process substitution cannot name a function
+:error
+==================
+x[<(a)]=1 () { :; }
+---
+
+
+
+==================
+An equals group in an assignment target subscript is not a process substitution
+:error
+==================
+x[=(a;b)]=1
+---
+
+
+
+==================
+A process substitution in an assignment target subscript requires a valid body
+:error
+==================
+x[<(fi)]=1
+---
+
+
