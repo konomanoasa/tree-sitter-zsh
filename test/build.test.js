@@ -120,6 +120,20 @@ test("generation reports stale and missing files without rewriting them", {
   }
 });
 
+for (const args of [
+  ["test", "--update"],
+  ["t", "-u"],
+  ["test", "-ru"],
+]) {
+  test(`${args.join(" ")} rejects corpus updates`, () => {
+    using runner = createTreeSitter();
+    assert.throws(
+      () => runner.run(args, { cwd: runner.directory }),
+      /Corpus updates are disabled/,
+    );
+  });
+}
+
 for (const fixture of [
   {
     name: "successful CLI output",

@@ -18,7 +18,6 @@ setup(
                 "src/parser.c",
                 "src/scanner.c",
             ],
-            include_dirs=["src"],
             depends=[
                 "src/input.h",
                 "src/source.h",

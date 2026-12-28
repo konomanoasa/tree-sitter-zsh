@@ -10,6 +10,8 @@
 [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for
 Z Shell 5.9.3.
 
+This grammar was written from scratch.
+
 ## Installation
 
 ```sh
