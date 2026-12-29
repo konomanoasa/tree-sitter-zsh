@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { grammars } from "../scripts/tree-sitter.js";
 import { sourceNodes } from "./support/cst.js";
-import { createParser } from "./support/parser.js";
+import { createCliParser } from "./support/parser.js";
 
 for (const language of grammars) {
   describe(language.name, () => {
-    const { parse, valid } = createParser(language);
+    const { parse, valid } = createCliParser(language);
     function assertOutsideErrors(nodes, labels) {
       const errors = nodes.filter((node) => node.type === "ERROR");
       for (const label of labels) {
@@ -279,6 +279,25 @@ for (const language of grammars) {
         assert.deepEqual(sourceNodes(parse(source).output, source), nodes);
       });
     }
+
+    test("unclosed square arithmetic after a broken heredoc preserves the preceding command", () => {
+      const source = "print BEFORE\ncat <<$[x[1]\n$[x[1]";
+      const result = parse(source);
+      assert.ok(result.hasError);
+      const nodes = sourceNodes(result.output, source);
+      assert.equal(nodes[0].type, "program");
+      assert.ok(
+        nodes.some(
+          ({ type, text }) =>
+            type === "simple_command" && text === "print BEFORE",
+        ),
+      );
+      assert.ok(
+        nodes
+          .filter(({ type }) => type === "ERROR")
+          .every(({ start }) => start >= source.indexOf("<<")),
+      );
+    });
 
     test("unclosed heredoc delimiter quotes preserve decoded characters and the outer backquote", () => {
       for (const { prefix = "x=", substitution, suffix = "; echo AFTER\n" } of [

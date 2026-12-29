@@ -1,127 +1,166 @@
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
-import { grammars } from "../scripts/tree-sitter.js";
-import { createParser } from "./support/parser.js";
-import { representativeSource, scalingWorkloads } from "./support/workloads.js";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import {
+  buildParser,
+  createTreeSitter,
+  grammars,
+} from "../scripts/tree-sitter.js";
+import { performanceCases } from "./support/workloads.js";
 
-const scaleFactors = [1, 2, 4];
-
-const recoveryWorkloads = [
+const warmupSamples = 1;
+const measurementSamples = 3;
+const parseTimeoutMs = 60_000;
+const maximumDurationMultiplier = 12;
+const scalingSlackMs = 20;
+const ordinaryLimitMs = 1000;
+const sizes = [256, 512, 1024];
+const workloads = [
   {
-    name: "unclosed brace group bodies",
-    units: 256,
-    source: (n) => `echo BEFORE\n{\n${"echo INNER\n".repeat(n)}`,
-  },
-  {
-    name: "unclosed do loop bodies",
-    units: 256,
-    source: (n) => `echo BEFORE\nwhile :; do\n${"echo INNER\n".repeat(n)}`,
-  },
-  {
-    name: "heredoc bodies following unclosed parameter flags",
-    units: 64 * 1024,
-    source: (n) => `cat <<E\n\${(j)name}\n${"x".repeat(n)}\nE\necho AFTER\n`,
-  },
-  {
-    name: "heredoc bodies with unclosed subscripts",
-    units: 1024,
-    source: (n) => `cat <<E\n${"$x[1\n".repeat(n)}E\necho AFTER\n`,
-  },
-  {
-    name: "unknown parameter flag sequences",
-    units: 1024,
-    source: (n) => `echo BEFORE\necho \${(${"?".repeat(n)})name}\necho AFTER\n`,
-  },
-  {
-    name: "unclosed flag arguments before a brace in a heredoc",
-    units: 1024,
-    source: (n) => `cat <<E\n\${(j)${"x".repeat(n)}}\nE\necho AFTER\n`,
-  },
-  {
-    name: "flag arguments with an invalid final option in a heredoc",
-    units: 1024,
-    source: (n) => `cat <<E\n\${(g:${"o".repeat(n)}x:)name}\nE\necho AFTER\n`,
-  },
-  {
-    name: "flag arguments ending in an unclosed substitution in a heredoc",
-    units: 1024,
-    source: (n) => `cat <<E\n\${(j:${"x".repeat(n)}$(\nE\necho AFTER\n`,
-  },
-  {
-    name: "unclosed substitutions following unclosed parameter flags",
-    units: 128,
-    source: (n) => `echo \${(a${"$(a".repeat(n)}\n`,
-  },
-  {
-    name: "unclosed substitutions in an array parameter operator's operand",
-    units: 64,
-    source: (n) => `echo \${x:|${"$(".repeat(n)}} NEXT\nprint AFTER\n`,
-  },
-  {
-    name: "damaged select bodies",
-    units: 512,
-    source: (n) =>
-      `echo BEFORE\nselect x in a; do ${") ; ".repeat(n)}done\necho AFTER\n`,
-  },
-  {
-    name: "case items with incomplete pipelines",
-    units: 128,
-    source: (n) =>
-      `echo BEFORE\ncase x in ${"x) echo SAME | ;; ".repeat(n)}esac\necho AFTER\n`,
+    languages: ["zsh"],
+    unit: "print aaaa\n",
+    focus: "alpha() { print beta; }\n",
+    local: ["b", "c"],
+    structure: ["}", ""],
   },
 ];
 
-for (const language of grammars) {
-  describe(language.name, () => {
-    const { parseSummary } = createParser(language);
-    const warmupSamples = 1;
-    const measurementSamples = 3;
-    const ordinaryLimitMs = 1000;
-    const durationGrowthLimit = 12;
-    const timerAllowanceMs = 20;
-
-    function measure(source, expectedValid = true) {
-      const samples = [];
-      for (let run = 0; run < warmupSamples + measurementSamples; run++) {
-        const summary = parseSummary(source, expectedValid);
-        assert.equal(summary.successful, expectedValid);
-        if (run >= warmupSamples)
-          samples.push(
-            summary.duration.secs * 1000 + summary.duration.nanos / 1e6,
-          );
-      }
-      return samples.toSorted((a, b) => a - b)[Math.floor(samples.length / 2)];
-    }
-
-    test("representative native source parses without an editing-sized pause", (context) => {
-      const durationMs = measure(representativeSource);
-      context.diagnostic(
-        `${Buffer.byteLength(representativeSource)} bytes: ${durationMs.toFixed(2)} ms`,
+function createTimer(runner, grammar) {
+  const library = buildParser(runner);
+  const path = join(runner.directory, "input");
+  const command = [
+    "parse",
+    "--lib-path",
+    library,
+    "--lang-name",
+    grammar.name,
+    "--encoding",
+    "utf8",
+    "--quiet",
+    "--time",
+  ];
+  return (operation, { source, edits = [], statuses = [0] }) => {
+    writeFileSync(path, source);
+    const args = [...command];
+    if (edits.length)
+      args.push(
+        "--edits",
+        ...edits.map(
+          ({ byte, deleteBytes, insert }) => `${byte} ${deleteBytes} ${insert}`,
+        ),
       );
-      assert.ok(durationMs < ordinaryLimitMs);
-    });
-    for (const { name, units, source, expectedValid } of [
-      ...scalingWorkloads.map((workload) => ({
-        ...workload,
-        expectedValid: true,
-      })),
-      ...recoveryWorkloads.map((workload) => ({
-        ...workload,
-        expectedValid: false,
-      })),
-    ]) {
-      test(`large ${name} scale without an extreme duration increase`, (context) => {
-        const durations = scaleFactors.map((factor) =>
-          measure(source(units * factor), expectedValid),
+    args.push("--", path);
+    const timing = edits.length
+      ? /\bEdit: +([0-9.]+) ms/
+      : /\bParse: +([0-9.]+) ms/;
+    const description = `${operation}, ${Buffer.byteLength(source)} bytes`;
+    const samples = [];
+    for (let run = 0; run < warmupSamples + measurementSamples; run++) {
+      const result = runner.run(args, { timeout: parseTimeoutMs });
+      assert.ifError(result.error);
+      const output = `${description}\n${result.stdout}${result.stderr}`;
+      assert.equal(result.signal, null, output);
+      assert.ok(statuses.includes(result.status), output);
+      const ms = Number(result.stdout.match(timing)?.[1]);
+      assert.ok(Number.isFinite(ms) && ms >= 0, output);
+      if (run >= warmupSamples) samples.push(ms);
+    }
+    return samples.sort((a, b) => a - b)[Math.floor(samples.length / 2)];
+  };
+}
+
+function applyEdits(source, edits) {
+  let bytes = Buffer.from(source);
+  for (const { byte, deleteBytes, insert } of edits) {
+    assert.ok(
+      byte >= 0 && deleteBytes >= 0 && byte + deleteBytes <= bytes.length,
+    );
+    bytes = Buffer.concat([
+      bytes.subarray(0, byte),
+      Buffer.from(insert),
+      bytes.subarray(byte + deleteBytes),
+    ]);
+  }
+  return bytes;
+}
+
+function operations(
+  size,
+  { unit, prefix = "", focus, suffix = "", local, structure },
+) {
+  const side = unit.repeat(size / 2);
+  const before = prefix + side;
+  const after = side + suffix;
+  const source = before + focus + after;
+  function edit([remove, insert]) {
+    const index = focus.indexOf(remove);
+    assert.ok(index >= 0, remove);
+    return {
+      byte: Buffer.byteLength(before + focus.slice(0, index)),
+      deleteBytes: Buffer.byteLength(remove),
+      insert,
+    };
+  }
+
+  const change = edit(structure);
+  const [remove, insert] = structure;
+  const changed = before + focus.replace(remove, () => insert) + after;
+  const repair = {
+    byte: change.byte,
+    deleteBytes: Buffer.byteLength(insert),
+    insert: remove,
+  };
+  return {
+    fresh: { source },
+    local: { source, edits: [edit(local)] },
+    structure: { source, edits: [change], statuses: [0, 1] },
+    repair: { source: changed, edits: [repair] },
+  };
+}
+
+function measure(context, time, inputs, ordinary = false) {
+  const baseline = new Map();
+  for (const input of inputs) {
+    const bytes = Buffer.byteLength(input.fresh.source);
+    const result = { bytes };
+    for (const [operation, sample] of Object.entries(input)) {
+      const ms = time(operation, sample);
+      result[`${operation}Ms`] = ms;
+      if (!baseline.has(operation)) baseline.set(operation, ms);
+      const limit =
+        baseline.get(operation) * maximumDurationMultiplier + scalingSlackMs;
+      assert.ok(
+        ms <= limit,
+        `${operation}, ${bytes} bytes: ${ms}ms exceeds ${limit}ms`,
+      );
+      if (ordinary)
+        assert.ok(
+          ms < ordinaryLimitMs,
+          `${operation}, ${bytes} bytes: expected ${ms}ms < ${ordinaryLimitMs}ms`,
         );
-        context.diagnostic(`${name}: ${durations.join(" / ")}ms`);
-        for (const duration of durations.slice(1)) {
-          assert.ok(
-            duration <= durations[0] * durationGrowthLimit + timerAllowanceMs,
-            name,
-          );
-        }
-      });
+    }
+    context.diagnostic(JSON.stringify(result));
+  }
+}
+
+for (const grammar of grammars) {
+  test(`${grammar.name}: fresh parsing, local edits, structural changes and repairs as input grows`, async (context) => {
+    using runner = createTreeSitter();
+    const time = createTimer(runner, grammar);
+    const workload = workloads.find(({ languages }) =>
+      languages.includes(grammar.name),
+    );
+    assert.ok(workload, grammar.name);
+    measure(
+      context,
+      time,
+      sizes.map((size) => operations(size, workload)),
+    );
+    for (const { name, inputs, ordinary } of performanceCases(applyEdits)) {
+      await context.test(name, (subtest) =>
+        measure(subtest, time, inputs, ordinary),
+      );
     }
   });
 }

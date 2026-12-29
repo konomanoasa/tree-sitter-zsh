@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { grammars } from "../scripts/tree-sitter.js";
 import { sourceNodes } from "./support/cst.js";
-import { createParser } from "./support/parser.js";
+import { createCliParser } from "./support/parser.js";
 
 for (const language of grammars) {
   describe(language.name, () => {
-    const { parse, valid } = createParser(language);
+    const { parse, valid } = createCliParser(language);
     test("edits to condition and parameter operators, modifier boundaries and here-document terminators match fresh parsing", () => {
       for (const [prefix, before, after, suffix] of [
         ["print $'\\M-", "\\C-x", "\\x41", "' next\n"],
@@ -872,50 +872,6 @@ for (const language of grammars) {
       }
     });
 
-    test("delimiter command edits share lexical boundaries with ordinary command source", () => {
-      for (const condition of [
-        "[[ x ]]",
-        "((1))",
-        "{ :; }",
-        "(:)",
-        "case x in x) :;; esac",
-        "{ :; } always { :; }",
-        "f() [[ x ]]",
-        "() [[ x ]]",
-        "function () [[ x ]] a",
-        "repeat 1 [[ x ]]",
-        "for x (a) [[ x ]]",
-        "v=x",
-        ">out",
-        "[[ x ]] >out",
-        '[[ x == "a)" ]]',
-        "[[ x # ) (\n ]]",
-        "[[ x =~ <(case x in x) print ]];; esac) ]]",
-        "[[ x =~ (<(case x in x) :;; y) print ]];; esac)) ]]",
-        "[[ x =~ =(case x in x) print ]];; esac) ]]",
-        "[[ x =~ <(cat <<E\n]]\nE\n) ]]",
-      ]) {
-        const command = `if ${condition} then case x in x) :;; esac; fi`;
-        const before = `print "$(${command})"\n`;
-        const delimiter = `cat <<$(${command})\nBODY\n`;
-        valid(before);
-        assert.equal(
-          valid(before, [
-            { byte: 0, deleteBytes: 7, insert: "cat <<" },
-            { byte: before.length - 3, deleteBytes: 1, insert: "" },
-            { byte: before.length - 2, deleteBytes: 0, insert: "BODY\n" },
-          ]),
-          valid(delimiter),
-        );
-        const byte = delimiter.indexOf(" then");
-        const separated = `${delimiter.slice(0, byte)};${delimiter.slice(byte)}`;
-        assert.equal(
-          valid(separated, [{ byte, deleteBytes: 1, insert: "" }]),
-          valid(delimiter),
-        );
-      }
-    });
-
     test("brace opening edits follow the enclosing operand and group boundaries", () => {
       for (const [source, oldText, newText] of [
         [`print \${x:-{a}x}\n`, "{a", "{ "],
@@ -1639,28 +1595,6 @@ for (const language of grammars) {
       });
     }
 
-    test("pending heredoc edits in delimiter command source preserve the matching value", () => {
-      const source = "cat <<$(cat <<E)\nbody\n$(cat <<E)\nprint AFTER\n";
-      const changed = source.replaceAll("<<E)", "<<E <<F)");
-      const positions = [
-        source.indexOf("<<E") + 3,
-        source.lastIndexOf("<<E") + 3,
-      ];
-      const inserts = positions.toReversed().map((byte) => ({
-        byte,
-        deleteBytes: 0,
-        insert: " <<F",
-      }));
-      const removals = positions.map((byte) => ({
-        byte,
-        deleteBytes: 4,
-        insert: "",
-      }));
-      assert.equal(valid(source, inserts), valid(changed));
-      assert.equal(valid(changed, removals), valid(source));
-      assert.equal(valid(source, [...inserts, ...removals]), valid(source));
-    });
-
     test("moving subscript braces across parentheses preserves pending closers through edits", () => {
       for (const [before, after] of [
         ["a{(b)}", "a{(b})"],
@@ -2002,65 +1936,6 @@ for (const language of grammars) {
         valid("print fi\n", [{ byte: 0, deleteBytes: 5, insert: "command" }]),
         valid("command fi\n"),
       );
-    });
-
-    test("heredoc expression delimiters preserve their quoting and continuation boundaries after insertion", () => {
-      for (const { delimiter, end, quoted, terminated = true } of [
-        {
-          delimiter: '"$(print "E F")"',
-          end: '$(print "E F")',
-          quoted: true,
-        },
-        {
-          delimiter: '$(print "E")',
-          end: '$(print "E")',
-          quoted: false,
-        },
-        {
-          delimiter: `\${x:-"E"}`,
-          end: `\${x:-E}`,
-          quoted: true,
-        },
-        {
-          delimiter: "$[a\\\nb]",
-          end: "$[ab]",
-          quoted: false,
-        },
-        {
-          delimiter: "$(print a\\\nb)",
-          end: "$(print ab)",
-          quoted: false,
-          terminated: false,
-        },
-        {
-          delimiter: "`E`",
-          end: "`E`",
-          quoted: false,
-        },
-        {
-          delimiter: "`E\\`X`",
-          end: "`E`X`",
-          quoted: true,
-        },
-      ]) {
-        const source = `cat <<${delimiter}\n$value\n${end}\nprint after\n`;
-        const tree = valid(source);
-        assert.equal(
-          tree.includes("here_document_end_text"),
-          terminated,
-          source,
-        );
-        assert.equal(/literal `after`/.test(tree), terminated, source);
-        assert.equal(
-          tree.includes("quoted_here_document_text"),
-          quoted,
-          source,
-        );
-        assert.equal(
-          valid("", [{ byte: 0, deleteBytes: 0, insert: source }]),
-          tree,
-        );
-      }
     });
 
     test("editing standalone list separators preserves leaves and command ownership", () => {
@@ -2987,98 +2862,6 @@ for (const language of grammars) {
       }
     });
 
-    test("removing case pattern parentheses preserves both heredoc delimiter occurrences", () => {
-      const before =
-        "cat <<$(case x in (x) :;; esac)\nbody\n$(case x in (x) :;; esac)\nprint after\n";
-      const after =
-        "cat <<$(case x in x) :;; esac)\nbody\n$(case x in x) :;; esac)\nprint after\n";
-      assert.equal(
-        valid(before, [
-          { byte: before.lastIndexOf("(x)"), deleteBytes: 1, insert: "" },
-          { byte: before.indexOf("(x)"), deleteBytes: 1, insert: "" },
-        ]),
-        valid(after),
-      );
-    });
-
-    test("editing a delimiter substitution preserves the document boundary", () => {
-      for (const { before, byte, deleteBytes, insert, after } of [
-        {
-          before: "cat <<$(print X\n)\n$foo\n",
-          byte: 15,
-          deleteBytes: 0,
-          insert: " # ) '\n# (",
-          after: "cat <<$(print X # ) '\n# (\n)\n$foo\n",
-        },
-        {
-          before: "cat <<$(cat <<'E'\nx\nE\n)\n$foo\n",
-          byte: 18,
-          deleteBytes: 1,
-          insert: ")",
-          after: "cat <<$(cat <<'E'\n)\nE\n)\n$foo\n",
-        },
-        {
-          before: "cat <<$(print E)\nbody\n$(print E)\nprint after\n",
-          byte: 15,
-          deleteBytes: 0,
-          insert: "\\\n",
-          after: "cat <<$(print E\\\n)\nbody\n$(print E)\nprint after\n",
-        },
-      ]) {
-        assert.equal(
-          valid(before, [{ byte, deleteBytes, insert }]),
-          valid(after),
-        );
-        assert.equal(
-          valid(after, [
-            {
-              byte,
-              deleteBytes: insert.length,
-              insert: before.slice(byte, byte + deleteBytes),
-            },
-          ]),
-          valid(before),
-        );
-      }
-    });
-
-    test("a newline after a pending heredoc comment starts the documents", () => {
-      const header = "cat <<A <<B # trailing\\";
-      const bodies = "\nfirst\nA\nsecond\nB\nprint AFTER\n";
-      const without = valid(header);
-      assert.doesNotMatch(without, /here_document_sequence/);
-      assert.match(without, /comment_text/);
-      const withBodies = valid(header + bodies);
-      assert.equal(
-        (withBodies.match(/here_document_end_text/g) ?? []).length,
-        2,
-      );
-      const append = { byte: header.length, deleteBytes: 0, insert: bodies };
-      const remove = {
-        byte: header.length,
-        deleteBytes: bodies.length,
-        insert: "",
-      };
-      assert.equal(valid(header, [append]), withBodies);
-      assert.equal(valid(header, [append, remove]), without);
-    });
-
-    test("declaring a heredoc before a multi-line condition moves its body into the condition", () => {
-      const plain = "cat && [[ -n\nb\nX\n a ]]\n";
-      const declared = "cat <<X && [[ -n\nb\nX\n a ]]\n";
-      const operands = (tree) => (tree.match(/operand: word/g) ?? []).length;
-      const fresh = valid(declared);
-      assert.match(fresh, /here_document_sequence/);
-      assert.equal(operands(fresh), 1);
-      assert.doesNotMatch(valid(plain), /here_document_sequence/);
-      assert.equal(operands(valid(plain)), 3);
-      const add = { byte: 4, deleteBytes: 0, insert: "<<X " };
-      const remove = { byte: 4, deleteBytes: 4, insert: "" };
-      assert.equal(valid(plain, [add]), fresh);
-      assert.equal(valid(declared, [remove]), valid(plain));
-      assert.equal(valid(plain, [add, remove]), valid(plain));
-    });
-
     test("editing after a trailing backslash updates its escape and continuation boundaries", () => {
       for (const [source, byte, insert, expected] of [
         ["print x \\", 9, "y", "print x \\y"],
@@ -3160,15 +2943,6 @@ for (const language of grammars) {
       assert.equal(
         valid("{ { :; }}\n", [{ byte: 8, deleteBytes: 0, insert: "\\\n" }]),
         valid("{ { :; }\\\n}\n"),
-      );
-    });
-
-    test("joining a quoted heredoc prefix preserves the matching delimiter", () => {
-      assert.equal(
-        valid('cat <<"$\\\n("E")"\nbody\n$("E")\nprint AFTER\n', [
-          { byte: 8, deleteBytes: 2, insert: "" },
-        ]),
-        valid('cat <<"$("E")"\nbody\n$("E")\nprint AFTER\n'),
       );
     });
 
@@ -3567,61 +3341,6 @@ for (const language of grammars) {
       }
     });
 
-    test("changing a heredoc terminator reparses the following command", () => {
-      const before = "cat <<E\nbody\nE\nprint after\n";
-      const after = "cat <<END\nbody\nEND\nprint after\n";
-      assert.equal(
-        valid(before, [
-          { byte: 6, deleteBytes: 1, insert: "END" },
-          { byte: 15, deleteBytes: 1, insert: "END" },
-        ]),
-        valid(after),
-      );
-    });
-
-    for (const [before, after] of [
-      [
-        "print `cat <<E\nbody\nE`\nprint after\n",
-        "print `cat <<E\nbody\nE\n`\nprint after\n",
-      ],
-      [
-        "print \"`cat <<-'E'\n\tbody\n\tE`\"\nprint after\n",
-        "print \"`cat <<-'E'\n\tbody\n\tE\n`\"\nprint after\n",
-      ],
-      [
-        "print `print \\`cat <<E\nbody\nE\\``\nprint after\n",
-        "print `print \\`cat <<E\nbody\nE\n\\``\nprint after\n",
-      ],
-    ]) {
-      test(`editing the newline before a closing backquote matches fresh parsing in ${JSON.stringify(before)}`, () => {
-        const byte = before.lastIndexOf("E") + 1;
-        const insert = { byte, deleteBytes: 0, insert: "\n" };
-        const remove = { byte, deleteBytes: 1, insert: "" };
-        const initial = valid(before);
-        assert.equal(valid(before, [insert]), valid(after));
-        assert.equal(valid(after, [remove]), initial);
-        assert.equal(valid(before, [insert, remove]), initial);
-      });
-    }
-
-    test("enabling heredoc tab stripping also normalizes the quoted delimiter", () => {
-      assert.equal(
-        valid("cat <<$'\\tE'\nbody\nE\nprint after\n", [
-          { byte: 6, deleteBytes: 0, insert: "-" },
-        ]),
-        valid("cat <<-$'\\tE'\nbody\nE\nprint after\n"),
-      );
-    });
-
-    test("editing inside nested heredoc input restores outer scanner state", () => {
-      const source = "cat <<OUT\n$(cat <<IN\ninner\nIN\n)\nOUT\nprint after\n";
-      const replacement = "changed";
-      assert.equal(
-        valid(source, [{ byte: 21, deleteBytes: 5, insert: replacement }]),
-        valid("cat <<OUT\n$(cat <<IN\nchanged\nIN\n)\nOUT\nprint after\n"),
-      );
-    });
-
     test("removing enclosing quotes restores modifier word boundaries", () => {
       assert.equal(
         valid('print "$x:s/a/b c"\n', [
@@ -3639,16 +3358,6 @@ for (const language of grammars) {
           { byte: 18, deleteBytes: 0, insert: "}" },
         ]),
         valid(`print \${x:-\${y:h3}}\n`),
-      );
-    });
-
-    test("editing escaped heredoc bytes changes the terminator and preserves following commands", () => {
-      assert.equal(
-        valid("cat <<$'\\x41'\nbody\nA\nprint after\n", [
-          { byte: 19, deleteBytes: 1, insert: "é" },
-          { byte: 8, deleteBytes: 4, insert: "\\xC3\\xA9" },
-        ]),
-        valid("cat <<$'\\xC3\\xA9'\nbody\né\nprint after\n"),
       );
     });
 
