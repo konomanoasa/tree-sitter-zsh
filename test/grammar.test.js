@@ -1357,7 +1357,6 @@ for (const language of grammars) {
     }
 
     test("substitution modifiers keep interrupted reference text within each operand", () => {
-      // A null list marks operands that hold more than one text node.
       for (const [expansion, tail, pattern, replacement, nested] of [
         ["$v:s/$a[/]/", "x/", "$a[", "]", []],
         ["$v:s/$0[/]/", "x/", "$0[", "]", []],
@@ -2281,7 +2280,6 @@ for (const language of grammars) {
         ["$x:s/`print a/b`/c/", "`print a/b`", undefined, 2, "a/b"],
         [`"\${x:s*\`print a*b\`}"`, "`print a*b`", undefined, 1, "a*b"],
         [`\${x:s*\`print a*b\`*c*}`, "`print a*b`", "c", 3, "a*b"],
-        // Zsh does not run a pair that stays whole in the pattern.
         [`\${x:s/\`print a\\/b\`/c/}`, "`print a\\/b`", "c", 3],
       ]) {
         const source = `print ${word} tail\n`;
@@ -2356,7 +2354,6 @@ for (const language of grammars) {
         [`\${x:s/"$[1/2]"}`, '"$[1/2]', '"', "/"],
         [`\${x:gs/$[1/2]tail/:u}`, "$[1/2]", "tail", "//"],
         [`\${x:s/\${y:-$((1/2))}}`, `\${y:-$((1/2))`, "}", "/"],
-        // Zsh does not evaluate an expansion that stays whole in the pattern.
         [`\${x:s|"$[1/2]"|y|}`, '"$[1/2]"', "y", "|||", true],
         [`\${x:s]a]$[1/2]:h}`, "a", "$[1/2]", "]]"],
         [`\${x:s)$((1/2)))y)}`, "$((1/2))", "y", ")))", true],

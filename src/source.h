@@ -448,9 +448,6 @@ static inline bool source_replay_restart(struct SourceCursor *cursor) {
   return false;
 }
 
-// A snapshot before the last raw character feeds the stages again from the
-// start of the cursor. The cursor keeps that replay, so snapshots at increasing
-// positions feed only the characters between them.
 static inline bool source_snapshot_at(
   struct SourceCursor *cursor,
   size_t raw_position,

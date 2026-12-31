@@ -46,7 +46,6 @@ enum SubscriptForm {
   BRACED_SUBSCRIPT,
   UNBRACED_SUBSCRIPT,
   DEFERRED_SUBSCRIPT,
-  // The bracket after a process ID that zsh reads like `$[…]`.
   PROCESS_ID_SUBSCRIPT,
 };
 
@@ -63,7 +62,6 @@ struct Context {
   bool word_start;
   bool word_only;
   bool end_pending;
-  // Regex groups that the modifiers of an unbraced reference closed.
   size_t closed_groups;
   bool paired_brace_separator;
   bool unclosed_subscript;
@@ -330,8 +328,6 @@ static bool quoted_parameter(enum SourceQuoting quoting) {
     quoting == SOURCE_PARAMETER_IMPLICIT;
 }
 
-// Zsh pairs the parentheses that an unbraced modifier writes in arithmetic
-// source with that source, as it pairs those of an unquoted word.
 static bool pairs_groups(enum SourceQuoting quoting) {
   return quoting == SOURCE_UNQUOTED || quoting == SOURCE_ARITHMETIC;
 }
@@ -346,7 +342,7 @@ static bool name_character(int32_t c) {
   return name_start(c) || digit(c);
 }
 static bool in_set(int32_t c, const char *set) {
-  return c > 0 && c < 128 && strchr(set, (char)c) != NULL;
+  return c > 0 && c < 128 && memchr(set, c, strlen(set)) != NULL;
 }
 
 static bool special_parameter_character(int32_t c) {
@@ -547,10 +543,6 @@ static void close_modifier_group(
   }
 }
 
-// The group that a closer written as text ends: one that an enclosing context
-// counts, or one opened before an unbraced substitution whose operand holds
-// the closer. Zsh cuts those operands from the text of the word, so they run
-// past the closer.
 static struct Context *closed_source_group(struct Scanner *s, int32_t c) {
   enum Token opener = c == '}' ? BRACE_EXPANSION_OPEN : PATTERN_GROUP_OPEN;
   struct Context *group = find_group_owner(s, s->count, opener, true);
@@ -625,8 +617,6 @@ static bool braced_source(const struct Scanner *s) {
   return false;
 }
 
-// Whether a `}` here closes the braced parameter around the source rather
-// than a brace that the raw source of that parameter opened.
 static bool closes_parameter(const struct Scanner *s) {
   if (!braced_source(s)) return false;
   for (size_t i = s->count; i > 0; --i) {
@@ -689,8 +679,6 @@ modifier_source_owner(const struct Scanner *s, bool expansion) {
     if (!expansion && modifier_expansion_boundary(context)) return context;
     if (!expansion && inherited && context->opener == FLAG_ARGUMENT_OPEN)
       return context;
-    // Zsh ends the pattern of `${name/pattern/repl}` at the first `/` and
-    // the operands of `${name:offset:length}` at a `:`, also inside a quote.
     if (
       ((context->opener == PARAMETER_REPLACEMENT_OPERATOR &&
          !context->arguments) ||
@@ -802,8 +790,6 @@ static bool process_prefix(struct LogicalLexer *in, bool allow_equals) {
 
 static bool process_start(const struct Scanner *s, struct LogicalLexer *in) {
   if (!process_prefix(in, true)) return false;
-  // Zsh reads `<(` and `>(` in the subscript of an assignment target as
-  // process substitutions and `=(` as text.
   if (assignment_subscript_closer(s) != TOKEN_COUNT) return current(in) != '=';
   const struct Context *owner = NULL;
   for (size_t i = s->count; i > 0; --i) {
@@ -938,8 +924,6 @@ static bool enclosing_source_end(
     if (context->end_pending) continue;
     switch (context->opener) {
       case PARAMETER_OPEN:
-        // A brace that the raw source of the parameter pairs or quotes stays
-        // in the subscript it is written in.
         if (
           inner &&
           c == '}' &&
@@ -1181,8 +1165,6 @@ set_modifier_quoting(struct Context *modifier, enum SourceQuoting quoting) {
     : QUOTE_END_CONSUMED_SEPARATOR;
 }
 
-// The lexer of a quoted source pairs `$[` as an arithmetic expansion, so that
-// `$` is no delimiter.
 static bool paired_square(struct LogicalLexer *in, enum SourceQuoting quoting) {
   return quoting && current(in) == '$' && logical_peek(in) == '[';
 }
@@ -1680,7 +1662,6 @@ static void track_context(struct Context *top, enum Token token) {
   if (top->opener == CASE_PATTERN_BEGIN && !layout) {
     if (token == CASE_PATTERN_OPEN) top->delimiter = '(';
     top->initial = token == PATTERN_ALTERNATION || token == CASE_PATTERN_OPEN;
-    // Zsh reads a parenthesized pattern list as one word.
     if (top->delimiter == '(') top->word_start = token == CASE_PATTERN_OPEN;
   }
   if (top->opener == PATTERN_BRACKET_OPEN && token != PATTERN_NEGATION)
@@ -1694,7 +1675,6 @@ static void track_context(struct Context *top, enum Token token) {
     top->initial = false;
   if (arithmetic_context(top->opener) && !layout)
     top->arguments = token == ARITHMETIC_ARRAY_NAME;
-  // Zsh splits the header of an arithmetic `for` at its first two semicolons.
   if (top->opener == ARITHMETIC_BEGIN && token == SEMICOLON) {
     if (!top->initial) top->delimiter = 0;
     top->initial = false;
@@ -1881,7 +1861,6 @@ static void update_parameter_quoting(struct Scanner *s) {
       parameter_source_literal(s);
 }
 
-// Pair quotes and braces across the parameter's syntactic boundaries.
 static bool track_parameter_source(struct Scanner *s, size_t index) {
   struct Context *owner = &s->contexts[index];
   if (owner->source_depth) return true;
@@ -2195,7 +2174,6 @@ static bool commit(struct Scanner *s, enum Token token) {
   )
     release_parameter_source(s, &s->contexts[s->count - 2]);
   update_parameter_quoting(s);
-  // A suspended source needs the context that resumes it.
   return !s->suspended || s->count;
 }
 
@@ -2989,8 +2967,6 @@ static struct Context *arithmetic_owner(struct Scanner *s) {
   return NULL;
 }
 
-// The header of an arithmetic `for` that still expects a separator. Zsh does
-// not split the header inside brackets, escaped ones included.
 static struct Context *separated_header(struct Scanner *s) {
   struct Context *owner = arithmetic_owner(s);
   return owner && owner->delimiter == ';' ? owner : NULL;
@@ -3002,7 +2978,6 @@ static void count_brackets(struct Context *owner, int32_t c) {
   else if (c == ']' && owner->brackets) owner->brackets--;
 }
 
-// The `$[` source that counts the brackets an unbraced modifier writes in it.
 static struct Context *
 modifier_square(struct Scanner *s, const struct Context *modifier) {
   if (
@@ -3178,7 +3153,6 @@ static bool fork_before_continuations(
   );
 }
 
-// Whether the current source removes a line continuation before the character.
 static bool continued(struct LogicalLexer *in) {
   size_t position = logical_raw_position(in);
   if (in->consumed == position) return false;
@@ -3380,7 +3354,6 @@ condition_word_operator(struct LogicalLexer *in, bool unary, size_t *length) {
 static bool
 skip_pending_documents(const struct Scanner *s, struct LogicalLexer *in);
 
-// The bodies of `*documents` begin at the first newline and clear it.
 static bool skip_layout_and_comments(
   struct LogicalLexer *in,
   const struct Scanner **documents
@@ -4409,9 +4382,10 @@ dollar_escape(struct LogicalLexer *in, struct DollarEscape *escape) {
         escape->length = 1;
       }
     } else {
-      const char *escapes = "abeEfnrtv";
+      static const char escapes[] = "abeEfnrtv";
       const uint8_t values[] = {7, 8, 27, 27, 12, 10, 13, 9, 11};
-      const char *escaped = c > 0 && c < 128 ? strchr(escapes, (char)c) : NULL;
+      const char *escaped =
+        c > 0 && c < 128 ? memchr(escapes, c, sizeof(escapes) - 1) : NULL;
       escape->length = utf8_encode(
         escaped ? values[escaped - escapes] : (uint32_t)c,
         escape->bytes
@@ -4820,8 +4794,6 @@ struct BoundaryFrame {
   bool named;
   bool in_words;
   bool function_arguments;
-  // The anonymous header whose group body precedes arguments: FUNCTION_OPEN,
-  // FUNCTION_KEYWORD, or FUNCTION_BODY_BEGIN after redirections of FUNCTION_OPEN.
   enum Token body_header;
   enum Token end_token;
   enum {
@@ -5114,9 +5086,7 @@ static bool boundary_word(struct LogicalLexer *in, const char *word) {
 
 static enum Token read_keyword(struct LogicalLexer *in, bool timed);
 
-// A subscript opened in a here-document body runs across the lines of the
-// body. After a subscript that the body leaves open, the closer of a later one
-// is sought on its own line only, so that the remaining body is read once.
+// Limit later probes to one line to avoid rescanning the entire body.
 static bool spans_document_lines(const struct Scanner *s) {
   if (!s || !s->count) return false;
   const struct Context *top = &s->contexts[s->count - 1];
@@ -5278,8 +5248,6 @@ boundary_command_word(struct BoundaryProbe *probe, struct LogicalLexer *in) {
   return BOUNDARY_STEP_NEXT;
 }
 
-// The value of a keyed array element begins a word, where `=(` starts a
-// process substitution.
 static enum BoundaryStep
 boundary_element_value(struct BoundaryProbe *probe, struct LogicalLexer *in) {
   size_t value = 0;
@@ -5499,7 +5467,6 @@ boundary_command_start(struct BoundaryProbe *probe, struct LogicalLexer *in) {
   return BOUNDARY_STEP_NEXT;
 }
 
-// `body_header` is the one the frame had before the word began.
 static enum BoundaryStep boundary_redirection(
   struct BoundaryProbe *probe,
   struct LogicalLexer *in,
@@ -5791,7 +5758,6 @@ boundary_case_pattern(struct BoundaryFrame *frame, struct LogicalLexer *in) {
   return BOUNDARY_STEP_NEXT;
 }
 
-// In conditions, command means a primary can start here.
 static enum BoundaryStep
 boundary_condition_group(struct BoundaryFrame *frame, struct LogicalLexer *in) {
   int32_t c = current(in);
@@ -7726,9 +7692,6 @@ control_atom(struct LogicalLexer *in, enum SourceQuoting quoting) {
   return name_character(next) ? VARIABLE_NAME : TOKEN_COUNT;
 }
 
-// Zsh matches a metacharacter delimiter as a token. An unquoted one keeps its
-// class in a braced parameter, and inside double quotes every nested source is
-// read as written, so the delimiter cuts there like an ordinary character.
 static bool control_cuts_atom(
   int32_t delimiter,
   enum Token opener,
@@ -7755,7 +7718,6 @@ static bool read_control_atom(
     advance(in);
     skip_name(in);
   } else if (!read_nested_boundary(in, false, NULL)) {
-    // The cut leaves a braced parameter that need not be valid as a whole.
     if (!cuts || opener != PARAMETER_OPEN) return false;
     logical_restore_position(in, &start);
     size_t braces = 0;
@@ -7771,7 +7733,6 @@ static bool read_control_atom(
   *end = in->consumed;
   if (cuts) {
     logical_restore_position(in, &start);
-    // Only the parenthesis that closes a command substitution is a token.
     if (opener == COMMAND_OPEN && delimiter == ')')
       while (in->consumed + 1 < *end) advance(in);
     else
@@ -7823,8 +7784,6 @@ static bool read_subscripted_head(struct LogicalLexer *in) {
   return subscripted;
 }
 
-// Skips a backslash that quotes in a control argument and the character after
-// it, except an ordinary delimiter, which still closes the argument.
 static bool skip_control_escape(
   const struct Scanner *s,
   struct LogicalLexer *in,
@@ -7842,8 +7801,6 @@ static bool skip_control_escape(
   return true;
 }
 
-// Whether the delimiter of the control argument cuts the subscript that the
-// unbraced reference at the lexer opens, leaving the lexer at the cut.
 static bool control_cuts_subscript(const struct Scan *scan, bool outer_double) {
   struct LogicalLexer *in = scan->in;
   const struct Scanner *s = scan->s;
@@ -7940,14 +7897,11 @@ static bool inspect_control_fragment(
   return true;
 }
 
-// The lexer pairs `$$` in a quoted source, so a `$` directly after a `$`
-// delimiter is text.
 static bool
 paired_dollar(const struct Scan *scan, int32_t delimiter, bool first) {
   return first && delimiter == '$' && scan->c == '$' && scan->quoting;
 }
 
-// A quote spanning the delimiter pairs in the enclosing braced parameter.
 static bool quote_spans_delimiter(struct LogicalLexer *in, int32_t delimiter) {
   struct LogicalPosition start = logical_position(in);
   int32_t quote = current(in);
@@ -8079,7 +8033,6 @@ static enum Token scan_flag_argument(struct Scan *scan) {
   }
   if (argument && top->arguments == MODIFIER_INVALID_CONTROL)
     return reject(scan);
-  // The lexer reads an argument between backquotes as written.
   if (
     argument &&
     s->count > 1 &&
@@ -8093,8 +8046,6 @@ static enum Token scan_flag_argument(struct Scan *scan) {
     }
     return FLAG_ARGUMENT_TEXT;
   }
-  // A quote that delimits the argument of a braced parameter quotes it: a
-  // single quote all of it, a double quote the `'` and the `}`.
   if (
     argument &&
     s->count > 1 &&
@@ -8128,8 +8079,6 @@ static enum Token scan_flag_argument(struct Scan *scan) {
     valid[FLAG_ARGUMENT_TEXT] &&
     !(outer_double && c == '"')
   ) {
-    // An ordinary delimiter closes after a backslash, and so does any
-    // delimiter that the quoted source does not let the backslash quote.
     if (
       c == '\\' &&
       logical_peek(in) == top->delimiter &&
@@ -8293,8 +8242,6 @@ static bool unbraced_modifier_boundary(
     !(c == '(' && !empty_parentheses(in));
 }
 
-// Zsh removes quoting before it reads a glob qualifier, so a quoting character
-// is no modifier delimiter there.
 static bool quoted_glob_delimiter(const struct Scan *scan) {
   int32_t c = current(scan->in);
   return scan->context == GLOB_MODIFIER_BEGIN &&
@@ -9193,8 +9140,6 @@ unpaired_parenthesis(const struct Scanner *s, const struct ControlWord *word) {
   }
 }
 
-// An unquoted `$[` is a delimiter and the text after it, but the lexer has to
-// find the `]` of the arithmetic expansion that it reads there.
 static bool open_square(struct LogicalLexer *in) {
   if (current(in) != '$' || logical_peek(in) != '[') return false;
   struct LogicalPosition start = logical_position(in);
@@ -9257,8 +9202,6 @@ static bool read_control_delimiters(
           .end = in->consumed + 1
         };
       fragment->subscript = subscripts != 0;
-      // The closer of a cut parameter or command substitution pairs with
-      // its opener.
       bool inner = (fragment->opener == PARAMETER_OPEN ||
                      fragment->opener == COMMAND_OPEN) &&
         in->consumed + 1 == fragment->end;
@@ -9340,8 +9283,6 @@ static bool decoded_operand(const struct Scanner *s) {
   return false;
 }
 
-// Whether each `:s` of the modifiers at the lexer finds the delimiter that ends
-// its pattern before the end.
 static bool closed_substitutions(struct LogicalLexer *in, size_t end) {
   while (in->consumed < end && current(in) == ':') {
     advance(in);
@@ -9362,8 +9303,6 @@ static bool closed_substitutions(struct LogicalLexer *in, size_t end) {
   return true;
 }
 
-// Zsh expands the argument of `F`, so an expansion that the closing delimiter
-// at the end cuts is an error. Leaves the lexer at the end.
 static bool closed_expansions(struct LogicalLexer *in, size_t end) {
   bool closed = true;
   while (closed && in->consumed < end) {
@@ -10539,7 +10478,6 @@ static enum Token scan_pattern(struct Scan *scan) {
     advance(in);
     return PATTERN_ALTERNATION;
   }
-  // A word that starts with `#` is a comment, which no alternative can follow.
   if (
     c == '#' &&
     context == CASE_PATTERN_BEGIN &&
@@ -10722,9 +10660,6 @@ static bool subscript_flags_start(const struct Scan *scan) {
   return found;
 }
 
-// Reads the group that opens at the lexer. A process substitution in an
-// unquoted unbraced subscript ends the subscript, so it cuts the groups still
-// open around it.
 static bool read_group(const struct Scan *scan, bool *cut) {
   struct LogicalLexer *in = scan->in;
   struct LogicalLexer ahead;
@@ -10899,7 +10834,6 @@ static enum Token scan_expansion_open(struct Scan *scan, enum Token token) {
     backquote || scan->s->emission == dollar || token == UNBRACED_SUBSCRIPT_OPEN
     ? modifier_source_owner(scan->s, true)
     : NULL;
-  // Zsh does not run a backquote pair in the pattern of `:s`.
   if (
     backquote &&
     modifier &&
@@ -11022,8 +10956,6 @@ static bool process_id_brace_crosses_operand(const struct Scan *scan) {
   return complete && split;
 }
 
-// The `:s` modifier whose pattern holds the source at the top, also through
-// its groups and the quotes and braces that a separator can cut.
 static const struct Context *unexpanded_pattern(const struct Scanner *s) {
   size_t i = s->count;
   while (
@@ -11040,8 +10972,6 @@ static const struct Context *unexpanded_pattern(const struct Scanner *s) {
     : NULL;
 }
 
-// Whether the expansion read from the start to the lexer holds a source that
-// the lexer parses as commands. Leaves the lexer at its end.
 static bool holds_command_source(
   struct LogicalLexer *in,
   const struct LogicalPosition *start
@@ -11086,7 +11016,6 @@ static enum Token scan_expansion(struct Scan *scan) {
   ) {
     struct LogicalPosition saved = logical_position(in);
     bool prefixed = false;
-    // In quotes zsh pairs the group after a process ID only behind a prefix.
     bool pairing = read_process_id_prefix(in, modifiers, &prefixed) &&
       (!scan->quoting || prefixed);
     int32_t opener = pairing ? logical_peek(in) : 0;
@@ -11104,8 +11033,6 @@ static enum Token scan_expansion(struct Scan *scan) {
       : next == '('                 ? DOLLAR
                                     : PARAMETER_DOLLAR;
     const struct Context *pattern = unexpanded_pattern(scan->s);
-    // Zsh does not expand the pattern of `:s`: an expansion there is text that
-    // the lexer only pairs. It still parses a command substitution.
     if (
       pattern &&
       parameter_modifier_context(pattern->opener) &&
@@ -11135,14 +11062,10 @@ static enum Token scan_expansion(struct Scan *scan) {
       if (in->consumed > saved.consumed) return scan_text(scan, saved.consumed);
     }
     if (valid[token]) {
-      // Zsh pairs the bracket after a process ID before it cuts the operand.
       if (token == PARAMETER_DOLLAR && modifiers && opener != '[') {
         enum Token owner = operand_modifier(scan)->opener;
-        // The `:` of `${name:offset:length}` leaves a braced parameter whole.
         bool whole = owner == PARAMETER_SUBSTRING_OPERATOR && next == '{';
         if (!whole && read_split_modifier_reference(scan, next)) {
-          // Zsh expands these operands, so a reference that the separator cuts
-          // is an error. A double quote hides the cut braced parameter.
           if (
             owner == PARAMETER_SUBSTRING_OPERATOR ||
             (owner == PARAMETER_REPLACEMENT_OPERATOR &&
@@ -11689,8 +11612,6 @@ static enum Token scan_zero_width_end(const struct Scan *scan) {
   return TOKEN_COUNT;
 }
 
-// A substitution operand takes the rest of a quote or expansion that a control
-// argument cut as text.
 static enum Token scan_operand_tail(struct Scan *scan) {
   const struct Scanner *s = scan->s;
   struct LogicalLexer *in = scan->in;
@@ -11716,8 +11637,6 @@ static enum Token scan_operand_tail(struct Scan *scan) {
   return in->consumed > start ? LITERAL : TOKEN_COUNT;
 }
 
-// Quotes can span operands. A slash cutting a braced parameter or backquote
-// and a colon cutting an unbraced subscript leave them unterminated.
 static int32_t cut_operand_separator(const struct Scanner *s) {
   enum Token inner = TOKEN_COUNT;
   bool subscript = true;
@@ -11946,7 +11865,6 @@ classify(struct Scanner *s, struct LogicalLexer *in, const bool *valid) {
     token == TOKEN_COUNT && valid[BACKQUOTE_CLOSE] && logical_backquote_end(in)
   )
     token = backquote_close(in);
-  // A raw source scan already read its token as zsh pairs it.
   bool checked = token != TOKEN_COUNT && !scan.raw_scanned;
   int32_t separator = checked ? cut_operand_separator(s) : 0;
   bool tracked = checked && s->parameter_count;
