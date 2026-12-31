@@ -16,7 +16,7 @@
     }
   ],
   "metadata": {
-    "version": "0.14.0",
+    "version": "0.14.1",
     "description": "Tree-sitter grammar for zsh.",
     "license": "MIT",
     "links": {
