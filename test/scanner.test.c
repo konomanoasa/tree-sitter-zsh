@@ -862,6 +862,46 @@ parameter_source_state_preserves_owners_and_pending_command_source(void) {
   clear(&state);
 }
 
+static void scanner_state_restoration_checks_field_ranges(void) {
+  const struct {
+    enum Token emission;
+    int32_t delimiter;
+    unsigned subscript_flags;
+    bool accepted;
+  } cases[] = {
+    {TOKEN_COUNT - 1,
+      0x10ffff,
+      SUBSCRIPT_MATCH | SUBSCRIPT_LITERAL_MATCH,
+      true},
+    {TOKEN_COUNT, 0, 0, false},
+    {WORD_BEGIN, -1, 0, false},
+    {WORD_BEGIN, 0, 4, false},
+  };
+  for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); ++i) {
+    struct Scanner state = {0}, copy = {0};
+    assert(init_source(&state));
+    assert(push(&state, SUBSCRIPT_OPEN));
+    state.emission = cases[i].emission;
+    state.argument_delimiter = cases[i].delimiter;
+    state.contexts[0].subscript_flags = cases[i].subscript_flags;
+    char encoded[TREE_SITTER_SERIALIZATION_BUFFER_SIZE];
+    unsigned length =
+      tree_sitter_zsh_external_scanner_serialize(&state, encoded);
+    assert(length > 0);
+    tree_sitter_zsh_external_scanner_deserialize(&copy, encoded, length);
+    if (cases[i].accepted) {
+      assert(!copy.failed && copy.count == 1);
+      assert(copy.emission == cases[i].emission);
+      assert(copy.argument_delimiter == cases[i].delimiter);
+      assert(copy.contexts[0].subscript_flags == cases[i].subscript_flags);
+    } else {
+      assert(copy.failed && copy.count == 0);
+    }
+    clear(&copy);
+    clear(&state);
+  }
+}
+
 static void scanner_state_overflow_never_truncates_the_context_stack(void) {
   for (size_t parameter = 0; parameter < 2; ++parameter) {
     struct Scanner state = {0};
@@ -1391,6 +1431,7 @@ int main(void) {
   decoded_delimiter_bytes_survive_state_restoration();
   reference_quotes_survive_scanner_serialization();
   parameter_source_state_preserves_owners_and_pending_command_source();
+  scanner_state_restoration_checks_field_ranges();
   scanner_state_overflow_never_truncates_the_context_stack();
   modifier_operand_start_survives_state_restoration();
   removed_source_preserves_lexical_context_state();

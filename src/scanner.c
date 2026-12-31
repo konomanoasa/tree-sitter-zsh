@@ -2200,39 +2200,39 @@ static bool commit(struct Scanner *s, enum Token token) {
 }
 
 #define CONTEXT_FIELDS(F) \
-  F(opener) \
-  F(stages) \
-  F(disabled) \
-  F(delimiter) \
-  F(arguments) \
-  F(braces) \
-  F(parentheses) \
-  F(word_start) \
-  F(word_only) \
-  F(quoting)
+  F(opener, enum Token, TOKEN_COUNT - 1) \
+  F(stages, size_t, SIZE_MAX) \
+  F(disabled, bool, 1) \
+  F(delimiter, int32_t, INT32_MAX) \
+  F(arguments, size_t, SIZE_MAX) \
+  F(braces, size_t, SIZE_MAX) \
+  F(parentheses, size_t, SIZE_MAX) \
+  F(word_start, bool, 1) \
+  F(word_only, bool, 1) \
+  F(quoting, enum SourceQuoting, SOURCE_PARAMETER_QUOTED)
 #define PARAMETER_FRAME_FIELDS(F) \
-  F(opener) \
-  F(quoting) \
-  F(escaped) \
-  F(dollar) \
-  F(reference_quote) \
-  F(remaining) \
-  F(context)
+  F(opener, enum Token, TOKEN_COUNT - 1) \
+  F(quoting, enum SourceQuoting, SOURCE_PARAMETER_QUOTED) \
+  F(escaped, bool, 1) \
+  F(dollar, bool, 1) \
+  F(reference_quote, bool, 1) \
+  F(remaining, size_t, SIZE_MAX) \
+  F(context, size_t, SIZE_MAX)
 #define SCANNER_FIELDS(F) \
-  F(emission) \
-  F(remaining) \
-  F(character) \
-  F(prefix_remaining) \
-  F(physical) \
-  F(removed_newline) \
-  F(strip_next) \
-  F(argument_delimiter) \
-  F(detached) \
-  F(continued) \
-  F(positional) \
-  F(paired_process_id) \
-  F(word_only)
-#define COUNT_FIELD(name) +1
+  F(emission, enum Token, TOKEN_COUNT - 1) \
+  F(remaining, size_t, SIZE_MAX) \
+  F(character, size_t, SIZE_MAX) \
+  F(prefix_remaining, size_t, SIZE_MAX) \
+  F(physical, bool, 1) \
+  F(removed_newline, bool, 1) \
+  F(strip_next, bool, 1) \
+  F(argument_delimiter, int32_t, INT32_MAX) \
+  F(detached, bool, 1) \
+  F(continued, bool, 1) \
+  F(positional, bool, 1) \
+  F(paired_process_id, bool, 1) \
+  F(word_only, bool, 1)
+#define COUNT_FIELD(name, type, limit) +1
 enum {
   CONTEXT_FIELD_COUNT = 1 CONTEXT_FIELDS(COUNT_FIELD),
   PARAMETER_FRAME_FIELD_COUNT = PARAMETER_FRAME_FIELDS(COUNT_FIELD),
@@ -2295,7 +2295,7 @@ static bool encode(const struct Scanner *s, uint8_t *buffer, size_t *length) {
   }
   for (size_t i = 0; i < s->count + s->suspended; ++i) {
     const struct Context *context = &s->contexts[i];
-#define PUT_CONTEXT(name) PUT(context->name);
+#define PUT_CONTEXT(name, type, limit) PUT(context->name);
     CONTEXT_FIELDS(PUT_CONTEXT)
 #undef PUT_CONTEXT
     PUT(
@@ -2323,11 +2323,11 @@ static bool encode(const struct Scanner *s, uint8_t *buffer, size_t *length) {
   PUT(s->parameter_count);
   for (size_t i = 0; i < s->parameter_count; ++i) {
     const struct ParameterSourceFrame *frame = &s->parameter_frames[i];
-#define PUT_FRAME(name) PUT(frame->name);
+#define PUT_FRAME(name, type, limit) PUT(frame->name);
     PARAMETER_FRAME_FIELDS(PUT_FRAME)
 #undef PUT_FRAME
   }
-#define PUT_SCANNER(name) PUT(s->name);
+#define PUT_SCANNER(name, type, limit) PUT(s->name);
   SCANNER_FIELDS(PUT_SCANNER)
 #undef PUT_SCANNER
   PUT(s->document_count);
@@ -2355,19 +2355,19 @@ static bool encode(const struct Scanner *s, uint8_t *buffer, size_t *length) {
 
 static bool decode(struct Scanner *s, const uint8_t *buffer, size_t length) {
   size_t offset = 0;
-  uint64_t value;
-#define GET(target) \
+#define GET(target, type, limit) \
   do { \
+    uint64_t value; \
     if ( \
       !source_read_unsigned(buffer, length, &offset, &value) || \
-      value > SIZE_MAX \
+      value > (limit) \
     ) \
       return false; \
-    (target) = value; \
-    if ((uint64_t)(target) != value) return false; \
+    (target) = (type)value; \
   } while (0)
+#define GET_SIZE(target) GET(target, size_t, SIZE_MAX)
   size_t source_length;
-  GET(source_length);
+  GET_SIZE(source_length);
   if (
     source_length > length - offset ||
     !source_snapshot_deserialize(&s->source, buffer + offset, source_length)
@@ -2375,14 +2375,14 @@ static bool decode(struct Scanner *s, const uint8_t *buffer, size_t length) {
     return false;
   offset += source_length;
   size_t count;
-  GET(count);
+  GET_SIZE(count);
   size_t suspension;
-  GET(suspension);
+  GET_SIZE(suspension);
   s->suspended = suspension / 8;
   s->resuming = suspension % 2;
-  if (suspension & 2) GET(s->backquote_word_remaining);
+  if (suspension & 2) GET_SIZE(s->backquote_word_remaining);
   if (suspension & 4) {
-    GET(s->control_count);
+    GET_SIZE(s->control_count);
     if (!s->control_count || s->control_count > (length - offset) / 3)
       return false;
     s->control_tails = ts_calloc(s->control_count, sizeof(*s->control_tails));
@@ -2390,9 +2390,9 @@ static bool decode(struct Scanner *s, const uint8_t *buffer, size_t length) {
     s->control_capacity = s->control_count;
     for (size_t i = 0; i < s->control_count; ++i) {
       struct ControlTail *tail = &s->control_tails[i];
-      GET(tail->opener);
-      GET(tail->owner);
-      GET(tail->remaining);
+      GET(tail->opener, enum Token, TOKEN_COUNT - 1);
+      GET_SIZE(tail->owner);
+      GET_SIZE(tail->remaining);
       if (
         tail->owner > count ||
         !tail->remaining ||
@@ -2416,12 +2416,11 @@ static bool decode(struct Scanner *s, const uint8_t *buffer, size_t length) {
   }
   for (size_t i = 0; i < count; ++i) {
     struct Context *context = &s->contexts[i];
-#define GET_CONTEXT(name) GET(context->name);
+#define GET_CONTEXT(name, type, limit) GET(context->name, type, limit);
     CONTEXT_FIELDS(GET_CONTEXT)
 #undef GET_CONTEXT
     unsigned flags;
-    GET(flags);
-    if (flags > 15) return false;
+    GET(flags, unsigned, 15);
     context->initial = flags & 1;
     context->end_pending = flags & 2;
     context->paired_brace_separator = flags & 4;
@@ -2445,36 +2444,42 @@ static bool decode(struct Scanner *s, const uint8_t *buffer, size_t length) {
     )
       return false;
     if (context->opener == SUBSCRIPT_OPEN) {
-      GET(context->subscript_flags);
-      GET(context->subscript_form);
-      if (context->subscript_form > PROCESS_ID_SUBSCRIPT) return false;
+      GET(
+        context->subscript_flags,
+        unsigned,
+        SUBSCRIPT_MATCH | SUBSCRIPT_LITERAL_MATCH
+      );
+      GET(context->subscript_form, enum SubscriptForm, PROCESS_ID_SUBSCRIPT);
     }
-    if (serializes_brackets(context->opener)) GET(context->brackets);
-    if (context->opener == REGEX_BEGIN) GET(context->closed_groups);
-    if (context->opener == PARAMETER_FLAGS_OPEN) GET(context->flag_name);
-    if (serializes_delimiter_kind(context->opener)) {
-      GET(context->delimiter_kind);
-      if (context->delimiter_kind > PARAMETER_QUOTED_DOLLAR) return false;
-    }
+    if (serializes_brackets(context->opener)) GET_SIZE(context->brackets);
+    if (context->opener == REGEX_BEGIN) GET_SIZE(context->closed_groups);
+    if (context->opener == PARAMETER_FLAGS_OPEN)
+      GET(context->flag_name, int32_t, INT32_MAX);
+    if (serializes_delimiter_kind(context->opener))
+      GET(
+        context->delimiter_kind,
+        enum ParameterCharacter,
+        PARAMETER_QUOTED_DOLLAR
+      );
     if (context->opener == PARAMETER_OPEN) {
-      GET(context->source_depth);
-      GET(context->source_tail);
-      GET(context->extended_pattern);
-      GET(context->operand);
-      if (context->operand > PARAMETER_UNCLOSED_ARRAY_SUBSTITUTION)
-        return false;
+      GET_SIZE(context->source_depth);
+      GET(context->source_tail, bool, 1);
+      GET(context->extended_pattern, bool, 1);
+      GET(
+        context->operand,
+        enum ParameterOperand,
+        PARAMETER_UNCLOSED_ARRAY_SUBSTITUTION
+      );
     }
     if (
-      context->opener >= TOKEN_COUNT ||
       (i >= s->count &&
         modifier_resume_token(context->opener) == TOKEN_COUNT) ||
-      context->quoting > SOURCE_PARAMETER_QUOTED ||
       context->stages == 0 ||
       context->stages > s->source.stage_count
     )
       return false;
   }
-  GET(s->parameter_count);
+  GET_SIZE(s->parameter_count);
   if (s->parameter_count > (length - offset) / PARAMETER_FRAME_FIELD_COUNT)
     return false;
   for (size_t i = 0; i < count; ++i)
@@ -2487,20 +2492,15 @@ static bool decode(struct Scanner *s, const uint8_t *buffer, size_t length) {
   }
   for (size_t i = 0; i < s->parameter_count; ++i) {
     struct ParameterSourceFrame *frame = &s->parameter_frames[i];
-#define GET_FRAME(name) GET(frame->name);
+#define GET_FRAME(name, type, limit) GET(frame->name, type, limit);
     PARAMETER_FRAME_FIELDS(GET_FRAME)
 #undef GET_FRAME
-    if (
-      frame->opener >= TOKEN_COUNT ||
-      frame->quoting > SOURCE_PARAMETER_QUOTED ||
-      frame->context > count + 1
-    )
-      return false;
+    if (frame->context > count + 1) return false;
   }
-#define GET_SCANNER(name) GET(s->name);
+#define GET_SCANNER(name, type, limit) GET(s->name, type, limit);
   SCANNER_FIELDS(GET_SCANNER)
 #undef GET_SCANNER
-  GET(s->document_count);
+  GET_SIZE(s->document_count);
   if (s->document_count > (length - offset) / 4) {
     s->document_count = 0;
     return false;
@@ -2515,12 +2515,12 @@ static bool decode(struct Scanner *s, const uint8_t *buffer, size_t length) {
   }
   for (size_t i = 0; i < s->document_count; ++i) {
     struct Document *d = &s->documents[i];
-    size_t flags;
-    GET(d->length);
-    GET(d->depth);
-    GET(d->delimiter_remaining);
-    GET(flags);
-    if (d->length > length - offset || flags > 255) return false;
+    unsigned flags;
+    GET_SIZE(d->length);
+    GET_SIZE(d->depth);
+    GET_SIZE(d->delimiter_remaining);
+    GET(flags, unsigned, UINT8_MAX);
+    if (d->length > length - offset) return false;
     d->quoted = flags & 1;
     d->strip_tabs = flags & 2;
     d->active = flags & 4;
@@ -2533,10 +2533,12 @@ static bool decode(struct Scanner *s, const uint8_t *buffer, size_t length) {
       d->delimiter = ts_calloc(d->length, sizeof(*d->delimiter));
       if (!d->delimiter) return false;
     }
-    for (size_t j = 0; j < d->length; ++j) GET(d->delimiter[j]);
+    for (size_t j = 0; j < d->length; ++j)
+      GET(d->delimiter[j], uint8_t, UINT8_MAX);
   }
+#undef GET_SIZE
 #undef GET
-  return offset == length && s->emission < TOKEN_COUNT;
+  return offset == length;
 }
 
 static enum Token source_character(int32_t c) {
