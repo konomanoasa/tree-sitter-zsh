@@ -307,7 +307,7 @@ wheels = [
 
 [[package]]
 name = "konomanoasa-tree-sitter-zsh"
-version = "0.14.2"
+version = "0.14.3"
 source = { editable = "." }
 
 [package.dev-dependencies]
