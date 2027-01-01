@@ -5086,7 +5086,6 @@ static bool boundary_word(struct LogicalLexer *in, const char *word) {
 
 static enum Token read_keyword(struct LogicalLexer *in, bool timed);
 
-// Limit later probes to one line to avoid rescanning the entire body.
 static bool spans_document_lines(const struct Scanner *s) {
   if (!s || !s->count) return false;
   const struct Context *top = &s->contexts[s->count - 1];
